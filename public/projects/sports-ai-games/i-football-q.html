@@ -1,0 +1,2761 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>I FOOTBALL Q — AI-Powered Football Quiz & Gaming Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            stadium: '#050807',
+            surface: '#101713',
+            surfaceLight: '#17221C',
+            neonGreen: '#B7FF35',
+            electricBlue: '#00D9FF',
+            stadiumWhite: '#F5F7F5',
+            mutedText: '#8B9990'
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Chakra Petch', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --bg: #050807;
+      --surface: #101713;
+      --neon-green: #B7FF35;
+      --electric-blue: #00D9FF;
+      --white: #F5F7F5;
+      --muted: #8B9990;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--white);
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Stadium grid & ambient glow background */
+    .stadium-bg {
+      background-color: #050807;
+      background-image:
+        radial-gradient(circle at 50% -10%, rgba(0, 217, 255, 0.14) 0%, transparent 48%),
+        radial-gradient(circle at 85% 20%, rgba(183, 255, 53, 0.08) 0%, transparent 40%),
+        linear-gradient(rgba(183, 255, 53, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 217, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 42px 42px, 42px 42px;
+    }
+
+    /* Neon Glow Utilities */
+    .glow-green {
+      box-shadow: 0 0 20px rgba(183, 255, 53, 0.25), inset 0 0 12px rgba(183, 255, 53, 0.08);
+    }
+    .glow-green-strong {
+      box-shadow: 0 0 28px rgba(183, 255, 53, 0.5);
+    }
+    .glow-blue {
+      box-shadow: 0 0 22px rgba(0, 217, 255, 0.25), inset 0 0 12px rgba(0, 217, 255, 0.08);
+    }
+    .text-glow-green {
+      text-shadow: 0 0 14px rgba(183, 255, 53, 0.55);
+    }
+    .text-glow-blue {
+      text-shadow: 0 0 14px rgba(0, 217, 255, 0.55);
+    }
+
+    /* Holographic Player Card Effect */
+    .holo-card {
+      position: relative;
+      background: linear-gradient(135deg, #131d17 0%, #0b110e 55%, #132226 100%);
+      border: 1px solid rgba(183, 255, 53, 0.35);
+      overflow: hidden;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+    }
+    .holo-card::before {
+      content: '';
+      position: absolute;
+      inset: -50%;
+      background: conic-gradient(
+        from 45deg,
+        transparent 0deg,
+        rgba(183, 255, 53, 0.14) 70deg,
+        rgba(0, 217, 255, 0.18) 140deg,
+        transparent 210deg
+      );
+      animation: holoSpin 9s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes holoSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Loading Screen Animations */
+    @keyframes spinBall {
+      0% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(180deg) scale(1.06); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+    .animate-spin-ball {
+      animation: spinBall 3.4s linear infinite;
+    }
+
+    @keyframes floodlightPulse {
+      0%, 100% { opacity: 0.25; transform: scale(0.96); }
+      50% { opacity: 1; transform: scale(1.05); }
+    }
+    .floodlight-1 { animation: floodlightPulse 1.6s ease-in-out infinite 0.1s; }
+    .floodlight-2 { animation: floodlightPulse 1.6s ease-in-out infinite 0.45s; }
+    .floodlight-3 { animation: floodlightPulse 1.6s ease-in-out infinite 0.8s; }
+    .floodlight-4 { animation: floodlightPulse 1.6s ease-in-out infinite 1.15s; }
+
+    .pitch-line-draw {
+      stroke-dasharray: 900;
+      stroke-dashoffset: 900;
+      animation: drawLines 2.1s ease-out forwards;
+    }
+    @keyframes drawLines {
+      to { stroke-dashoffset: 0; }
+    }
+
+    /* Marquee Animation */
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      animation: marqueeScroll 32s linear infinite;
+    }
+    .marquee-wrapper:hover .marquee-track,
+    .marquee-wrapper.paused .marquee-track {
+      animation-play-state: paused;
+    }
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* Football Pitch Pattern */
+    .pitch-surface {
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(183, 255, 53, 0.04) 0px,
+          rgba(183, 255, 53, 0.04) 36px,
+          rgba(0, 217, 255, 0.025) 36px,
+          rgba(0, 217, 255, 0.025) 72px
+        ),
+        radial-gradient(circle at 50% 50%, #112118 0%, #09110D 100%);
+    }
+
+    /* Silhouette & Cropped effects for GTP */
+    .player-silhouette {
+      filter: brightness(0) invert(0.88) drop-shadow(0 0 12px rgba(0, 217, 255, 0.75));
+      transition: filter 0.5s ease, transform 0.5s ease;
+    }
+    .player-cropped {
+      transform: scale(2.15) translateY(14%);
+      filter: contrast(1.15) saturate(1.2);
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), filter 0.5s ease;
+    }
+    .player-revealed {
+      filter: none;
+      transform: scale(1) translateY(0);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #050807;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1f2e26;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #B7FF35;
+    }
+  </style>
+</head>
+<body class="stadium-bg text-stadiumWhite antialiased selection:bg-neonGreen selection:text-stadium">
+
+  <!-- ===================================================================== -->
+  <!-- 1. NEON FOOTBALL LOADING SCREEN                                       -->
+  <!-- ===================================================================== -->
+  <div id="loading-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-between bg-[#050807] px-4 py-6 sm:py-10 transition-opacity duration-500">
+    <!-- Top Stadium Floodlights Bar -->
+    <div class="w-full max-w-4xl flex items-center justify-between px-2">
+      <div class="flex items-center gap-2">
+        <span class="w-3 h-3 rounded-full bg-electricBlue shadow-[0_0_16px_#00D9FF] floodlight-1"></span>
+        <span class="w-3 h-3 rounded-full bg-electricBlue shadow-[0_0_16px_#00D9FF] floodlight-2"></span>
+        <span class="text-[11px] font-display tracking-widest text-electricBlue uppercase hidden sm:inline">STADIUM FLOODLIGHTS ONLINE</span>
+      </div>
+      <div class="font-display text-xs tracking-widest text-mutedText uppercase">MATCHDAY ENGINE v3.1</div>
+      <div class="flex items-center gap-2">
+        <span class="text-[11px] font-display tracking-widest text-neonGreen uppercase hidden sm:inline">VAR TELEMETRY READY</span>
+        <span class="w-3 h-3 rounded-full bg-neonGreen shadow-[0_0_16px_#B7FF35] floodlight-3"></span>
+        <span class="w-3 h-3 rounded-full bg-neonGreen shadow-[0_0_16px_#B7FF35] floodlight-4"></span>
+      </div>
+    </div>
+
+    <!-- Center Pitch + Rotating Neon Football -->
+    <div class="relative flex flex-col items-center justify-center w-full max-w-xl my-auto">
+      <!-- Progressive SVG Pitch Lines -->
+      <svg viewBox="0 0 420 230" class="w-full max-w-[380px] h-auto opacity-85" fill="none">
+        <defs>
+          <linearGradient id="pitchGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#B7FF35" />
+            <stop offset="50%" stop-color="#00D9FF" />
+            <stop offset="100%" stop-color="#B7FF35" />
+          </linearGradient>
+        </defs>
+        <!-- Outer Pitch -->
+        <rect x="14" y="14" width="392" height="202" rx="12" stroke="url(#pitchGrad)" stroke-width="2.2" class="pitch-line-draw" />
+        <!-- Halfway Line & Center Circle -->
+        <line x1="210" y1="14" x2="210" y2="216" stroke="#00D9FF" stroke-width="1.8" class="pitch-line-draw" />
+        <circle cx="210" cy="115" r="36" stroke="#B7FF35" stroke-width="2" class="pitch-line-draw" />
+        <!-- Left & Right Penalty Boxes -->
+        <rect x="14" y="58" width="56" height="114" rx="4" stroke="#B7FF35" stroke-width="1.6" class="pitch-line-draw" />
+        <rect x="350" y="58" width="56" height="114" rx="4" stroke="#00D9FF" stroke-width="1.6" class="pitch-line-draw" />
+      </svg>
+
+      <!-- Rotating Neon Football Overlay -->
+      <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+        <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-[#050807]/90 border-2 border-neonGreen glow-green-strong flex items-center justify-center animate-spin-ball">
+          <svg viewBox="0 0 100 100" class="w-16 h-16 sm:w-20 sm:h-20">
+            <circle cx="50" cy="50" r="44" fill="#08100C" stroke="#B7FF35" stroke-width="3"/>
+            <polygon points="50,27 68,40 61,61 39,61 32,40" fill="#00D9FF" stroke="#B7FF35" stroke-width="2"/>
+            <line x1="50" y1="27" x2="50" y2="7" stroke="#B7FF35" stroke-width="2.2"/>
+            <line x1="68" y1="40" x2="89" y2="33" stroke="#B7FF35" stroke-width="2.2"/>
+            <line x1="61" y1="61" x2="76" y2="83" stroke="#00D9FF" stroke-width="2.2"/>
+            <line x1="39" y1="61" x2="24" y2="83" stroke="#00D9FF" stroke-width="2.2"/>
+            <line x1="32" y1="40" x2="11" y2="33" stroke="#B7FF35" stroke-width="2.2"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Brand & Status Message -->
+      <div class="mt-4 text-center">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface border border-neonGreen/30 text-[11px] font-semibold tracking-widest text-neonGreen uppercase mb-2">
+          <span class="w-2 h-2 rounded-full bg-neonGreen animate-ping"></span>
+          I FOOTBALL Q ARENA
+        </div>
+        <h1 class="font-display text-3xl sm:text-4xl font-bold tracking-wider text-stadiumWhite text-glow-green">
+          I FOOTBALL <span class="text-neonGreen">Q</span>
+        </h1>
+        <p id="loading-message" class="mt-2 text-sm sm:text-base font-medium text-electricBlue min-h-[24px]">
+          Preparing the starting XI...
+        </p>
+      </div>
+
+      <!-- Teaser Card during Load -->
+      <div class="mt-4 px-4 py-2.5 rounded-xl bg-surface/90 border border-white/10 flex items-center gap-3 max-w-xs w-full">
+        <div id="loading-player-badge" class="w-9 h-9 rounded-lg bg-neonGreen/15 border border-neonGreen/40 flex items-center justify-center font-display font-bold text-neonGreen text-sm">
+          CR7
+        </div>
+        <div class="text-left overflow-hidden">
+          <div class="text-[10px] uppercase tracking-wider text-mutedText">Scouting Spotlight</div>
+          <div id="loading-player-name" class="text-xs font-semibold text-stadiumWhite truncate">Cristiano Ronaldo • Portugal</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Progress Bar & Skip Button -->
+    <div class="w-full max-w-md space-y-3">
+      <div class="flex items-center justify-between text-xs font-display tracking-wider">
+        <span class="text-mutedText">INITIALIZING PITCH TELEMETRY</span>
+        <span id="loading-percent" class="text-neonGreen font-bold">0%</span>
+      </div>
+      <div class="w-full h-2.5 rounded-full bg-surface overflow-hidden border border-white/10 p-0.5">
+        <div id="loading-bar" class="h-full rounded-full bg-gradient-to-r from-neonGreen via-electricBlue to-neonGreen transition-all duration-150" style="width: 0%"></div>
+      </div>
+      <div class="flex justify-center pt-1">
+        <button onclick="finishLoading()" class="px-4 py-1.5 rounded-full bg-surface hover:bg-surfaceLight text-xs font-semibold text-mutedText hover:text-stadiumWhite border border-white/10 transition cursor-pointer">
+          ENTER STADIUM NOW →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. TOP HEADER NAVIGATION                                              -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-[#050807]/90 backdrop-blur-md border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Logo -->
+      <button onclick="navigateTo('home')" class="flex items-center gap-2.5 text-left group cursor-pointer focus:outline-none">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-neonGreen to-electricBlue p-[1.5px] shadow-[0_0_18px_rgba(183,255,53,0.3)] group-hover:scale-105 transition">
+          <div class="w-full h-full rounded-[10px] bg-stadium flex items-center justify-center font-display font-bold text-lg text-neonGreen">
+            IQ
+          </div>
+        </div>
+        <div>
+          <div class="font-display font-bold text-lg sm:text-xl tracking-wider leading-none text-stadiumWhite">
+            I FOOTBALL <span class="text-neonGreen">Q</span>
+          </div>
+          <div class="text-[10px] tracking-[0.18em] text-mutedText uppercase mt-0.5 hidden sm:block">
+            THE ULTIMATE FOOTBALL CHALLENGE
+          </div>
+        </div>
+      </button>
+
+      <!-- Desktop Navigation Pills -->
+      <nav class="hidden lg:flex items-center gap-1.5 bg-surface/90 p-1.5 rounded-2xl border border-white/10">
+        <button onclick="navigateTo('home')" data-nav="home" class="nav-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-neonGreen text-stadium">
+          Dashboard
+        </button>
+        <button onclick="navigateTo('ai-quiz')" data-nav="ai-quiz" class="nav-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer text-mutedText hover:text-stadiumWhite">
+          AI Quiz
+        </button>
+        <button onclick="navigateTo('power-quiz')" data-nav="power-quiz" class="nav-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer text-mutedText hover:text-stadiumWhite">
+          Power Quiz
+        </button>
+        <button onclick="navigateTo('quiz-grid')" data-nav="quiz-grid" class="nav-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer text-mutedText hover:text-stadiumWhite">
+          Quiz Grid
+        </button>
+        <button onclick="navigateTo('gtp')" data-nav="gtp" class="nav-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer text-mutedText hover:text-stadiumWhite">
+          Guess Player
+        </button>
+        <button onclick="navigateTo('bas')" data-nav="bas" class="nav-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer text-mutedText hover:text-stadiumWhite">
+          Build A Squad
+        </button>
+      </nav>
+
+      <!-- Right Stats: XP, Streak & Creator Roster Button -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-surface border border-neonGreen/30">
+          <span class="text-neonGreen text-xs font-bold font-display">XP</span>
+          <span id="header-xp" class="text-sm font-display font-bold text-stadiumWhite">1,250</span>
+          <span class="hidden sm:inline-block text-[10px] px-1.5 py-0.5 rounded bg-neonGreen/15 text-neonGreen font-semibold">LVL 4</span>
+        </div>
+        <button onclick="openCreatorModal()" title="Manage Featured Creators" class="p-2.5 rounded-xl bg-surface hover:bg-surfaceLight border border-electricBlue/30 text-electricBlue transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- 3. FEATURED CREATORS BROADCAST MARQUEE                                -->
+  <!-- ===================================================================== -->
+  <section class="border-b border-white/10 bg-[#080D0B] relative overflow-hidden">
+    <div class="max-w-7xl mx-auto flex items-stretch">
+      <!-- Broadcast Label Badge -->
+      <div class="z-10 flex items-center gap-2 px-3 sm:px-4 py-2.5 bg-gradient-to-r from-[#0F1914] to-[#080D0B] border-r border-neonGreen/30 shrink-0">
+        <span class="w-2 h-2 rounded-full bg-neonGreen animate-pulse"></span>
+        <span class="font-display text-[11px] sm:text-xs font-bold tracking-wider uppercase text-neonGreen whitespace-nowrap">
+          FEATURED CREATORS
+        </span>
+      </div>
+
+      <!-- Continuous Marquee Track (Pause on hover + Touch swipe support) -->
+      <div id="marquee-wrapper" class="marquee-wrapper relative flex-1 overflow-hidden py-2 select-none cursor-grab active:cursor-grabbing">
+        <div id="marquee-track" class="marquee-track flex items-center gap-3 px-3">
+          <!-- Populated dynamically by renderCreatorMarquee() -->
+        </div>
+      </div>
+
+      <!-- Edit Roster Trigger -->
+      <button onclick="openCreatorModal()" class="z-10 hidden sm:flex items-center gap-1.5 px-3.5 py-2 bg-surface/90 hover:bg-surfaceLight border-l border-white/10 text-[11px] font-semibold text-electricBlue transition shrink-0 cursor-pointer">
+        <span>CONFIG</span>
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+        </svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 4. MAIN VIEWPORT CONTAINER                                            -->
+  <!-- ===================================================================== -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-6 pb-28 lg:pb-14">
+
+    <!-- =================================================================== -->
+    <!-- VIEW A: HOME DASHBOARD                                              -->
+    <!-- =================================================================== -->
+    <section id="view-home" class="space-y-8">
+      <!-- Hero Grid: Left Welcome + Game Quick Stats | Right Player of the Moment -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <!-- Left Stadium Broadcast Banner -->
+        <div class="lg:col-span-7 rounded-3xl bg-surface border border-white/10 p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-neonGreen/10 blur-3xl pointer-events-none"></div>
+          <div class="absolute -left-16 -bottom-16 w-64 h-64 rounded-full bg-electricBlue/10 blur-3xl pointer-events-none"></div>
+
+          <div class="relative z-10">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-electricBlue/10 border border-electricBlue/30 text-electricBlue text-xs font-semibold tracking-wider uppercase mb-4">
+              <span>⚡ AI-POWERED FOOTBALL ARENA</span>
+            </div>
+            <h2 class="font-display text-3xl sm:text-5xl font-bold tracking-tight text-stadiumWhite leading-[1.08]">
+              WHERE FOOTBALL KNOWLEDGE BECOMES A <span class="text-neonGreen text-glow-green">GAME.</span>
+            </h2>
+            <p class="mt-3 text-sm sm:text-base text-mutedText max-w-xl leading-relaxed">
+              Test your tactical IQ across AI-generated trivia, rapid-fire Power Quizzes, 3×3 Club & Nation Grids, Silhouette Player Scouting, and Holographic Squad Building.
+            </p>
+          </div>
+
+          <!-- Quick Action & Live Telemetry Row -->
+          <div class="relative z-10 mt-6 pt-6 border-t border-white/10 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-3">
+              <button onclick="navigateTo('ai-quiz')" class="px-5 py-3 rounded-2xl bg-neonGreen hover:brightness-110 text-stadium font-display font-bold text-sm tracking-wider uppercase shadow-[0_0_24px_rgba(183,255,53,0.4)] transition cursor-pointer">
+                LAUNCH AI QUIZ →
+              </button>
+              <button onclick="navigateTo('bas')" class="px-5 py-3 rounded-2xl bg-surfaceLight hover:bg-white/10 text-stadiumWhite border border-electricBlue/40 font-display font-bold text-sm tracking-wider uppercase transition cursor-pointer">
+                BUILD A SQUAD
+              </button>
+            </div>
+            <div class="flex items-center gap-5">
+              <div>
+                <div class="text-[11px] uppercase tracking-wider text-mutedText">Games Played</div>
+                <div id="stat-games-played" class="font-display text-xl font-bold text-stadiumWhite">0</div>
+              </div>
+              <div class="h-8 w-[1px] bg-white/10"></div>
+              <div>
+                <div class="text-[11px] uppercase tracking-wider text-mutedText">Best Streak</div>
+                <div id="stat-best-streak" class="font-display text-xl font-bold text-electricBlue">0🔥</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: PLAYER OF THE MOMENT (Random Football Player Showcase) -->
+        <div class="lg:col-span-5 holo-card rounded-3xl p-6 flex flex-col justify-between glow-green">
+          <div class="relative z-10 flex items-center justify-between">
+            <span class="font-display text-xs font-bold tracking-[0.16em] text-neonGreen uppercase">
+              PLAYER OF THE MOMENT
+            </span>
+            <button onclick="rotateShowcasePlayer()" title="Shuffle Showcase Player" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-semibold text-electricBlue transition cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+              </svg>
+              SHUFFLE
+            </button>
+          </div>
+
+          <!-- Dynamic Player Card Display -->
+          <div id="showcase-card-body" class="relative z-10 my-4 flex items-center gap-4 bg-[#070C09]/80 border border-white/10 rounded-2xl p-4">
+            <!-- Player SVG Avatar + Rating -->
+            <div class="relative w-24 h-28 sm:w-28 sm:h-32 rounded-2xl bg-gradient-to-b from-neonGreen/20 via-electricBlue/15 to-[#050807] border border-neonGreen/40 flex flex-col items-center justify-between p-2 shrink-0 overflow-hidden">
+              <div class="w-full flex items-center justify-between text-xs font-display font-bold">
+                <span id="showcase-ovr" class="text-neonGreen text-base">94</span>
+                <span id="showcase-pos" class="text-electricBlue">ST</span>
+              </div>
+              <div id="showcase-avatar" class="w-16 h-16 flex items-center justify-center">
+                <!-- Dynamic SVG Silhouette/Bust -->
+              </div>
+              <span id="showcase-nation-code" class="text-[10px] font-display tracking-widest text-mutedText uppercase">POR</span>
+            </div>
+
+            <!-- Player Info -->
+            <div class="flex-1 min-w-0">
+              <div id="showcase-club" class="text-[11px] font-semibold text-electricBlue uppercase tracking-wider truncate">
+                Al Nassr • Real Madrid Legend
+              </div>
+              <h3 id="showcase-name" class="font-display text-xl sm:text-2xl font-bold text-stadiumWhite truncate mt-0.5">
+                WHO'S THAT PLAYER?
+              </h3>
+              <p id="showcase-highlight" class="text-xs text-mutedText line-clamp-2 mt-1">
+                5× Ballon d'Or winner & all-time UEFA Champions League top goalscorer.
+              </p>
+              <div class="mt-3 flex items-center gap-2">
+                <span id="showcase-flag" class="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-[11px] text-stadiumWhite">🇵🇹 Portugal</span>
+                <span id="showcase-jersey" class="px-2 py-0.5 rounded bg-neonGreen/10 border border-neonGreen/30 text-[11px] font-display font-bold text-neonGreen">#7</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Play Now CTA matching Reference Screenshot -->
+          <div class="relative z-10">
+            <button onclick="launchShowcaseChallenge()" class="w-full py-3.5 px-6 rounded-2xl bg-neonGreen hover:brightness-110 active:scale-[0.99] text-stadium font-display font-bold text-base tracking-wider uppercase flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(183,255,53,0.45)] transition cursor-pointer">
+              <span>PLAY NOW</span>
+              <span>→</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CHOOSE YOUR GAME (5 Core Game Modes) -->
+      <div>
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="font-display text-xl sm:text-2xl font-bold tracking-wider uppercase text-stadiumWhite">
+              CHOOSE YOUR <span class="text-electricBlue">GAME</span>
+            </h3>
+            <p class="text-xs sm:text-sm text-mutedText">5 interactive football arenas engineered for desktop & mobile</p>
+          </div>
+          <span class="hidden sm:inline-flex items-center gap-1.5 text-xs text-neonGreen font-display tracking-wider">
+            <span class="w-2 h-2 rounded-full bg-neonGreen"></span> ALL 5 MODES LIVE
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <!-- Mode 1: AI Football Quiz -->
+          <div onclick="navigateTo('ai-quiz')" class="group rounded-3xl bg-surface hover:bg-surfaceLight border border-white/10 hover:border-neonGreen/60 p-6 transition-all duration-200 cursor-pointer flex flex-col justify-between hover:-translate-y-1">
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <div class="w-12 h-12 rounded-2xl bg-neonGreen/15 border border-neonGreen/40 flex items-center justify-center text-neonGreen">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                  </svg>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-neonGreen/15 text-neonGreen text-[11px] font-display font-bold tracking-wider">AI ENGINE</span>
+              </div>
+              <h4 class="font-display text-xl font-bold text-stadiumWhite group-hover:text-neonGreen transition">AI FOOTBALL QUIZ</h4>
+              <p class="mt-2 text-xs sm:text-sm text-mutedText leading-relaxed">
+                Dynamic Gemini-powered football trivia across 13 categories and 4 difficulty tiers from Beginner to Insane.
+              </p>
+            </div>
+            <div class="mt-5 pt-4 border-t border-white/10 flex items-center justify-between text-xs font-display font-bold text-neonGreen">
+              <span>GENERATE QUIZ</span>
+              <span class="group-hover:translate-x-1 transition">PLAY →</span>
+            </div>
+          </div>
+
+          <!-- Mode 2: Power Quiz -->
+          <div onclick="navigateTo('power-quiz')" class="group rounded-3xl bg-surface hover:bg-surfaceLight border border-white/10 hover:border-electricBlue/60 p-6 transition-all duration-200 cursor-pointer flex flex-col justify-between hover:-translate-y-1">
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <div class="w-12 h-12 rounded-2xl bg-electricBlue/15 border border-electricBlue/40 flex items-center justify-center text-electricBlue">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                  </svg>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-electricBlue/15 text-electricBlue text-[11px] font-display font-bold tracking-wider">BLITZ TIMER</span>
+              </div>
+              <h4 class="font-display text-xl font-bold text-stadiumWhite group-hover:text-electricBlue transition">POWER QUIZ</h4>
+              <p class="mt-2 text-xs sm:text-sm text-mutedText leading-relaxed">
+                High-voltage 10, 15, or 20-round rapid trivia with countdown multipliers, speed bonuses, and streak combos.
+              </p>
+            </div>
+            <div class="mt-5 pt-4 border-t border-white/10 flex items-center justify-between text-xs font-display font-bold text-electricBlue">
+              <span>10 / 15 / 20 ROUNDS</span>
+              <span class="group-hover:translate-x-1 transition">PLAY →</span>
+            </div>
+          </div>
+
+          <!-- Mode 3: Quiz Grid -->
+          <div onclick="navigateTo('quiz-grid')" class="group rounded-3xl bg-surface hover:bg-surfaceLight border border-white/10 hover:border-neonGreen/60 p-6 transition-all duration-200 cursor-pointer flex flex-col justify-between hover:-translate-y-1">
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <div class="w-12 h-12 rounded-2xl bg-neonGreen/15 border border-neonGreen/40 flex items-center justify-center text-neonGreen">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+                  </svg>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-neonGreen/15 text-neonGreen text-[11px] font-display font-bold tracking-wider">3×3 PUZZLE</span>
+              </div>
+              <h4 class="font-display text-xl font-bold text-stadiumWhite group-hover:text-neonGreen transition">QUIZ GRID</h4>
+              <p class="mt-2 text-xs sm:text-sm text-mutedText leading-relaxed">
+                Match footballers across Club & Nation intersections with smart autocomplete, rarity scores, and daily grids.
+              </p>
+            </div>
+            <div class="mt-5 pt-4 border-t border-white/10 flex items-center justify-between text-xs font-display font-bold text-neonGreen">
+              <span>DAILY & RANDOM GRIDS</span>
+              <span class="group-hover:translate-x-1 transition">PLAY →</span>
+            </div>
+          </div>
+
+          <!-- Mode 4: GTP — Guess The Player -->
+          <div onclick="navigateTo('gtp')" class="group rounded-3xl bg-surface hover:bg-surfaceLight border border-white/10 hover:border-electricBlue/60 p-6 transition-all duration-200 cursor-pointer flex flex-col justify-between hover:-translate-y-1">
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <div class="w-12 h-12 rounded-2xl bg-electricBlue/15 border border-electricBlue/40 flex items-center justify-center text-electricBlue">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                  </svg>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-electricBlue/15 text-electricBlue text-[11px] font-display font-bold tracking-wider">GTP SCOUT</span>
+              </div>
+              <h4 class="font-display text-xl font-bold text-stadiumWhite group-hover:text-electricBlue transition">GTP — GUESS THE PLAYER</h4>
+              <p class="mt-2 text-xs sm:text-sm text-mutedText leading-relaxed">
+                Identify football stars from silhouettes, cropped visuals, and 6 progressive scouting clues.
+              </p>
+            </div>
+            <div class="mt-5 pt-4 border-t border-white/10 flex items-center justify-between text-xs font-display font-bold text-electricBlue">
+              <span>SILHOUETTE & CLUES</span>
+              <span class="group-hover:translate-x-1 transition">PLAY →</span>
+            </div>
+          </div>
+
+          <!-- Mode 5: BAS — Build A Squad -->
+          <div onclick="navigateTo('bas')" class="group md:col-span-2 lg:col-span-2 rounded-3xl bg-gradient-to-r from-surface via-surface to-[#112119] hover:border-neonGreen/60 border border-white/10 p-6 transition-all duration-200 cursor-pointer flex flex-col justify-between hover:-translate-y-1">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div class="flex items-center gap-2.5 mb-3">
+                  <div class="w-12 h-12 rounded-2xl bg-neonGreen/15 border border-neonGreen/40 flex items-center justify-center text-neonGreen">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                    </svg>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full bg-neonGreen/15 text-neonGreen text-[11px] font-display font-bold tracking-wider">TACTICAL PITCH</span>
+                  <span class="px-2.5 py-1 rounded-full bg-electricBlue/15 text-electricBlue text-[11px] font-display font-bold tracking-wider">5 FORMATIONS</span>
+                </div>
+                <h4 class="font-display text-xl sm:text-2xl font-bold text-stadiumWhite group-hover:text-neonGreen transition">BAS — BUILD A SQUAD</h4>
+                <p class="mt-2 text-xs sm:text-sm text-mutedText max-w-2xl leading-relaxed">
+                  Draft holographic player cards onto an interactive tactical pitch (4-3-3, 4-4-2, 3-5-2, 4-2-3-1, 3-4-3). Complete budget caps (&lt;€100M), Legends XI, or Nation challenges with live chemistry &amp; squad rating.
+                </p>
+              </div>
+              <div class="shrink-0">
+                <span class="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-neonGreen/15 group-hover:bg-neonGreen text-neonGreen group-hover:text-stadium border border-neonGreen/40 font-display font-bold text-xs tracking-wider uppercase transition">
+                  ENTER TACTICS BOARD →
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW B: MODE 1 — AI FOOTBALL QUIZ                                   -->
+    <!-- =================================================================== -->
+    <section id="view-ai-quiz" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <button onclick="navigateTo('home')" class="text-xs text-mutedText hover:text-neonGreen font-semibold mb-1 inline-flex items-center gap-1 cursor-pointer">
+            ← Back to Arena
+          </button>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-stadiumWhite">
+            AI FOOTBALL <span class="text-neonGreen">QUIZ ENGINE</span>
+          </h2>
+        </div>
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-surface border border-electricBlue/30 text-xs text-electricBlue font-semibold">
+          <span>✨ Powered by Gemini Football Intelligence</span>
+        </div>
+      </div>
+
+      <!-- Setup Panel -->
+      <div id="ai-quiz-setup" class="rounded-3xl bg-surface border border-white/10 p-6 sm:p-8 space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <!-- Category Selector -->
+          <div>
+            <label class="block text-xs font-display uppercase tracking-wider text-mutedText mb-2">1. Select Category</label>
+            <select id="ai-category" class="w-full rounded-2xl bg-[#080D0B] border border-white/15 px-4 py-3 text-sm text-stadiumWhite focus:border-neonGreen focus:outline-none">
+              <option value="UEFA Champions League">UEFA Champions League</option>
+              <option value="FIFA World Cup">World Cup</option>
+              <option value="Premier League">Premier League</option>
+              <option value="La Liga">La Liga</option>
+              <option value="Serie A">Serie A</option>
+              <option value="Bundesliga">Bundesliga</option>
+              <option value="Ligue 1">Ligue 1</option>
+              <option value="International Football">International Football</option>
+              <option value="Football Legends">Football Legends</option>
+              <option value="Modern Football">Modern Football</option>
+              <option value="Clubs and Stadiums">Clubs and Stadiums</option>
+              <option value="Football Records and Statistics">Football Records and Statistics</option>
+              <option value="Transfers and Football History">Transfers and Football History</option>
+            </select>
+          </div>
+
+          <!-- Difficulty Selector -->
+          <div>
+            <label class="block text-xs font-display uppercase tracking-wider text-mutedText mb-2">2. Difficulty Level</label>
+            <select id="ai-difficulty" class="w-full rounded-2xl bg-[#080D0B] border border-white/15 px-4 py-3 text-sm text-stadiumWhite focus:border-neonGreen focus:outline-none">
+              <option value="Beginner">Beginner — Popular clubs &amp; stars</option>
+              <option value="Intermediate" selected>Intermediate — Competitions &amp; stats</option>
+              <option value="Expert">Expert — Tactical &amp; deep history</option>
+              <option value="Insane">Insane — Ultra-obscure football trivia</option>
+            </select>
+          </div>
+
+          <!-- Timer Config -->
+          <div>
+            <label class="block text-xs font-display uppercase tracking-wider text-mutedText mb-2">3. Time Per Question</label>
+            <select id="ai-timer-setting" class="w-full rounded-2xl bg-[#080D0B] border border-white/15 px-4 py-3 text-sm text-stadiumWhite focus:border-neonGreen focus:outline-none">
+              <option value="15">15 Seconds (Pro)</option>
+              <option value="20" selected>20 Seconds (Standard)</option>
+              <option value="30">30 Seconds (Relaxed)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-white/10">
+          <p class="text-xs text-mutedText">
+            Tip: Use keyboard keys <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-stadiumWhite">1</kbd>–<kbd class="px-1.5 py-0.5 rounded bg-white/10 text-stadiumWhite">4</kbd> on desktop for instant answers.
+          </p>
+          <button onclick="startAiQuiz()" id="btn-generate-ai-quiz" class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-neonGreen hover:brightness-110 text-stadium font-display font-bold text-sm tracking-wider uppercase shadow-[0_0_24px_rgba(183,255,53,0.35)] transition cursor-pointer">
+            GENERATE AI MATCH QUIZ →
+          </button>
+        </div>
+      </div>
+
+      <!-- Loading State for AI Quiz -->
+      <div id="ai-quiz-loading" class="hidden rounded-3xl bg-surface border border-neonGreen/30 p-10 text-center space-y-4">
+        <div class="w-14 h-14 mx-auto rounded-full border-2 border-neonGreen border-t-transparent animate-spin"></div>
+        <h3 class="font-display text-xl font-bold text-neonGreen">SCOUTING QUESTIONS VIA AI ENGINE...</h3>
+        <p class="text-xs sm:text-sm text-mutedText max-w-md mx-auto">
+          Validating football statistics, cross-checking match records, and building your custom 5-question challenge.
+        </p>
+      </div>
+
+      <!-- Active Gameplay Panel -->
+      <div id="ai-quiz-play" class="hidden rounded-3xl bg-surface border border-white/10 p-6 sm:p-8 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
+          <div class="flex items-center gap-3">
+            <span id="ai-q-progress" class="px-3 py-1 rounded-xl bg-neonGreen/15 text-neonGreen font-display font-bold text-xs">Q 1 / 5</span>
+            <span id="ai-q-badge" class="text-xs text-mutedText font-medium">UEFA Champions League • Intermediate</span>
+          </div>
+          <div class="flex items-center gap-4">
+            <div class="text-xs font-display">SCORE: <span id="ai-q-score" class="text-neonGreen font-bold text-base">0</span></div>
+            <div class="px-3 py-1 rounded-xl bg-[#080D0B] border border-electricBlue/40 font-display font-bold text-sm text-electricBlue">
+              ⏱ <span id="ai-q-timer">20</span>s
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h3 id="ai-q-text" class="text-lg sm:text-2xl font-bold text-stadiumWhite leading-snug">
+            Question text appears here...
+          </h3>
+        </div>
+
+        <div id="ai-q-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <!-- Options injected dynamically -->
+        </div>
+
+        <!-- Explanation & Next Button -->
+        <div id="ai-q-feedback" class="hidden rounded-2xl bg-[#080D0B] border border-white/10 p-4 space-y-3">
+          <div id="ai-q-feedback-title" class="font-display font-bold text-sm"></div>
+          <p id="ai-q-explanation" class="text-xs sm:text-sm text-mutedText leading-relaxed"></p>
+          <div class="flex justify-end">
+            <button onclick="nextAiQuestion()" class="px-5 py-2.5 rounded-xl bg-neonGreen text-stadium font-display font-bold text-xs uppercase tracking-wider cursor-pointer">
+              NEXT QUESTION →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Results Panel -->
+      <div id="ai-quiz-results" class="hidden rounded-3xl bg-surface border border-neonGreen/40 p-6 sm:p-8 text-center space-y-5">
+        <div class="inline-flex px-3 py-1 rounded-full bg-neonGreen/15 text-neonGreen font-display text-xs font-bold uppercase tracking-widest">
+          FULL TIME WHISTLE
+        </div>
+        <h3 id="ai-res-rank" class="font-display text-3xl sm:text-4xl font-bold text-stadiumWhite">TACTICAL MASTERMIND</h3>
+        <div class="grid grid-cols-3 gap-3 max-w-lg mx-auto">
+          <div class="rounded-2xl bg-[#080D0B] p-4 border border-white/10">
+            <div class="text-[11px] text-mutedText uppercase">Total Score</div>
+            <div id="ai-res-score" class="font-display text-2xl font-bold text-neonGreen mt-1">0</div>
+          </div>
+          <div class="rounded-2xl bg-[#080D0B] p-4 border border-white/10">
+            <div class="text-[11px] text-mutedText uppercase">Accuracy</div>
+            <div id="ai-res-accuracy" class="font-display text-2xl font-bold text-electricBlue mt-1">0%</div>
+          </div>
+          <div class="rounded-2xl bg-[#080D0B] p-4 border border-white/10">
+            <div class="text-[11px] text-mutedText uppercase">XP Earned</div>
+            <div id="ai-res-xp" class="font-display text-2xl font-bold text-stadiumWhite mt-1">+0</div>
+          </div>
+        </div>
+        <div class="flex flex-wrap justify-center gap-3 pt-2">
+          <button onclick="resetAiQuiz()" class="px-6 py-3 rounded-2xl bg-neonGreen text-stadium font-display font-bold text-xs uppercase tracking-wider cursor-pointer">
+            PLAY ANOTHER AI QUIZ
+          </button>
+          <button onclick="navigateTo('home')" class="px-6 py-3 rounded-2xl bg-surfaceLight text-stadiumWhite border border-white/10 font-display font-bold text-xs uppercase tracking-wider cursor-pointer">
+            BACK TO DASHBOARD
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW C: MODE 2 — POWER QUIZ                                         -->
+    <!-- =================================================================== -->
+    <section id="view-power-quiz" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <button onclick="navigateTo('home')" class="text-xs text-mutedText hover:text-electricBlue font-semibold mb-1 inline-flex items-center gap-1 cursor-pointer">
+            ← Back to Arena
+          </button>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-stadiumWhite">
+            POWER <span class="text-electricBlue">QUIZ BLITZ</span>
+          </h2>
+        </div>
+        <div class="text-xs font-display text-mutedText uppercase">100 PTS BASE + SPEED BONUS × STREAK</div>
+      </div>
+
+      <!-- Setup -->
+      <div id="pq-setup" class="rounded-3xl bg-surface border border-white/10 p-6 sm:p-8 space-y-6">
+        <h3 class="font-display text-lg font-bold text-stadiumWhite">SELECT MATCH LENGTH</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <button onclick="startPowerQuiz(10)" class="p-5 rounded-2xl bg-[#080D0B] hover:bg-electricBlue/10 border border-white/15 hover:border-electricBlue text-left transition cursor-pointer group">
+            <div class="font-display text-2xl font-bold text-electricBlue group-hover:scale-105 transition origin-left">10 ROUNDS</div>
+            <div class="text-xs text-mutedText mt-1">Sprint Match • ~2 mins</div>
+          </button>
+          <button onclick="startPowerQuiz(15)" class="p-5 rounded-2xl bg-[#080D0B] hover:bg-neonGreen/10 border border-white/15 hover:border-neonGreen text-left transition cursor-pointer group">
+            <div class="font-display text-2xl font-bold text-neonGreen group-hover:scale-105 transition origin-left">15 ROUNDS</div>
+            <div class="text-xs text-mutedText mt-1">Championship Cup • ~3 mins</div>
+          </button>
+          <button onclick="startPowerQuiz(20)" class="p-5 rounded-2xl bg-[#080D0B] hover:bg-electricBlue/10 border border-white/15 hover:border-electricBlue text-left transition cursor-pointer group">
+            <div class="font-display text-2xl font-bold text-electricBlue group-hover:scale-105 transition origin-left">20 ROUNDS</div>
+            <div class="text-xs text-mutedText mt-1">Endurance Derby • ~4 mins</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Power Quiz -->
+      <div id="pq-play" class="hidden rounded-3xl bg-surface border border-electricBlue/30 p-6 sm:p-8 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span id="pq-round" class="px-3 py-1 rounded-xl bg-electricBlue/15 text-electricBlue font-display font-bold text-xs">1 / 10</span>
+            <span id="pq-streak-badge" class="px-3 py-1 rounded-xl bg-neonGreen/15 text-neonGreen font-display font-bold text-xs">STREAK 0🔥 (1.0x)</span>
+          </div>
+          <div class="flex items-center gap-4">
+            <div class="font-display text-sm">SCORE: <span id="pq-score" class="text-neonGreen font-bold text-lg">0</span></div>
+            <div class="font-display text-sm text-electricBlue font-bold"><span id="pq-timer">12.0</span>s</div>
+          </div>
+        </div>
+
+        <!-- Countdown Progress Bar -->
+        <div class="w-full h-2 rounded-full bg-[#080D0B] overflow-hidden">
+          <div id="pq-timer-bar" class="h-full bg-gradient-to-r from-neonGreen to-electricBlue transition-all duration-100" style="width: 100%"></div>
+        </div>
+
+        <h3 id="pq-question" class="text-lg sm:text-2xl font-bold text-stadiumWhite"></h3>
+
+        <div id="pq-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+      </div>
+
+      <!-- Power Quiz Results -->
+      <div id="pq-results" class="hidden rounded-3xl bg-surface border border-electricBlue/40 p-6 sm:p-8 text-center space-y-5">
+        <div class="inline-flex px-3 py-1 rounded-full bg-electricBlue/15 text-electricBlue font-display text-xs font-bold uppercase">
+          POWER QUIZ COMPLETE
+        </div>
+        <h3 id="pq-rank-title" class="font-display text-3xl sm:text-4xl font-bold text-stadiumWhite">BALLON D'OR CONTENDER</h3>
+        <div class="grid grid-cols-3 gap-3 max-w-lg mx-auto">
+          <div class="rounded-2xl bg-[#080D0B] p-4 border border-white/10">
+            <div class="text-[11px] text-mutedText uppercase">Final Points</div>
+            <div id="pq-final-score" class="font-display text-2xl font-bold text-neonGreen mt-1">0</div>
+          </div>
+          <div class="rounded-2xl bg-[#080D0B] p-4 border border-white/10">
+            <div class="text-[11px] text-mutedText uppercase">Max Streak</div>
+            <div id="pq-final-streak" class="font-display text-2xl font-bold text-electricBlue mt-1">0</div>
+          </div>
+          <div class="rounded-2xl bg-[#080D0B] p-4 border border-white/10">
+            <div class="text-[11px] text-mutedText uppercase">Correct</div>
+            <div id="pq-final-correct" class="font-display text-2xl font-bold text-stadiumWhite mt-1">0/10</div>
+          </div>
+        </div>
+        <div class="flex justify-center gap-3">
+          <button onclick="resetPowerQuiz()" class="px-6 py-3 rounded-2xl bg-electricBlue text-stadium font-display font-bold text-xs uppercase tracking-wider cursor-pointer">
+            PLAY AGAIN
+          </button>
+          <button onclick="navigateTo('home')" class="px-6 py-3 rounded-2xl bg-surfaceLight text-stadiumWhite border border-white/10 font-display font-bold text-xs uppercase tracking-wider cursor-pointer">
+            DASHBOARD
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW D: MODE 3 — QUIZ GRID (3x3 FOOTBALL KNOWLEDGE GRID)            -->
+    <!-- =================================================================== -->
+    <section id="view-quiz-grid" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <button onclick="navigateTo('home')" class="text-xs text-mutedText hover:text-neonGreen font-semibold mb-1 inline-flex items-center gap-1 cursor-pointer">
+            ← Back to Arena
+          </button>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-stadiumWhite">
+            FOOTBALL <span class="text-neonGreen">QUIZ GRID</span>
+          </h2>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="loadGridPuzzle(0)" class="px-3.5 py-2 rounded-xl bg-surface hover:bg-surfaceLight border border-neonGreen/40 text-xs font-display font-bold text-neonGreen cursor-pointer">
+            CLASSIC GRID
+          </button>
+          <button onclick="loadGridPuzzle(1)" class="px-3.5 py-2 rounded-xl bg-surface hover:bg-surfaceLight border border-electricBlue/40 text-xs font-display font-bold text-electricBlue cursor-pointer">
+            LEGENDS &amp; UCL GRID
+          </button>
+        </div>
+      </div>
+
+      <!-- Grid Telemetry Bar -->
+      <div class="grid grid-cols-3 gap-3 max-w-2xl mx-auto">
+        <div class="rounded-2xl bg-surface border border-white/10 p-3 text-center">
+          <div class="text-[10px] uppercase tracking-wider text-mutedText">Attempts Left</div>
+          <div id="grid-attempts" class="font-display text-xl sm:text-2xl font-bold text-electricBlue">12</div>
+        </div>
+        <div class="rounded-2xl bg-surface border border-white/10 p-3 text-center">
+          <div class="text-[10px] uppercase tracking-wider text-mutedText">Completion</div>
+          <div id="grid-completion" class="font-display text-xl sm:text-2xl font-bold text-neonGreen">0%</div>
+        </div>
+        <div class="rounded-2xl bg-surface border border-white/10 p-3 text-center">
+          <div class="text-[10px] uppercase tracking-wider text-mutedText">Rarity Score</div>
+          <div id="grid-rarity" class="font-display text-xl sm:text-2xl font-bold text-stadiumWhite">0</div>
+        </div>
+      </div>
+
+      <!-- 3x3 Interactive Grid Container -->
+      <div class="max-w-2xl mx-auto rounded-3xl bg-surface border border-white/10 p-3 sm:p-6">
+        <div id="quiz-grid-board" class="grid grid-cols-4 gap-2 sm:gap-3">
+          <!-- Rendered dynamically -->
+        </div>
+        <p class="mt-4 text-center text-xs text-mutedText">
+          Tap any empty square to search a footballer who satisfies both the <span class="text-neonGreen font-semibold">Row</span> and <span class="text-electricBlue font-semibold">Column</span> criteria.
+        </p>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW E: MODE 4 — GTP (GUESS THE PLAYER)                             -->
+    <!-- =================================================================== -->
+    <section id="view-gtp" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <button onclick="navigateTo('home')" class="text-xs text-mutedText hover:text-electricBlue font-semibold mb-1 inline-flex items-center gap-1 cursor-pointer">
+            ← Back to Arena
+          </button>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-stadiumWhite">
+            GTP — <span class="text-electricBlue">GUESS THE PLAYER</span>
+          </h2>
+        </div>
+
+        <!-- Visual Mode Switcher -->
+        <div class="flex items-center gap-1.5 bg-surface p-1 rounded-xl border border-white/10">
+          <button onclick="setGtpVisualMode('silhouette')" id="gtp-mode-silhouette" class="px-3 py-1.5 rounded-lg text-xs font-display font-bold bg-electricBlue text-stadium cursor-pointer">
+            SILHOUETTE
+          </button>
+          <button onclick="setGtpVisualMode('cropped')" id="gtp-mode-cropped" class="px-3 py-1.5 rounded-lg text-xs font-display font-bold text-mutedText hover:text-stadiumWhite cursor-pointer">
+            ZOOMED CARD
+          </button>
+          <button onclick="setGtpVisualMode('clues')" id="gtp-mode-clues" class="px-3 py-1.5 rounded-lg text-xs font-display font-bold text-mutedText hover:text-stadiumWhite cursor-pointer">
+            STAT SCOUT
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left Visual Card Display -->
+        <div class="lg:col-span-5 holo-card rounded-3xl p-6 flex flex-col items-center text-center">
+          <div class="w-full flex items-center justify-between text-xs font-display mb-3 relative z-10">
+            <span class="text-electricBlue font-bold">MYSTERY SCOUT FILE</span>
+            <span class="text-neonGreen font-bold">POTENTIAL: <span id="gtp-potential-pts">600</span> PTS</span>
+          </div>
+
+          <!-- Mystery Player Graphic Container -->
+          <div class="relative z-10 w-52 h-64 rounded-2xl bg-[#060B09] border border-white/15 overflow-hidden flex flex-col items-center justify-center p-4">
+            <div id="gtp-visual-stage" class="w-36 h-36 flex items-center justify-center player-silhouette">
+              <!-- Player SVG Avatar -->
+            </div>
+            <div id="gtp-mystery-banner" class="mt-3 px-3 py-1 rounded-full bg-white/5 border border-white/10 font-display text-xs tracking-widest text-mutedText">
+              IDENTITY LOCKED
+            </div>
+          </div>
+
+          <button onclick="revealNextGtpHint()" id="btn-gtp-hint" class="relative z-10 mt-5 w-full py-3 rounded-2xl bg-surfaceLight hover:bg-white/10 border border-electricBlue/40 text-electricBlue font-display font-bold text-xs tracking-wider uppercase transition cursor-pointer">
+            REVEAL NEXT HINT (-100 PTS)
+          </button>
+        </div>
+
+        <!-- Right Progressive Clues + Guess Input -->
+        <div class="lg:col-span-7 rounded-3xl bg-surface border border-white/10 p-6 space-y-5">
+          <div>
+            <h3 class="font-display text-lg font-bold text-stadiumWhite">SCOUTING DOSSIER</h3>
+            <p class="text-xs text-mutedText">Hints unlock progressively from Nationality to Career Achievement.</p>
+          </div>
+
+          <!-- 6 Progressive Hints List -->
+          <div id="gtp-hints-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Autocomplete Guess Input -->
+          <div class="pt-3 border-t border-white/10 relative">
+            <label class="block text-xs font-display uppercase tracking-wider text-neonGreen mb-2">Submit Your Guess</label>
+            <div class="flex gap-2">
+              <input type="text" id="gtp-guess-input" oninput="filterGtpSuggestions()" placeholder="Type footballer name (e.g., Kylian Mbappé)..." class="flex-1 rounded-2xl bg-[#080D0B] border border-white/15 px-4 py-3 text-sm text-stadiumWhite focus:border-neonGreen focus:outline-none" autocomplete="off" />
+              <button onclick="submitGtpGuess()" class="px-5 py-3 rounded-2xl bg-neonGreen text-stadium font-display font-bold text-xs uppercase tracking-wider cursor-pointer shrink-0">
+                GUESS
+              </button>
+            </div>
+            <!-- Autocomplete Dropdown -->
+            <div id="gtp-suggestions" class="hidden absolute left-0 right-24 mt-1.5 rounded-2xl bg-[#0A110E] border border-neonGreen/40 shadow-2xl max-h-48 overflow-y-auto z-20"></div>
+          </div>
+
+          <!-- Status / Next Player Controls -->
+          <div id="gtp-status-box" class="hidden rounded-2xl p-4 border text-sm"></div>
+
+          <div class="flex justify-end">
+            <button onclick="nextGtpPlayer()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-display font-bold text-mutedText hover:text-stadiumWhite transition cursor-pointer">
+              SKIP / NEXT PLAYER →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW F: MODE 5 — BAS (BUILD A SQUAD)                                -->
+    <!-- =================================================================== -->
+    <section id="view-bas" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <button onclick="navigateTo('home')" class="text-xs text-mutedText hover:text-neonGreen font-semibold mb-1 inline-flex items-center gap-1 cursor-pointer">
+            ← Back to Arena
+          </button>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-stadiumWhite">
+            BAS — <span class="text-neonGreen">BUILD A SQUAD</span>
+          </h2>
+        </div>
+
+        <!-- Formation & Challenge Controls -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <select id="bas-formation" onchange="changeBasFormation()" class="rounded-xl bg-surface border border-neonGreen/40 px-3.5 py-2 text-xs font-display font-bold text-neonGreen focus:outline-none">
+            <option value="4-3-3">Formation: 4-3-3</option>
+            <option value="4-4-2">Formation: 4-4-2</option>
+            <option value="3-5-2">Formation: 3-5-2</option>
+            <option value="4-2-3-1">Formation: 4-2-3-1</option>
+            <option value="3-4-3">Formation: 3-4-3</option>
+          </select>
+
+          <select id="bas-challenge" onchange="updateBasMetrics()" class="rounded-xl bg-surface border border-electricBlue/40 px-3.5 py-2 text-xs font-display font-bold text-electricBlue focus:outline-none">
+            <option value="open">Challenge: Open Dream XI</option>
+            <option value="budget100">Cap: Under €450M Total</option>
+            <option value="legends">Theme: UCL Champions XI</option>
+            <option value="brazil">Theme: Selecao / South America</option>
+          </select>
+
+          <button onclick="clearBasSquad()" class="px-3.5 py-2 rounded-xl bg-surface hover:bg-red-500/20 border border-white/10 text-xs font-display font-bold text-mutedText hover:text-red-400 transition cursor-pointer">
+            RESET XI
+          </button>
+        </div>
+      </div>
+
+      <!-- Squad Telemetry Dashboard -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="rounded-2xl bg-surface border border-white/10 p-3.5">
+          <div class="text-[10px] uppercase tracking-wider text-mutedText">Squad Rating</div>
+          <div id="bas-rating" class="font-display text-2xl font-bold text-neonGreen mt-0.5">0 OVR</div>
+        </div>
+        <div class="rounded-2xl bg-surface border border-white/10 p-3.5">
+          <div class="text-[10px] uppercase tracking-wider text-mutedText">Team Chemistry</div>
+          <div id="bas-chem" class="font-display text-2xl font-bold text-electricBlue mt-0.5">0 / 100</div>
+        </div>
+        <div class="rounded-2xl bg-surface border border-white/10 p-3.5">
+          <div class="text-[10px] uppercase tracking-wider text-mutedText">Squad Value</div>
+          <div id="bas-budget" class="font-display text-2xl font-bold text-stadiumWhite mt-0.5">€0M</div>
+        </div>
+        <div class="rounded-2xl bg-surface border border-white/10 p-3.5 flex flex-col justify-between">
+          <div class="text-[10px] uppercase tracking-wider text-mutedText">Challenge Status</div>
+          <div id="bas-status" class="text-xs font-semibold text-neonGreen mt-1">Fill 11 Positions</div>
+        </div>
+      </div>
+
+      <!-- Main Pitch + Player Pool Layout -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Interactive Tactical Pitch -->
+        <div class="lg:col-span-8 rounded-3xl pitch-surface border-2 border-neonGreen/30 p-4 sm:p-6 relative overflow-hidden">
+          <!-- Pitch Markings Overlay -->
+          <div class="absolute inset-3 border border-white/15 rounded-2xl pointer-events-none"></div>
+          <div class="absolute left-3 right-3 top-1/2 h-[1px] bg-white/15 pointer-events-none"></div>
+          <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-28 h-28 rounded-full border border-white/15 pointer-events-none"></div>
+
+          <!-- Dynamic Formation Rows (Attackers -> Midfielders -> Defenders -> GK) -->
+          <div id="bas-pitch-slots" class="relative z-10 flex flex-col justify-between min-h-[480px] sm:min-h-[540px] gap-4 py-2">
+            <!-- Rendered by renderBasPitch() -->
+          </div>
+
+          <div class="relative z-10 mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] text-mutedText">Drag a player card onto a pitch slot OR click a slot to assign.</span>
+            <button onclick="shareBasSquad()" class="px-4 py-2 rounded-xl bg-neonGreen text-stadium font-display font-bold text-xs uppercase tracking-wider cursor-pointer">
+              SHARE SQUAD CARD
+            </button>
+          </div>
+        </div>
+
+        <!-- Available Player Cards Pool -->
+        <div class="lg:col-span-4 rounded-3xl bg-surface border border-white/10 p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-display text-base font-bold text-stadiumWhite uppercase">TRANSFER POOL</h3>
+            <select id="bas-pos-filter" onchange="renderBasPool()" class="rounded-lg bg-[#080D0B] border border-white/15 px-2.5 py-1 text-xs text-electricBlue focus:outline-none">
+              <option value="ALL">All Positions</option>
+              <option value="FWD">Forwards (ST/LW/RW)</option>
+              <option value="MID">Midfielders (CM/CAM/CDM)</option>
+              <option value="DEF">Defenders (CB/LB/RB)</option>
+              <option value="GK">Goalkeepers (GK)</option>
+            </select>
+          </div>
+          <p id="bas-active-slot-hint" class="text-xs text-electricBlue bg-electricBlue/10 border border-electricBlue/25 rounded-xl px-3 py-2">
+            Select a pitch position or drag any card onto the pitch.
+          </p>
+          <div id="bas-player-pool" class="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
+            <!-- Player Cards injected here -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- 5. MOBILE STICKY BOTTOM NAVIGATION                                    -->
+  <!-- ===================================================================== -->
+  <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#070B09]/95 backdrop-blur-lg border-t border-white/10 px-2 py-2">
+    <div class="grid grid-cols-6 gap-1 text-center">
+      <button onclick="navigateTo('home')" data-mnav="home" class="mnav-btn flex flex-col items-center py-1 rounded-xl text-neonGreen cursor-pointer">
+        <span class="text-base">🏟️</span>
+        <span class="text-[10px] font-display font-bold">HOME</span>
+      </button>
+      <button onclick="navigateTo('ai-quiz')" data-mnav="ai-quiz" class="mnav-btn flex flex-col items-center py-1 rounded-xl text-mutedText cursor-pointer">
+        <span class="text-base">🤖</span>
+        <span class="text-[10px] font-display font-bold">AI QUIZ</span>
+      </button>
+      <button onclick="navigateTo('power-quiz')" data-mnav="power-quiz" class="mnav-btn flex flex-col items-center py-1 rounded-xl text-mutedText cursor-pointer">
+        <span class="text-base">⚡</span>
+        <span class="text-[10px] font-display font-bold">POWER</span>
+      </button>
+      <button onclick="navigateTo('quiz-grid')" data-mnav="quiz-grid" class="mnav-btn flex flex-col items-center py-1 rounded-xl text-mutedText cursor-pointer">
+        <span class="text-base">🎛️</span>
+        <span class="text-[10px] font-display font-bold">GRID</span>
+      </button>
+      <button onclick="navigateTo('gtp')" data-mnav="gtp" class="mnav-btn flex flex-col items-center py-1 rounded-xl text-mutedText cursor-pointer">
+        <span class="text-base">🕵️</span>
+        <span class="text-[10px] font-display font-bold">GTP</span>
+      </button>
+      <button onclick="navigateTo('bas')" data-mnav="bas" class="mnav-btn flex flex-col items-center py-1 rounded-xl text-mutedText cursor-pointer">
+        <span class="text-base">⚽</span>
+        <span class="text-[10px] font-display font-bold">SQUAD</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ===================================================================== -->
+  <!-- 6. MODAL: QUIZ GRID PLAYER PICKER                                     -->
+  <!-- ===================================================================== -->
+  <div id="grid-modal" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-surface border border-neonGreen/40 p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="text-[11px] font-display uppercase tracking-wider text-neonGreen">SELECT MATCHING PLAYER</div>
+          <h4 id="grid-modal-criteria" class="font-display text-lg font-bold text-stadiumWhite mt-0.5">Row × Column</h4>
+        </div>
+        <button onclick="closeGridModal()" class="w-8 h-8 rounded-full bg-white/10 text-stadiumWhite flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+      <input type="text" id="grid-search-input" oninput="renderGridSearchResults()" placeholder="Search player name..." class="w-full rounded-2xl bg-[#080D0B] border border-white/15 px-4 py-3 text-sm text-stadiumWhite focus:border-neonGreen focus:outline-none" />
+      <div id="grid-search-results" class="max-h-60 overflow-y-auto space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 7. MODAL: CREATOR MARQUEE CONFIG / ADMIN EDITOR                       -->
+  <!-- ===================================================================== -->
+  <div id="creator-modal" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-3xl bg-surface border border-electricBlue/40 p-6 space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="text-[11px] font-display uppercase tracking-wider text-electricBlue">BROADCAST LINEUP CONFIG</div>
+          <h3 class="font-display text-xl font-bold text-stadiumWhite">FEATURED CREATORS ROSTER</h3>
+        </div>
+        <button onclick="closeCreatorModal()" class="w-8 h-8 rounded-full bg-white/10 text-stadiumWhite flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+
+      <div id="creator-admin-list" class="max-h-60 overflow-y-auto space-y-2 pr-1">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="pt-3 border-t border-white/10 flex flex-col sm:flex-row gap-2">
+        <input type="text" id="new-creator-name" placeholder="Creator Full Name..." class="flex-1 rounded-xl bg-[#080D0B] border border-white/15 px-3.5 py-2.5 text-sm text-stadiumWhite focus:border-neonGreen focus:outline-none" />
+        <input type="text" id="new-creator-role" placeholder="Role (e.g. Tactical Analyst)" class="sm:w-44 rounded-xl bg-[#080D0B] border border-white/15 px-3.5 py-2.5 text-sm text-stadiumWhite focus:border-neonGreen focus:outline-none" />
+        <button onclick="addCreator()" class="px-4 py-2.5 rounded-xl bg-neonGreen text-stadium font-display font-bold text-xs uppercase cursor-pointer">
+          ADD
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 8. NON-BLOCKING TOAST MESSAGE BOX                                     -->
+  <!-- ===================================================================== -->
+  <div id="toast-box" class="fixed top-20 right-4 z-50 pointer-events-none transition-all duration-300 opacity-0 translate-y-[-10px]">
+    <div id="toast-content" class="px-4 py-3 rounded-2xl bg-surface border border-neonGreen text-xs sm:text-sm font-semibold text-stadiumWhite shadow-2xl"></div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION JAVASCRIPT ENGINE                                         -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. CORE STATE & VERIFIED FOOTBALL DATABASE
+    // =========================================================================
+    const appState = {
+      xp: 1250,
+      gamesPlayed: 0,
+      bestStreak: 0,
+      activeView: 'home',
+      showcaseIndex: 0
+    };
+
+    // Featured Creators Roster (PRD Section 3 — Lead: TL Sam Manoj)
+    let featuredCreators = [
+      { id: 1, name: 'TL — Sam Manoj', role: 'Team Lead • Lead Architect', isLead: true },
+      { id: 2, name: 'Aman Vikas', role: 'Featured Creator', isLead: false },
+      { id: 3, name: 'Dhananjay Sreejith', role: 'Featured Creator', isLead: false },
+      { id: 4, name: 'Abhinav Jinu', role: 'Featured Creator', isLead: false },
+      { id: 5, name: 'Nevin K Binu', role: 'Featured Creator', isLead: false },
+      { id: 6, name: 'P G Kashinathan', role: 'Featured Creator', isLead: false },
+      { id: 7, name: 'Abhishek Renjith', role: 'Featured Creator', isLead: false }
+    ];
+
+    // Comprehensive Player Database for Showcase, Quiz Grid, GTP & Build A Squad
+    const PLAYERS_DB = [
+      {
+        id: 'ronaldo', name: 'Cristiano Ronaldo', code: 'CR7', flag: '🇵🇹', nation: 'Portugal', nationCode: 'POR',
+        pos: 'ST', group: 'FWD', ovr: 94, value: 45, jersey: 7,
+        club: 'Al Nassr', clubs: ['Sporting CP', 'Manchester United', 'Real Madrid', 'Juventus', 'Al Nassr'],
+        uclWinner: true, rarity: 12,
+        highlight: "5× Ballon d'Or winner & all-time UEFA Champions League record goalscorer (140 goals).",
+        color: '#B7FF35'
+      },
+      {
+        id: 'messi', name: 'Lionel Messi', code: 'LM10', flag: '🇦🇷', nation: 'Argentina', nationCode: 'ARG',
+        pos: 'RW', group: 'FWD', ovr: 95, value: 50, jersey: 10,
+        club: 'Inter Miami', clubs: ['Barcelona', 'Paris Saint-Germain', 'Inter Miami'],
+        uclWinner: true, rarity: 10,
+        highlight: "8× Ballon d'Or winner & 2022 FIFA World Cup Golden Ball champion.",
+        color: '#00D9FF'
+      },
+      {
+        id: 'mbappe', name: 'Kylian Mbappé', code: 'KM9', flag: '🇫🇷', nation: 'France', nationCode: 'FRA',
+        pos: 'ST', group: 'FWD', ovr: 93, value: 95, jersey: 9,
+        club: 'Real Madrid', clubs: ['Monaco', 'Paris Saint-Germain', 'Real Madrid'],
+        uclWinner: false, rarity: 14,
+        highlight: "2018 World Cup champion & scored a hat-trick in the 2022 World Cup Final.",
+        color: '#B7FF35'
+      },
+      {
+        id: 'bellingham', name: 'Jude Bellingham', code: 'JB5', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', nation: 'England', nationCode: 'ENG',
+        pos: 'CAM', group: 'MID', ovr: 91, value: 85, jersey: 5,
+        club: 'Real Madrid', clubs: ['Birmingham City', 'Borussia Dortmund', 'Real Madrid'],
+        uclWinner: true, rarity: 18,
+        highlight: "Won La Liga & UEFA Champions League in his debut season with Real Madrid.",
+        color: '#00D9FF'
+      },
+      {
+        id: 'haaland', name: 'Erling Haaland', code: 'EH9', flag: '🇳🇴', nation: 'Norway', nationCode: 'NOR',
+        pos: 'ST', group: 'FWD', ovr: 92, value: 90, jersey: 9,
+        club: 'Manchester City', clubs: ['Molde', 'RB Salzburg', 'Borussia Dortmund', 'Manchester City'],
+        uclWinner: true, rarity: 16,
+        highlight: "Broke the single-season Premier League scoring record with 36 goals in 2022/23.",
+        color: '#00D9FF'
+      },
+      {
+        id: 'vinicius', name: 'Vinícius Júnior', code: 'VJ7', flag: '🇧🇷', nation: 'Brazil', nationCode: 'BRA',
+        pos: 'LW', group: 'FWD', ovr: 92, value: 85, jersey: 7,
+        club: 'Real Madrid', clubs: ['Flamengo', 'Real Madrid'],
+        uclWinner: true, rarity: 15,
+        highlight: "Scored in two UEFA Champions League finals (2022 & 2024) for Real Madrid.",
+        color: '#B7FF35'
+      },
+      {
+        id: 'debruyne', name: 'Kevin De Bruyne', code: 'KDB', flag: '🇧🇪', nation: 'Belgium', nationCode: 'BEL',
+        pos: 'CM', group: 'MID', ovr: 91, value: 60, jersey: 17,
+        club: 'Manchester City', clubs: ['Genk', 'Chelsea', 'Wolfsburg', 'Manchester City'],
+        uclWinner: true, rarity: 19,
+        highlight: "Two-time PFA Players' Player of the Year & Treble winner with Manchester City.",
+        color: '#00D9FF'
+      },
+      {
+        id: 'rodri', name: 'Rodri', code: 'RD16', flag: '🇪🇸', nation: 'Spain', nationCode: 'ESP',
+        pos: 'CDM', group: 'MID', ovr: 91, value: 75, jersey: 16,
+        club: 'Manchester City', clubs: ['Villarreal', 'Atletico Madrid', 'Manchester City'],
+        uclWinner: true, rarity: 22,
+        highlight: "2024 Ballon d'Or winner, Euro 2024 Player of the Tournament & 2023 UCL Final scorer.",
+        color: '#00D9FF'
+      },
+      {
+        id: 'modric', name: 'Luka Modrić', code: 'LM10', flag: '🇭🇷', nation: 'Croatia', nationCode: 'CRO',
+        pos: 'CM', group: 'MID', ovr: 89, value: 25, jersey: 10,
+        club: 'Real Madrid', clubs: ['Dinamo Zagreb', 'Tottenham Hotspur', 'Real Madrid'],
+        uclWinner: true, rarity: 20,
+        highlight: "2018 Ballon d'Or winner & 6-time UEFA Champions League champion.",
+        color: '#B7FF35'
+      },
+      {
+        id: 'benzema', name: 'Karim Benzema', code: 'KB9', flag: '🇫🇷', nation: 'France', nationCode: 'FRA',
+        pos: 'ST', group: 'FWD', ovr: 90, value: 30, jersey: 9,
+        club: 'Al Ittihad', clubs: ['Lyon', 'Real Madrid', 'Al Ittihad'],
+        uclWinner: true, rarity: 21,
+        highlight: "2022 Ballon d'Or winner & 5× UEFA Champions League winner with Real Madrid.",
+        color: '#B7FF35'
+      },
+      {
+        id: 'henry', name: 'Thierry Henry', code: 'TH14', flag: '🇫🇷', nation: 'France', nationCode: 'FRA',
+        pos: 'ST', group: 'FWD', ovr: 93, value: 40, jersey: 14,
+        club: 'Arsenal Legend', clubs: ['Monaco', 'Juventus', 'Arsenal', 'Barcelona', 'New York Red Bulls'],
+        uclWinner: true, rarity: 26,
+        highlight: "Arsenal's all-time leading scorer, Invincibles icon & 2009 UCL winner with Barcelona.",
+        color: '#B7FF35'
+      },
+      {
+        id: 'dimaria', name: 'Ángel Di María', code: 'ADM', flag: '🇦🇷', nation: 'Argentina', nationCode: 'ARG',
+        pos: 'RW', group: 'FWD', ovr: 88, value: 25, jersey: 11,
+        club: 'Benfica', clubs: ['Benfica', 'Real Madrid', 'Manchester United', 'Paris Saint-Germain', 'Juventus'],
+        uclWinner: true, rarity: 34,
+        highlight: "Scored in the 2014 UCL Final, 2021 Copa América Final & 2022 World Cup Final.",
+        color: '#00D9FF'
+      },
+      {
+        id: 'casemiro', name: 'Casemiro', code: 'CS18', flag: '🇧🇷', nation: 'Brazil', nationCode: 'BRA',
+        pos: 'CDM', group: 'MID', ovr: 87, value: 30, jersey: 18,
+        club: 'Manchester United', clubs: ['São Paulo', 'Real Madrid', 'Porto', 'Manchester United'],
+        uclWinner: true, rarity: 29,
+        highlight: "Won 5 UEFA Champions League titles anchoring Real Madrid's midfield.",
+        color: '#B7FF35'
+      },
+      {
+        id: 'varane', name: 'Raphaël Varane', code: 'RV4', flag: '🇫🇷', nation: 'France', nationCode: 'FRA',
+        pos: 'CB', group: 'DEF', ovr: 87, value: 25, jersey: 4,
+        club: 'Legend', clubs: ['Lens', 'Real Madrid', 'Manchester United', 'Como'],
+        uclWinner: true, rarity: 31,
+        highlight: "Won the 2018 FIFA World Cup and 4 UEFA Champions League crowns.",
+        color: '#00D9FF'
+      },
+      {
+        id: 'pique', name: 'Gerard Piqué', code: 'GP3', flag: '🇪🇸', nation: 'Spain', nationCode: 'ESP',
+        pos: 'CB', group: 'DEF', ovr: 88, value: 30, jersey: 3,
+        club: 'Barcelona Legend', clubs: ['Manchester United', 'Real Zaragoza', 'Barcelona'],
+        uclWinner: true, rarity: 35,
+        highlight: "Won the UEFA Champions League with both Manchester United (2008) and Barcelona.",
+        color: '#B7FF35'
+      },
+      {
+        id: 'vandijk', name: 'Virgil van Dijk', code: 'VVD', flag: '🇳🇱', nation: 'Netherlands', nationCode: 'NED',
+        pos: 'CB', group: 'DEF', ovr: 90, value: 55, jersey: 4,
+        club: 'Liverpool', clubs: ['Groningen', 'Celtic', 'Southampton', 'Liverpool'],
+        uclWinner: true, rarity: 20,
+        highlight: "2019 UEFA Men's Player of the Year & Champions League winner with Liverpool.",
+        color: '#00D9FF'
+      },
+      {
+        id: 'saliba', name: 'William Saliba', code: 'WS2', flag: '🇫🇷', nation: 'France', nationCode: 'FRA',
+        pos: 'CB', group: 'DEF', ovr: 88, value: 65, jersey: 2,
+        club: 'Arsenal', clubs: ['Saint-Étienne', 'Nice', 'Marseille', 'Arsenal'],
+        uclWinner: false, rarity: 24,
+        highlight: "Cornerstone of Arsenal's Premier League defense and France international.",
+        color: '#B7FF35'
+      },
+      {
+        id: 'hakimi', name: 'Achraf Hakimi', code: 'AH2', flag: '🇲🇦', nation: 'Morocco', nationCode: 'MAR',
+        pos: 'RB', group: 'DEF', ovr: 87, value: 60, jersey: 2,
+        club: 'Paris Saint-Germain', clubs: ['Real Madrid', 'Borussia Dortmund', 'Inter Milan', 'Paris Saint-Germain'],
+        uclWinner: true, rarity: 28,
+        highlight: "2018 UCL winner with Real Madrid & 2022 World Cup semifinalist with Morocco.",
+        color: '#00D9FF'
+      },
+      {
+        id: 'marcelo', name: 'Marcelo', code: 'M12', flag: '🇧🇷', nation: 'Brazil', nationCode: 'BRA',
+        pos: 'LB', group: 'DEF', ovr: 89, value: 25, jersey: 12,
+        club: 'Real Madrid Legend', clubs: ['Fluminense', 'Real Madrid', 'Olympiacos'],
+        uclWinner: true, rarity: 23,
+        highlight: "5× UEFA Champions League winner & iconic attacking left-back for Brazil.",
+        color: '#B7FF35'
+      },
+      {
+        id: 'alisson', name: 'Alisson Becker', code: 'AB1', flag: '🇧🇷', nation: 'Brazil', nationCode: 'BRA',
+        pos: 'GK', group: 'GK', ovr: 90, value: 45, jersey: 1,
+        club: 'Liverpool', clubs: ['Internacional', 'AS Roma', 'Liverpool'],
+        uclWinner: true, rarity: 22,
+        highlight: "Yashin Trophy winner, 2019 UCL champion & Copa América Golden Glove winner.",
+        color: '#00D9FF'
+      },
+      {
+        id: 'courtois', name: 'Thibaut Courtois', code: 'TC1', flag: '🇧🇪', nation: 'Belgium', nationCode: 'BEL',
+        pos: 'GK', group: 'GK', ovr: 90, value: 40, jersey: 1,
+        club: 'Real Madrid', clubs: ['Genk', 'Chelsea', 'Atletico Madrid', 'Real Madrid'],
+        uclWinner: true, rarity: 21,
+        highlight: "2022 UEFA Champions League Final Man of the Match with 9 saves.",
+        color: '#B7FF35'
+      },
+      {
+        id: 'lisandro', name: 'Lisandro Martínez', code: 'LM6', flag: '🇦🇷', nation: 'Argentina', nationCode: 'ARG',
+        pos: 'CB', group: 'DEF', ovr: 85, value: 45, jersey: 6,
+        club: 'Manchester United', clubs: ['Newell\'s Old Boys', 'Defensa y Justicia', 'Ajax', 'Manchester United'],
+        uclWinner: false, rarity: 32,
+        highlight: "2022 FIFA World Cup & 2× Copa América champion with Argentina.",
+        color: '#00D9FF'
+      },
+      {
+        id: 'neymar', name: 'Neymar Jr', code: 'NJ10', flag: '🇧🇷', nation: 'Brazil', nationCode: 'BRA',
+        pos: 'LW', group: 'FWD', ovr: 91, value: 45, jersey: 10,
+        club: 'Santos', clubs: ['Santos', 'Barcelona', 'Paris Saint-Germain', 'Al Hilal'],
+        uclWinner: true, rarity: 15,
+        highlight: "Brazil's all-time top goalscorer & 2015 UEFA Champions League Treble winner.",
+        color: '#B7FF35'
+      },
+      {
+        id: 'ronaldinho', name: 'Ronaldinho', code: 'R10', flag: '🇧🇷', nation: 'Brazil', nationCode: 'BRA',
+        pos: 'CAM', group: 'MID', ovr: 94, value: 40, jersey: 10,
+        club: 'Barcelona Legend', clubs: ['Grêmio', 'Paris Saint-Germain', 'Barcelona', 'AC Milan'],
+        uclWinner: true, rarity: 19,
+        highlight: "2005 Ballon d'Or winner, 2002 World Cup champion & 2006 UCL winner.",
+        color: '#B7FF35'
+      },
+      {
+        id: 'mascherano', name: 'Javier Mascherano', code: 'JM14', flag: '🇦🇷', nation: 'Argentina', nationCode: 'ARG',
+        pos: 'CDM', group: 'MID', ovr: 87, value: 25, jersey: 14,
+        club: 'Barcelona Legend', clubs: ['River Plate', 'Corinthians', 'West Ham', 'Liverpool', 'Barcelona'],
+        uclWinner: true, rarity: 36,
+        highlight: "Won 2 UEFA Champions League titles with Barcelona and earned 147 caps for Argentina.",
+        color: '#00D9FF'
+      },
+      {
+        id: 'pogba', name: 'Paul Pogba', code: 'PP6', flag: '🇫🇷', nation: 'France', nationCode: 'FRA',
+        pos: 'CM', group: 'MID', ovr: 86, value: 25, jersey: 6,
+        club: 'Legend', clubs: ['Manchester United', 'Juventus'],
+        uclWinner: false, rarity: 27,
+        highlight: "Scored in the 2018 FIFA World Cup Final for France & 4× Serie A champion.",
+        color: '#00D9FF'
+      }
+    ];
+
+    // Curated Football Trivia Bank (used as instant fallback & for Power Quiz)
+    const CURATED_QUESTIONS = [
+      {
+        category: 'UEFA Champions League',
+        difficulty: 'Intermediate',
+        question: 'Which club has won the most UEFA Champions League / European Cup titles in history?',
+        options: ['Real Madrid', 'AC Milan', 'Bayern Munich', 'Liverpool'],
+        answer: 0,
+        explanation: 'Real Madrid holds the all-time record with 15 UEFA Champions League / European Cup titles.'
+      },
+      {
+        category: 'FIFA World Cup',
+        difficulty: 'Beginner',
+        question: 'Who won the Golden Ball as best player at the 2022 FIFA World Cup in Qatar?',
+        options: ['Kylian Mbappé', 'Luka Modrić', 'Lionel Messi', 'Antoine Griezmann'],
+        answer: 2,
+        explanation: 'Lionel Messi became the first player in history to win the World Cup Golden Ball twice (2014 and 2022).'
+      },
+      {
+        category: 'Premier League',
+        difficulty: 'Intermediate',
+        question: 'Which team completed an entire 38-game Premier League season unbeaten in 2003–04?',
+        options: ['Manchester United', 'Chelsea', 'Arsenal', 'Manchester City'],
+        answer: 2,
+        explanation: 'Arsène Wenger’s Arsenal went 26 wins and 12 draws across 38 matches to earn "The Invincibles" title.'
+      },
+      {
+        category: 'Football Records and Statistics',
+        difficulty: 'Expert',
+        question: 'Who holds the record for the fastest hat-trick in Premier League history (2 minutes 56 seconds)?',
+        options: ['Robbie Fowler', 'Sadio Mané', 'Erling Haaland', 'Sergio Agüero'],
+        answer: 1,
+        explanation: 'Sadio Mané scored three goals in 2 minutes and 56 seconds for Southampton against Aston Villa in May 2015.'
+      },
+      {
+        category: 'UEFA Champions League',
+        difficulty: 'Expert',
+        question: 'Who is the only player to win the UEFA Champions League with three different clubs?',
+        options: ['Cristiano Ronaldo', 'Clarence Seedorf', 'Zlatan Ibrahimović', 'Toni Kroos'],
+        answer: 1,
+        explanation: 'Clarence Seedorf won the Champions League with Ajax (1995), Real Madrid (1998), and AC Milan (2003 & 2007).'
+      },
+      {
+        category: 'FIFA World Cup',
+        difficulty: 'Intermediate',
+        question: 'Which nation won the inaugural FIFA World Cup hosted in 1930?',
+        options: ['Brazil', 'Argentina', 'Uruguay', 'Italy'],
+        answer: 2,
+        explanation: 'Host nation Uruguay defeated Argentina 4–2 in Montevideo to win the first FIFA World Cup in 1930.'
+      },
+      {
+        category: 'La Liga',
+        difficulty: 'Intermediate',
+        question: 'How many goals did Lionel Messi score in the 2011–12 La Liga season to set the all-time single-season record?',
+        options: ['46', '50', '48', '52'],
+        answer: 1,
+        explanation: 'Lionel Messi scored an astonishing 50 goals in 37 La Liga appearances during the 2011–12 campaign.'
+      },
+      {
+        category: 'Football Legends',
+        difficulty: 'Beginner',
+        question: 'Which Brazilian legend is the only player in history to win three FIFA World Cups?',
+        options: ['Ronaldo Nazário', 'Pelé', 'Garrincha', 'Romário'],
+        answer: 1,
+        explanation: 'Pelé lifted the FIFA World Cup trophy with Brazil in 1958, 1962, and 1970.'
+      },
+      {
+        category: 'Bundesliga',
+        difficulty: 'Intermediate',
+        question: 'Who broke Gerd Müller’s single-season Bundesliga scoring record by netting 41 goals in 2020–21?',
+        options: ['Erling Haaland', 'Robert Lewandowski', 'Harry Kane', 'Pierre-Emerick Aubameyang'],
+        answer: 1,
+        explanation: 'Robert Lewandowski scored his 41st Bundesliga goal in the 90th minute on the final matchday of 2020–21.'
+      },
+      {
+        category: 'Serie A',
+        difficulty: 'Expert',
+        question: 'Which goalkeeper holds the Serie A record for the longest consecutive clean-sheet streak (974 minutes)?',
+        options: ['Gianluigi Buffon', 'Dino Zoff', 'Sebastiano Rossi', 'Gianluigi Donnarumma'],
+        answer: 0,
+        explanation: 'Gianluigi Buffon went 974 consecutive minutes without conceding for Juventus during the 2015–16 Serie A season.'
+      },
+      {
+        category: 'Clubs and Stadiums',
+        difficulty: 'Beginner',
+        question: 'Which iconic stadium is home to Borussia Dortmund and famous for its "Yellow Wall" Südtribüne?',
+        options: ['Allianz Arena', 'Signal Iduna Park', 'Olympiastadion', 'Veltins-Arena'],
+        answer: 1,
+        explanation: 'Signal Iduna Park (Westfalenstadion) holds over 81,000 spectators with Europe’s largest standing terrace.'
+      },
+      {
+        category: 'Modern Football',
+        difficulty: 'Intermediate',
+        question: 'Which club won the historic Continental Treble (Premier League, FA Cup, UCL) in 2022–23?',
+        options: ['Liverpool', 'Manchester City', 'Chelsea', 'Arsenal'],
+        answer: 1,
+        explanation: 'Pep Guardiola’s Manchester City defeated Inter Milan 1–0 in Istanbul to seal the 2022–23 Treble.'
+      },
+      {
+        category: 'International Football',
+        difficulty: 'Insane',
+        question: 'Which African nation became the first to reach a FIFA World Cup semifinal in 2022?',
+        options: ['Senegal', 'Ghana', 'Cameroon', 'Morocco'],
+        answer: 3,
+        explanation: 'Morocco topped their group and eliminated Spain and Portugal to reach the 2022 World Cup semifinals.'
+      },
+      {
+        category: 'Transfers and Football History',
+        difficulty: 'Intermediate',
+        question: 'Which club signed Neymar Jr for a world-record €222 million transfer fee in 2017?',
+        options: ['Real Madrid', 'Manchester City', 'Paris Saint-Germain', 'Chelsea'],
+        answer: 2,
+        explanation: 'Paris Saint-Germain triggered Neymar Jr’s €222M buyout clause from FC Barcelona in August 2017.'
+      },
+      {
+        category: 'Ligue 1',
+        difficulty: 'Expert',
+        question: 'Which French club won seven consecutive Ligue 1 titles between 2002 and 2008?',
+        options: ['Olympique Lyonnais', 'Olympique de Marseille', 'AS Monaco', 'Paris Saint-Germain'],
+        answer: 0,
+        explanation: 'Olympique Lyonnais dominated French football with 7 straight Ligue 1 championships from 2001–02 to 2007–08.'
+      }
+    ];
+
+    // =========================================================================
+    // 2. LOADING SCREEN CONTROLLER (Non-blocking with quick auto-complete)
+    // =========================================================================
+    const loadingMessages = [
+      'Preparing the starting XI...',
+      'Entering the stadium...',
+      'Illuminating neon floodlights...',
+      'Checking the VAR...',
+      'Warming up the squad...',
+      'Kick-off ready!'
+    ];
+    let loadingProgress = 0;
+    let loadingInterval = null;
+    let loadingDone = false;
+
+    function initLoadingScreen() {
+      const bar = document.getElementById('loading-bar');
+      const pct = document.getElementById('loading-percent');
+      const msg = document.getElementById('loading-message');
+      const pName = document.getElementById('loading-player-name');
+      const pBadge = document.getElementById('loading-player-badge');
+
+      let msgIdx = 0;
+      let playerIdx = 0;
+
+      loadingInterval = setInterval(() => {
+        loadingProgress += Math.floor(Math.random() * 14) + 10;
+        if (loadingProgress >= 100) {
+          loadingProgress = 100;
+          bar.style.width = '100%';
+          pct.textContent = '100%';
+          msg.textContent = loadingMessages[loadingMessages.length - 1];
+          clearInterval(loadingInterval);
+          setTimeout(finishLoading, 260);
+          return;
+        }
+        bar.style.width = loadingProgress + '%';
+        pct.textContent = loadingProgress + '%';
+
+        msgIdx = Math.min(loadingMessages.length - 1, Math.floor((loadingProgress / 100) * loadingMessages.length));
+        msg.textContent = loadingMessages[msgIdx];
+
+        playerIdx = (playerIdx + 1) % PLAYERS_DB.length;
+        const p = PLAYERS_DB[playerIdx];
+        pName.textContent = `${p.name} • ${p.nation}`;
+        pBadge.textContent = p.code;
+      }, 160);
+    }
+
+    function finishLoading() {
+      if (loadingDone) return;
+      loadingDone = true;
+      if (loadingInterval) clearInterval(loadingInterval);
+      const screen = document.getElementById('loading-screen');
+      screen.style.opacity = '0';
+      setTimeout(() => {
+        screen.style.display = 'none';
+      }, 450);
+    }
+
+    // =========================================================================
+    // 3. NAVIGATION, XP & TOAST NOTIFICATIONS
+    // =========================================================================
+    function navigateTo(viewId) {
+      appState.activeView = viewId;
+      const views = ['home', 'ai-quiz', 'power-quiz', 'quiz-grid', 'gtp', 'bas'];
+      views.forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) el.classList.toggle('hidden', v !== viewId);
+      });
+
+      // Update Desktop Nav Pills
+      document.querySelectorAll('.nav-pill').forEach(btn => {
+        const active = btn.dataset.nav === viewId;
+        btn.className = active
+          ? 'nav-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-neonGreen text-stadium'
+          : 'nav-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer text-mutedText hover:text-stadiumWhite';
+      });
+
+      // Update Mobile Nav Buttons
+      document.querySelectorAll('.mnav-btn').forEach(btn => {
+        const active = btn.dataset.mnav === viewId;
+        btn.className = active
+          ? 'mnav-btn flex flex-col items-center py-1 rounded-xl text-neonGreen cursor-pointer'
+          : 'mnav-btn flex flex-col items-center py-1 rounded-xl text-mutedText cursor-pointer';
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function addXp(amount) {
+      appState.xp += amount;
+      document.getElementById('header-xp').textContent = appState.xp.toLocaleString();
+    }
+
+    function recordGameComplete(streak = 0) {
+      appState.gamesPlayed += 1;
+      if (streak > appState.bestStreak) appState.bestStreak = streak;
+      document.getElementById('stat-games-played').textContent = appState.gamesPlayed;
+      document.getElementById('stat-best-streak').textContent = `${appState.bestStreak}🔥`;
+    }
+
+    let toastTimeout = null;
+    function showToast(message, isBlue = false) {
+      const box = document.getElementById('toast-box');
+      const content = document.getElementById('toast-content');
+      content.textContent = message;
+      content.className = isBlue
+        ? 'px-4 py-3 rounded-2xl bg-surface border border-electricBlue text-xs sm:text-sm font-semibold text-stadiumWhite shadow-2xl'
+        : 'px-4 py-3 rounded-2xl bg-surface border border-neonGreen text-xs sm:text-sm font-semibold text-stadiumWhite shadow-2xl';
+      box.style.opacity = '1';
+      box.style.transform = 'translateY(0)';
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        box.style.opacity = '0';
+        box.style.transform = 'translateY(-10px)';
+      }, 2800);
+    }
+
+    // =========================================================================
+    // 4. FEATURED CREATORS BROADCAST MARQUEE & CONFIG EDITOR
+    // =========================================================================
+    function renderCreatorMarquee() {
+      const track = document.getElementById('marquee-track');
+      // Duplicate list twice for seamless infinite marquee loop
+      const combined = [...featuredCreators, ...featuredCreators];
+      track.innerHTML = combined.map(c => {
+        if (c.isLead) {
+          return `
+            <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-xl bg-gradient-to-r from-neonGreen/20 via-electricBlue/15 to-neonGreen/10 border border-neonGreen shadow-[0_0_16px_rgba(183,255,53,0.28)] shrink-0">
+              <span class="px-1.5 py-0.5 rounded bg-neonGreen text-stadium font-display font-bold text-[10px] tracking-wider">TL</span>
+              <span class="font-display font-bold text-xs sm:text-sm text-stadiumWhite tracking-wide whitespace-nowrap">${escapeHtml(c.name)}</span>
+              <span class="text-[10px] text-neonGreen font-semibold hidden md:inline">★ LEAD</span>
+            </div>
+          `;
+        }
+        return `
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-surface/90 border border-white/10 hover:border-electricBlue/50 transition shrink-0">
+            <span class="w-2 h-2 rounded-full bg-electricBlue"></span>
+            <span class="text-xs sm:text-sm font-semibold text-stadiumWhite whitespace-nowrap">${escapeHtml(c.name)}</span>
+            <span class="text-[10px] text-mutedText hidden md:inline">• ${escapeHtml(c.role)}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setupMarqueeTouchSwipe() {
+      const wrapper = document.getElementById('marquee-wrapper');
+      let startX = 0;
+      wrapper.addEventListener('touchstart', (e) => {
+        startX = e.touches[0].clientX;
+        wrapper.classList.add('paused');
+      }, { passive: true });
+      wrapper.addEventListener('touchmove', (e) => {
+        const diff = e.touches[0].clientX - startX;
+        wrapper.scrollLeft -= diff * 0.6;
+        startX = e.touches[0].clientX;
+      }, { passive: true });
+      wrapper.addEventListener('touchend', () => {
+        setTimeout(() => wrapper.classList.remove('paused'), 1200);
+      });
+    }
+
+    function openCreatorModal() {
+      renderCreatorAdminList();
+      document.getElementById('creator-modal').classList.remove('hidden');
+    }
+    function closeCreatorModal() {
+      document.getElementById('creator-modal').classList.add('hidden');
+    }
+    function renderCreatorAdminList() {
+      const list = document.getElementById('creator-admin-list');
+      list.innerHTML = featuredCreators.map(c => `
+        <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#080D0B] border ${c.isLead ? 'border-neonGreen/50' : 'border-white/10'}">
+          <div>
+            <div class="text-sm font-bold text-stadiumWhite flex items-center gap-2">
+              <span>${escapeHtml(c.name)}</span>
+              ${c.isLead ? '<span class="px-1.5 py-0.5 rounded bg-neonGreen text-stadium text-[10px] font-display font-bold">TEAM LEAD</span>' : ''}
+            </div>
+            <div class="text-xs text-mutedText">${escapeHtml(c.role)}</div>
+          </div>
+          ${c.isLead ? '' : `<button onclick="removeCreator(${c.id})" class="px-2.5 py-1 rounded-lg bg-red-500/15 text-red-400 text-xs font-semibold cursor-pointer">Remove</button>`}
+        </div>
+      `).join('');
+    }
+    function addCreator() {
+      const nameInput = document.getElementById('new-creator-name');
+      const roleInput = document.getElementById('new-creator-role');
+      const name = nameInput.value.trim();
+      const role = roleInput.value.trim() || 'Featured Creator';
+      if (!name) return;
+      featuredCreators.push({ id: Date.now(), name, role, isLead: false });
+      nameInput.value = '';
+      roleInput.value = '';
+      renderCreatorMarquee();
+      renderCreatorAdminList();
+      showToast(`Added ${name} to Featured Creators Marquee!`);
+    }
+    function removeCreator(id) {
+      featuredCreators = featuredCreators.filter(c => c.id !== id);
+      renderCreatorMarquee();
+      renderCreatorAdminList();
+    }
+
+    // =========================================================================
+    // 5. RANDOM FOOTBALL PLAYER SHOWCASE ("PLAYER OF THE MOMENT")
+    // =========================================================================
+    function generatePlayerAvatarSvg(player) {
+      const accent = player.color || '#B7FF35';
+      return `
+        <svg viewBox="0 0 100 100" class="w-full h-full">
+          <defs>
+            <linearGradient id="jersey-${player.id}" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${accent}" stop-opacity="0.95"/>
+              <stop offset="100%" stop-color="#00D9FF" stop-opacity="0.85"/>
+            </linearGradient>
+          </defs>
+          <!-- Head -->
+          <circle cx="50" cy="30" r="16" fill="#E6ECE8" />
+          <path d="M35 26 Q50 10 65 26" fill="#18221D" />
+          <!-- Shoulders / Kit -->
+          <path d="M18 88 C20 60, 32 52, 50 52 C68 52, 80 60, 82 88 Z" fill="url(#jersey-${player.id})" />
+          <text x="50" y="79" text-anchor="middle" fill="#050807" font-family="Chakra Petch, sans-serif" font-weight="800" font-size="18">#${player.jersey}</text>
+        </svg>
+      `;
+    }
+
+    function renderShowcasePlayer() {
+      const p = PLAYERS_DB[appState.showcaseIndex];
+      document.getElementById('showcase-ovr').textContent = p.ovr;
+      document.getElementById('showcase-pos').textContent = p.pos;
+      document.getElementById('showcase-nation-code').textContent = p.nationCode;
+      document.getElementById('showcase-avatar').innerHTML = generatePlayerAvatarSvg(p);
+      document.getElementById('showcase-club').textContent = `${p.club} • ${p.pos}`;
+      document.getElementById('showcase-name').textContent = p.name;
+      document.getElementById('showcase-highlight').textContent = p.highlight;
+      document.getElementById('showcase-flag').textContent = `${p.flag} ${p.nation}`;
+      document.getElementById('showcase-jersey').textContent = `#${p.jersey}`;
+    }
+
+    function rotateShowcasePlayer() {
+      appState.showcaseIndex = (appState.showcaseIndex + 1) % PLAYERS_DB.length;
+      renderShowcasePlayer();
+    }
+
+    function launchShowcaseChallenge() {
+      const featured = PLAYERS_DB[appState.showcaseIndex];
+      navigateTo('gtp');
+      startGtpWithPlayer(featured);
+    }
+
+    // =========================================================================
+    // 6. MODE 1: AI FOOTBALL QUIZ (Gemini API + Exponential Backoff + Fallback)
+    // =========================================================================
+    let aiQuizState = {
+      questions: [],
+      currentIndex: 0,
+      score: 0,
+      correctCount: 0,
+      timer: 20,
+      maxTime: 20,
+      interval: null,
+      answered: false
+    };
+
+    async function fetchAiQuestionsFromGemini(category, difficulty) {
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const systemPrompt = "You are an elite football (soccer) trivia engine for 'I Football Q'. Generate 5 accurate, unambiguous, engaging multiple-choice football questions. Each question must have exactly 4 distinct options, the 0-based index of the single verified correct option, and a concise 1-sentence factual explanation.";
+      const userQuery = `Generate 5 football quiz questions for Category: "${category}" at Difficulty: "${difficulty}".`;
+
+      const payload = {
+        contents: [{ parts: [{ text: userQuery }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: {
+                question: { type: "STRING" },
+                options: { type: "ARRAY", items: { type: "STRING" } },
+                answer: { type: "INTEGER" },
+                explanation: { type: "STRING" }
+              },
+              required: ["question", "options", "answer", "explanation"]
+            }
+          }
+        }
+      };
+
+      const delays = [1000, 2000, 4000];
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!response.ok) throw new Error('API request failed');
+          const result = await response.json();
+          const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!rawText) throw new Error('Empty AI payload');
+          const parsed = JSON.parse(rawText);
+          // Validate structure
+          const valid = Array.isArray(parsed) && parsed.length >= 3 && parsed.every(q =>
+            q.question && Array.isArray(q.options) && q.options.length === 4 &&
+            typeof q.answer === 'number' && q.answer >= 0 && q.answer <= 3
+          );
+          if (!valid) throw new Error('Validation failed');
+          return parsed.slice(0, 5);
+        } catch (err) {
+          if (attempt === delays.length) return null;
+          await new Promise(res => setTimeout(res, delays[attempt]));
+        }
+      }
+      return null;
+    }
+
+    async function startAiQuiz() {
+      const category = document.getElementById('ai-category').value;
+      const difficulty = document.getElementById('ai-difficulty').value;
+      const maxTime = parseInt(document.getElementById('ai-timer-setting').value, 10) || 20;
+
+      document.getElementById('ai-quiz-setup').classList.add('hidden');
+      document.getElementById('ai-quiz-results').classList.add('hidden');
+      document.getElementById('ai-quiz-loading').classList.remove('hidden');
+
+      let questions = await fetchAiQuestionsFromGemini(category, difficulty);
+      if (!questions) {
+        // Curated validated fallback filtered by category/shuffled
+        const matching = CURATED_QUESTIONS.filter(q => q.category.toLowerCase().includes(category.toLowerCase().split(' ')[0]));
+        const pool = matching.length >= 5 ? matching : CURATED_QUESTIONS;
+        questions = shuffleArray([...pool]).slice(0, 5);
+        showToast('Loaded verified Matchday Question Bank!', true);
+      }
+
+      aiQuizState = {
+        questions,
+        currentIndex: 0,
+        score: 0,
+        correctCount: 0,
+        timer: maxTime,
+        maxTime,
+        answered: false,
+        category,
+        difficulty
+      };
+
+      document.getElementById('ai-quiz-loading').classList.add('hidden');
+      document.getElementById('ai-quiz-play').classList.remove('hidden');
+      renderAiQuestion();
+    }
+
+    function renderAiQuestion() {
+      const q = aiQuizState.questions[aiQuizState.currentIndex];
+      aiQuizState.answered = false;
+      aiQuizState.timer = aiQuizState.maxTime;
+
+      document.getElementById('ai-q-progress').textContent = `Q ${aiQuizState.currentIndex + 1} / ${aiQuizState.questions.length}`;
+      document.getElementById('ai-q-badge').textContent = `${aiQuizState.category} • ${aiQuizState.difficulty}`;
+      document.getElementById('ai-q-score').textContent = aiQuizState.score;
+      document.getElementById('ai-q-timer').textContent = aiQuizState.timer;
+      document.getElementById('ai-q-text').textContent = q.question;
+      document.getElementById('ai-q-feedback').classList.add('hidden');
+
+      const optionsBox = document.getElementById('ai-q-options');
+      optionsBox.innerHTML = q.options.map((opt, idx) => `
+        <button onclick="selectAiAnswer(${idx})" id="ai-opt-${idx}" class="p-4 rounded-2xl bg-[#080D0B] hover:bg-white/5 border border-white/15 text-left flex items-center gap-3 transition cursor-pointer">
+          <span class="w-7 h-7 rounded-lg bg-white/10 font-display font-bold text-xs flex items-center justify-center text-neonGreen shrink-0">${idx + 1}</span>
+          <span class="text-sm font-medium text-stadiumWhite">${escapeHtml(opt)}</span>
+        </button>
+      `).join('');
+
+      if (aiQuizState.interval) clearInterval(aiQuizState.interval);
+      aiQuizState.interval = setInterval(() => {
+        aiQuizState.timer -= 1;
+        document.getElementById('ai-q-timer').textContent = Math.max(0, aiQuizState.timer);
+        if (aiQuizState.timer <= 0) {
+          clearInterval(aiQuizState.interval);
+          selectAiAnswer(-1); // Time expired
+        }
+      }, 1000);
+    }
+
+    function selectAiAnswer(selectedIdx) {
+      if (aiQuizState.answered) return;
+      aiQuizState.answered = true;
+      clearInterval(aiQuizState.interval);
+
+      const q = aiQuizState.questions[aiQuizState.currentIndex];
+      const isCorrect = selectedIdx === q.answer;
+
+      if (isCorrect) {
+        const pts = 100 + aiQuizState.timer * 5;
+        aiQuizState.score += pts;
+        aiQuizState.correctCount += 1;
+        document.getElementById('ai-q-score').textContent = aiQuizState.score;
+      }
+
+      q.options.forEach((_, idx) => {
+        const btn = document.getElementById(`ai-opt-${idx}`);
+        if (!btn) return;
+        btn.disabled = true;
+        if (idx === q.answer) {
+          btn.className = 'p-4 rounded-2xl bg-neonGreen/20 border-2 border-neonGreen text-left flex items-center gap-3';
+        } else if (idx === selectedIdx) {
+          btn.className = 'p-4 rounded-2xl bg-red-500/20 border-2 border-red-500 text-left flex items-center gap-3';
+        } else {
+          btn.className = 'p-4 rounded-2xl bg-[#080D0B]/60 border border-white/5 opacity-60 text-left flex items-center gap-3';
+        }
+      });
+
+      const fb = document.getElementById('ai-q-feedback');
+      const fbTitle = document.getElementById('ai-q-feedback-title');
+      fbTitle.textContent = selectedIdx === -1
+        ? '⏱ TIME EXPIRED!'
+        : isCorrect ? '⚽ GOAL! VERIFIED CORRECT ANSWER' : '🚩 OFFSIDE! INCORRECT SELECTION';
+      fbTitle.className = isCorrect ? 'font-display font-bold text-sm text-neonGreen' : 'font-display font-bold text-sm text-red-400';
+      document.getElementById('ai-q-explanation').textContent = q.explanation;
+      fb.classList.remove('hidden');
+    }
+
+    function nextAiQuestion() {
+      aiQuizState.currentIndex += 1;
+      if (aiQuizState.currentIndex >= aiQuizState.questions.length) {
+        finishAiQuiz();
+      } else {
+        renderAiQuestion();
+      }
+    }
+
+    function finishAiQuiz() {
+      document.getElementById('ai-quiz-play').classList.add('hidden');
+      document.getElementById('ai-quiz-results').classList.remove('hidden');
+      const accuracy = Math.round((aiQuizState.correctCount / aiQuizState.questions.length) * 100);
+      const xpEarned = Math.round(aiQuizState.score * 0.4) + 50;
+      addXp(xpEarned);
+      recordGameComplete(aiQuizState.correctCount);
+
+      document.getElementById('ai-res-score').textContent = aiQuizState.score;
+      document.getElementById('ai-res-accuracy').textContent = `${accuracy}%`;
+      document.getElementById('ai-res-xp').textContent = `+${xpEarned}`;
+      document.getElementById('ai-res-rank').textContent =
+        accuracy >= 80 ? 'CHAMPIONS LEAGUE WINNER 🏆' : accuracy >= 60 ? 'FIRST TEAM STARTER ⚽' : 'ACADEMY PROSPECT 🌱';
+    }
+
+    function resetAiQuiz() {
+      document.getElementById('ai-quiz-results').classList.add('hidden');
+      document.getElementById('ai-quiz-setup').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 7. MODE 2: POWER QUIZ (10/15/20 Rounds + Streak Multiplier + Speed Bonus)
+    // =========================================================================
+    let pqState = {
+      rounds: 10,
+      questions: [],
+      index: 0,
+      score: 0,
+      streak: 0,
+      maxStreak: 0,
+      correct: 0,
+      timeLeft: 12.0,
+      interval: null,
+      locked: false
+    };
+
+    function startPowerQuiz(rounds) {
+      const pool = [];
+      while (pool.length < rounds) {
+        pool.push(...shuffleArray([...CURATED_QUESTIONS]));
+      }
+      pqState = {
+        rounds,
+        questions: pool.slice(0, rounds),
+        index: 0,
+        score: 0,
+        streak: 0,
+        maxStreak: 0,
+        correct: 0,
+        timeLeft: 12.0,
+        interval: null,
+        locked: false
+      };
+
+      document.getElementById('pq-setup').classList.add('hidden');
+      document.getElementById('pq-results').classList.add('hidden');
+      document.getElementById('pq-play').classList.remove('hidden');
+      renderPowerQuestion();
+    }
+
+    function renderPowerQuestion() {
+      const q = pqState.questions[pqState.index];
+      pqState.locked = false;
+      pqState.timeLeft = 12.0;
+
+      const mult = (1 + Math.min(pqState.streak, 5) * 0.2).toFixed(1);
+      document.getElementById('pq-round').textContent = `${pqState.index + 1} / ${pqState.rounds}`;
+      document.getElementById('pq-streak-badge').textContent = `STREAK ${pqState.streak}🔥 (${mult}x)`;
+      document.getElementById('pq-score').textContent = pqState.score;
+      document.getElementById('pq-question').textContent = q.question;
+
+      const optBox = document.getElementById('pq-options');
+      optBox.innerHTML = q.options.map((opt, idx) => `
+        <button onclick="answerPowerQuiz(${idx})" id="pq-opt-${idx}" class="p-4 rounded-2xl bg-[#080D0B] hover:bg-electricBlue/10 border border-white/15 text-left flex items-center gap-3 transition cursor-pointer">
+          <span class="w-7 h-7 rounded-lg bg-electricBlue/15 text-electricBlue font-display font-bold text-xs flex items-center justify-center">${idx + 1}</span>
+          <span class="text-sm font-semibold text-stadiumWhite">${escapeHtml(opt)}</span>
+        </button>
+      `).join('');
+
+      if (pqState.interval) clearInterval(pqState.interval);
+      pqState.interval = setInterval(() => {
+        pqState.timeLeft = Math.max(0, pqState.timeLeft - 0.1);
+        document.getElementById('pq-timer').textContent = pqState.timeLeft.toFixed(1);
+        document.getElementById('pq-timer-bar').style.width = `${(pqState.timeLeft / 12.0) * 100}%`;
+        if (pqState.timeLeft <= 0) {
+          clearInterval(pqState.interval);
+          answerPowerQuiz(-1);
+        }
+      }, 100);
+    }
+
+    function answerPowerQuiz(idx) {
+      if (pqState.locked) return;
+      pqState.locked = true;
+      clearInterval(pqState.interval);
+
+      const q = pqState.questions[pqState.index];
+      const isCorrect = idx === q.answer;
+
+      if (isCorrect) {
+        pqState.streak += 1;
+        pqState.correct += 1;
+        if (pqState.streak > pqState.maxStreak) pqState.maxStreak = pqState.streak;
+        const speedBonus = Math.round((pqState.timeLeft / 12.0) * 50);
+        const mult = 1 + Math.min(pqState.streak - 1, 5) * 0.2;
+        const earned = Math.round((100 + speedBonus) * mult);
+        pqState.score += earned;
+      } else {
+        pqState.streak = 0;
+      }
+
+      q.options.forEach((_, i) => {
+        const btn = document.getElementById(`pq-opt-${i}`);
+        if (!btn) return;
+        if (i === q.answer) {
+          btn.className = 'p-4 rounded-2xl bg-neonGreen/25 border-2 border-neonGreen text-left flex items-center gap-3';
+        } else if (i === idx) {
+          btn.className = 'p-4 rounded-2xl bg-red-500/25 border-2 border-red-500 text-left flex items-center gap-3';
+        }
+      });
+
+      setTimeout(() => {
+        pqState.index += 1;
+        if (pqState.index >= pqState.rounds) {
+          finishPowerQuiz();
+        } else {
+          renderPowerQuestion();
+        }
+      }, 850);
+    }
+
+    function finishPowerQuiz() {
+      document.getElementById('pq-play').classList.add('hidden');
+      document.getElementById('pq-results').classList.remove('hidden');
+      document.getElementById('pq-final-score').textContent = pqState.score;
+      document.getElementById('pq-final-streak').textContent = `${pqState.maxStreak}🔥`;
+      document.getElementById('pq-final-correct').textContent = `${pqState.correct}/${pqState.rounds}`;
+      document.getElementById('pq-rank-title').textContent =
+        pqState.correct >= pqState.rounds * 0.8 ? 'GOLDEN BOOT CHAMPION 👟' : 'STADIUM CONTENDER ⚡';
+
+      addXp(Math.round(pqState.score * 0.25) + 40);
+      recordGameComplete(pqState.maxStreak);
+    }
+
+    function resetPowerQuiz() {
+      document.getElementById('pq-results').classList.add('hidden');
+      document.getElementById('pq-setup').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 8. MODE 3: QUIZ GRID (3x3 Football Criteria Matrix)
+    // =========================================================================
+    const GRID_PUZZLES = [
+      {
+        title: 'Classic Club × Nation Grid',
+        cols: [
+          { label: 'Real Madrid', check: p => p.clubs.includes('Real Madrid') },
+          { label: 'Barcelona', check: p => p.clubs.includes('Barcelona') },
+          { label: 'Man United', check: p => p.clubs.includes('Manchester United') }
+        ],
+        rows: [
+          { label: 'Brazil 🇧🇷', check: p => p.nation === 'Brazil' },
+          { label: 'Argentina 🇦🇷', check: p => p.nation === 'Argentina' },
+          { label: 'France 🇫🇷', check: p => p.nation === 'France' }
+        ]
+      },
+      {
+        title: 'Legends & Champions League Grid',
+        cols: [
+          { label: 'UCL Winner 🏆', check: p => p.uclWinner === true },
+          { label: 'Premier League', check: p => p.clubs.some(c => ['Manchester United', 'Manchester City', 'Liverpool', 'Arsenal', 'Chelsea'].includes(c)) },
+          { label: 'Real Madrid', check: p => p.clubs.includes('Real Madrid') }
+        ],
+        rows: [
+          { label: 'Forward (FWD)', check: p => p.group === 'FWD' },
+          { label: 'Midfielder (MID)', check: p => p.group === 'MID' },
+          { label: 'Defender / GK', check: p => p.group === 'DEF' || p.group === 'GK' }
+        ]
+      }
+    ];
+
+    let gridState = {
+      puzzleIdx: 0,
+      attempts: 12,
+      cells: Array(9).fill(null),
+      rarityTotal: 0,
+      activeCell: null
+    };
+
+    function loadGridPuzzle(idx) {
+      gridState = {
+        puzzleIdx: idx,
+        attempts: 12,
+        cells: Array(9).fill(null),
+        rarityTotal: 0,
+        activeCell: null
+      };
+      renderQuizGrid();
+    }
+
+    function renderQuizGrid() {
+      const puzzle = GRID_PUZZLES[gridState.puzzleIdx];
+      const board = document.getElementById('quiz-grid-board');
+
+      const filledCount = gridState.cells.filter(Boolean).length;
+      const pct = Math.round((filledCount / 9) * 100);
+      document.getElementById('grid-attempts').textContent = gridState.attempts;
+      document.getElementById('grid-completion').textContent = `${pct}%`;
+      document.getElementById('grid-rarity').textContent = gridState.rarityTotal;
+
+      let html = `
+        <div class="rounded-2xl bg-[#070B09] border border-white/10 p-2 flex flex-col items-center justify-center text-center">
+          <span class="font-display text-[10px] text-neonGreen font-bold uppercase">I FOOTBALL Q</span>
+          <span class="text-[10px] text-mutedText mt-0.5">3×3 MATRIX</span>
+        </div>
+      `;
+
+      // Column headers
+      puzzle.cols.forEach(col => {
+        html += `
+          <div class="rounded-2xl bg-[#0A110E] border border-electricBlue/35 p-2 sm:p-3 flex items-center justify-center text-center">
+            <span class="font-display text-xs sm:text-sm font-bold text-electricBlue leading-tight">${col.label}</span>
+          </div>
+        `;
+      });
+
+      // Rows + 3 cells per row
+      for (let r = 0; r < 3; r++) {
+        html += `
+          <div class="rounded-2xl bg-[#0A110E] border border-neonGreen/35 p-2 sm:p-3 flex items-center justify-center text-center">
+            <span class="font-display text-xs sm:text-sm font-bold text-neonGreen leading-tight">${puzzle.rows[r].label}</span>
+          </div>
+        `;
+        for (let c = 0; c < 3; c++) {
+          const cellIdx = r * 3 + c;
+          const solvedPlayer = gridState.cells[cellIdx];
+          if (solvedPlayer) {
+            html += `
+              <div class="aspect-square rounded-2xl bg-neonGreen/15 border-2 border-neonGreen p-1.5 flex flex-col items-center justify-center text-center">
+                <span class="font-display text-xs font-bold text-neonGreen">${solvedPlayer.code}</span>
+                <span class="text-[10px] sm:text-xs font-bold text-stadiumWhite line-clamp-1 mt-0.5">${solvedPlayer.name}</span>
+                <span class="text-[9px] text-electricBlue mt-0.5">+${solvedPlayer.rarity} RARITY</span>
+              </div>
+            `;
+          } else {
+            html += `
+              <button onclick="openGridCell(${cellIdx})" class="aspect-square rounded-2xl bg-[#080D0B] hover:bg-white/5 border border-white/15 hover:border-neonGreen/60 p-2 flex flex-col items-center justify-center transition cursor-pointer group">
+                <span class="text-lg text-mutedText group-hover:text-neonGreen transition">+</span>
+                <span class="text-[10px] font-display text-mutedText group-hover:text-stadiumWhite">SELECT</span>
+              </button>
+            `;
+          }
+        }
+      }
+
+      board.innerHTML = html;
+    }
+
+    function openGridCell(cellIdx) {
+      if (gridState.attempts <= 0) {
+        showToast('No attempts left! Start a fresh grid.', true);
+        return;
+      }
+      gridState.activeCell = cellIdx;
+      const r = Math.floor(cellIdx / 3);
+      const c = cellIdx % 3;
+      const puzzle = GRID_PUZZLES[gridState.puzzleIdx];
+      document.getElementById('grid-modal-criteria').textContent = `${puzzle.rows[r].label}  ×  ${puzzle.cols[c].label}`;
+      const input = document.getElementById('grid-search-input');
+      input.value = '';
+      renderGridSearchResults();
+      document.getElementById('grid-modal').classList.remove('hidden');
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function closeGridModal() {
+      document.getElementById('grid-modal').classList.add('hidden');
+    }
+
+    function renderGridSearchResults() {
+      const query = document.getElementById('grid-search-input').value.trim().toLowerCase();
+      const usedIds = new Set(gridState.cells.filter(Boolean).map(p => p.id));
+      const matches = PLAYERS_DB.filter(p => !usedIds.has(p.id) && p.name.toLowerCase().includes(query)).slice(0, 8);
+
+      document.getElementById('grid-search-results').innerHTML = matches.map(p => `
+        <button onclick="submitGridPick('${p.id}')" class="w-full p-3 rounded-xl bg-[#080D0B] hover:bg-neonGreen/15 border border-white/10 hover:border-neonGreen flex items-center justify-between text-left transition cursor-pointer">
+          <div>
+            <div class="text-sm font-bold text-stadiumWhite">${p.flag} ${p.name}</div>
+            <div class="text-[11px] text-mutedText">${p.pos} • ${p.club}</div>
+          </div>
+          <span class="font-display text-xs font-bold text-neonGreen">SELECT</span>
+        </button>
+      `).join('') || `<div class="text-xs text-mutedText text-center py-4">No matching players found.</div>`;
+    }
+
+    function submitGridPick(playerId) {
+      const cellIdx = gridState.activeCell;
+      if (cellIdx === null) return;
+      const player = PLAYERS_DB.find(p => p.id === playerId);
+      const r = Math.floor(cellIdx / 3);
+      const c = cellIdx % 3;
+      const puzzle = GRID_PUZZLES[gridState.puzzleIdx];
+
+      gridState.attempts -= 1;
+      const valid = puzzle.rows[r].check(player) && puzzle.cols[c].check(player);
+
+      closeGridModal();
+      if (valid) {
+        gridState.cells[cellIdx] = player;
+        gridState.rarityTotal += player.rarity;
+        addXp(45);
+        showToast(`⚽ ${player.name} fits! +${player.rarity} Rarity Points`);
+        if (gridState.cells.every(Boolean)) {
+          addXp(200);
+          recordGameComplete(9);
+          showToast('🏆 FULL GRID COMPLETED! +200 BONUS XP');
+        }
+      } else {
+        showToast(`🚩 ${player.name} does not match both criteria!`, true);
+      }
+      renderQuizGrid();
+    }
+
+    // =========================================================================
+    // 9. MODE 4: GTP — GUESS THE PLAYER
+    // =========================================================================
+    let gtpState = {
+      player: PLAYERS_DB[0],
+      revealedHints: 1,
+      visualMode: 'silhouette',
+      solved: false
+    };
+
+    function startGtpWithPlayer(player) {
+      gtpState = {
+        player: player || PLAYERS_DB[Math.floor(Math.random() * PLAYERS_DB.length)],
+        revealedHints: 1,
+        visualMode: gtpState.visualMode || 'silhouette',
+        solved: false
+      };
+      renderGtpScreen();
+    }
+
+    function setGtpVisualMode(mode) {
+      gtpState.visualMode = mode;
+      ['silhouette', 'cropped', 'clues'].forEach(m => {
+        const btn = document.getElementById(`gtp-mode-${m}`);
+        btn.className = m === mode
+          ? 'px-3 py-1.5 rounded-lg text-xs font-display font-bold bg-electricBlue text-stadium cursor-pointer'
+          : 'px-3 py-1.5 rounded-lg text-xs font-display font-bold text-mutedText hover:text-stadiumWhite cursor-pointer';
+      });
+      renderGtpVisual();
+    }
+
+    function renderGtpVisual() {
+      const stage = document.getElementById('gtp-visual-stage');
+      const p = gtpState.player;
+      stage.innerHTML = generatePlayerAvatarSvg(p);
+
+      if (gtpState.solved || gtpState.revealedHints >= 6) {
+        stage.className = 'w-36 h-36 flex items-center justify-center player-revealed';
+        document.getElementById('gtp-mystery-banner').textContent = gtpState.solved ? p.name.toUpperCase() : 'VISUAL UNLOCKED';
+        document.getElementById('gtp-mystery-banner').className = 'mt-3 px-3 py-1 rounded-full bg-neonGreen/20 border border-neonGreen font-display text-xs font-bold tracking-widest text-neonGreen';
+        return;
+      }
+
+      if (gtpState.visualMode === 'silhouette') {
+        stage.className = 'w-36 h-36 flex items-center justify-center player-silhouette';
+      } else if (gtpState.visualMode === 'cropped') {
+        stage.className = 'w-36 h-36 flex items-center justify-center player-cropped';
+      } else {
+        stage.innerHTML = `<div class="font-display text-4xl font-bold text-electricBlue">${p.ovr} OVR</div>`;
+        stage.className = 'w-36 h-36 flex items-center justify-center';
+      }
+      document.getElementById('gtp-mystery-banner').textContent = 'IDENTITY LOCKED';
+      document.getElementById('gtp-mystery-banner').className = 'mt-3 px-3 py-1 rounded-full bg-white/5 border border-white/10 font-display text-xs tracking-widest text-mutedText';
+    }
+
+    function renderGtpScreen() {
+      const p = gtpState.player;
+      const potential = Math.max(100, 700 - gtpState.revealedHints * 100);
+      document.getElementById('gtp-potential-pts').textContent = potential;
+      document.getElementById('gtp-guess-input').value = '';
+      document.getElementById('gtp-suggestions').classList.add('hidden');
+      document.getElementById('gtp-status-box').classList.add('hidden');
+
+      const hints = [
+        { label: 'Hint 1 • Nationality', value: `${p.flag} ${p.nation}` },
+        { label: 'Hint 2 • Position', value: `${p.pos} (${p.group})` },
+        { label: 'Hint 3 • Current / Iconic Club', value: p.club },
+        { label: 'Hint 4 • Jersey Number', value: `#${p.jersey}` },
+        { label: 'Hint 5 • Career Achievement', value: p.highlight },
+        { label: 'Final Hint • Full Card Reveal', value: `${p.ovr} OVR • ${p.clubs.join(' → ')}` }
+      ];
+
+      document.getElementById('gtp-hints-list').innerHTML = hints.map((h, idx) => {
+        const unlocked = gtpState.solved || idx < gtpState.revealedHints;
+        return `
+          <div class="p-3.5 rounded-2xl ${unlocked ? 'bg-[#080D0B] border border-electricBlue/35' : 'bg-[#080D0B]/50 border border-white/5'}">
+            <div class="text-[10px] font-display uppercase tracking-wider ${unlocked ? 'text-electricBlue' : 'text-mutedText'}">${h.label}</div>
+            <div class="text-xs sm:text-sm font-semibold mt-1 ${unlocked ? 'text-stadiumWhite' : 'text-mutedText/50'}">
+              ${unlocked ? escapeHtml(h.value) : '🔒 Locked Clue'}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      renderGtpVisual();
+    }
+
+    function revealNextGtpHint() {
+      if (gtpState.solved) return;
+      if (gtpState.revealedHints < 6) {
+        gtpState.revealedHints += 1;
+        renderGtpScreen();
+      } else {
+        showToast('All 6 scouting hints already unlocked!', true);
+      }
+    }
+
+    function filterGtpSuggestions() {
+      const val = document.getElementById('gtp-guess-input').value.trim().toLowerCase();
+      const box = document.getElementById('gtp-suggestions');
+      if (!val) {
+        box.classList.add('hidden');
+        return;
+      }
+      const matches = PLAYERS_DB.filter(p => p.name.toLowerCase().includes(val)).slice(0, 6);
+      if (!matches.length) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.innerHTML = matches.map(p => `
+        <button onclick="pickGtpSuggestion('${escapeHtml(p.name)}')" class="w-full px-4 py-2.5 text-left text-sm text-stadiumWhite hover:bg-neonGreen/15 flex items-center justify-between cursor-pointer">
+          <span>${p.flag} ${escapeHtml(p.name)}</span>
+          <span class="text-xs text-mutedText">${p.pos}</span>
+        </button>
+      `).join('');
+      box.classList.remove('hidden');
+    }
+
+    function pickGtpSuggestion(name) {
+      document.getElementById('gtp-guess-input').value = name;
+      document.getElementById('gtp-suggestions').classList.add('hidden');
+      submitGtpGuess();
+    }
+
+    function submitGtpGuess() {
+      if (gtpState.solved) return;
+      const guess = document.getElementById('gtp-guess-input').value.trim().toLowerCase();
+      if (!guess) return;
+
+      const statusBox = document.getElementById('gtp-status-box');
+      if (guess === gtpState.player.name.toLowerCase()) {
+        gtpState.solved = true;
+        const pts = Math.max(100, 700 - gtpState.revealedHints * 100);
+        addXp(pts);
+        recordGameComplete(1);
+        renderGtpScreen();
+        statusBox.className = 'rounded-2xl p-4 border border-neonGreen bg-neonGreen/15 text-neonGreen font-semibold text-sm';
+        statusBox.textContent = `⚽ SPOT ON! It is ${gtpState.player.name}! You earned +${pts} XP.`;
+        statusBox.classList.remove('hidden');
+      } else {
+        statusBox.className = 'rounded-2xl p-4 border border-red-500/50 bg-red-500/15 text-red-300 font-semibold text-sm';
+        statusBox.textContent = `🚩 Not quite! Try another guess or unlock the next scouting hint.`;
+        statusBox.classList.remove('hidden');
+      }
+    }
+
+    function nextGtpPlayer() {
+      const others = PLAYERS_DB.filter(p => p.id !== gtpState.player.id);
+      const next = others[Math.floor(Math.random() * others.length)];
+      startGtpWithPlayer(next);
+    }
+
+    // =========================================================================
+    // 10. MODE 5: BAS — BUILD A SQUAD (5 Formations, Drag & Drop + Tap Assign)
+    // =========================================================================
+    const FORMATIONS = {
+      '4-3-3': [
+        [{ id: 'LW', group: 'FWD' }, { id: 'ST', group: 'FWD' }, { id: 'RW', group: 'FWD' }],
+        [{ id: 'CM1', label: 'CM', group: 'MID' }, { id: 'CDM', group: 'MID' }, { id: 'CM2', label: 'CM', group: 'MID' }],
+        [{ id: 'LB', group: 'DEF' }, { id: 'CB1', label: 'CB', group: 'DEF' }, { id: 'CB2', label: 'CB', group: 'DEF' }, { id: 'RB', group: 'DEF' }],
+        [{ id: 'GK', group: 'GK' }]
+      ],
+      '4-4-2': [
+        [{ id: 'ST1', label: 'ST', group: 'FWD' }, { id: 'ST2', label: 'ST', group: 'FWD' }],
+        [{ id: 'LM', group: 'MID' }, { id: 'CM1', label: 'CM', group: 'MID' }, { id: 'CM2', label: 'CM', group: 'MID' }, { id: 'RM', group: 'MID' }],
+        [{ id: 'LB', group: 'DEF' }, { id: 'CB1', label: 'CB', group: 'DEF' }, { id: 'CB2', label: 'CB', group: 'DEF' }, { id: 'RB', group: 'DEF' }],
+        [{ id: 'GK', group: 'GK' }]
+      ],
+      '3-5-2': [
+        [{ id: 'ST1', label: 'ST', group: 'FWD' }, { id: 'ST2', label: 'ST', group: 'FWD' }],
+        [{ id: 'LWB', group: 'MID' }, { id: 'CM1', label: 'CM', group: 'MID' }, { id: 'CAM', group: 'MID' }, { id: 'CM2', label: 'CM', group: 'MID' }, { id: 'RWB', group: 'MID' }],
+        [{ id: 'CB1', label: 'CB', group: 'DEF' }, { id: 'CB2', label: 'CB', group: 'DEF' }, { id: 'CB3', label: 'CB', group: 'DEF' }],
+        [{ id: 'GK', group: 'GK' }]
+      ],
+      '4-2-3-1': [
+        [{ id: 'ST', group: 'FWD' }],
+        [{ id: 'LW', group: 'FWD' }, { id: 'CAM', group: 'MID' }, { id: 'RW', group: 'FWD' }],
+        [{ id: 'CDM1', label: 'CDM', group: 'MID' }, { id: 'CDM2', label: 'CDM', group: 'MID' }],
+        [{ id: 'LB', group: 'DEF' }, { id: 'CB1', label: 'CB', group: 'DEF' }, { id: 'CB2', label: 'CB', group: 'DEF' }, { id: 'RB', group: 'DEF' }],
+        [{ id: 'GK', group: 'GK' }]
+      ],
+      '3-4-3': [
+        [{ id: 'LW', group: 'FWD' }, { id: 'ST', group: 'FWD' }, { id: 'RW', group: 'FWD' }],
+        [{ id: 'LM', group: 'MID' }, { id: 'CM1', label: 'CM', group: 'MID' }, { id: 'CM2', label: 'CM', group: 'MID' }, { id: 'RM', group: 'MID' }],
+        [{ id: 'CB1', label: 'CB', group: 'DEF' }, { id: 'CB2', label: 'CB', group: 'DEF' }, { id: 'CB3', label: 'CB', group: 'DEF' }],
+        [{ id: 'GK', group: 'GK' }]
+      ]
+    };
+
+    let basState = {
+      formation: '4-3-3',
+      assignments: {}, // slotId -> player
+      selectedSlot: null,
+      draggedPlayerId: null
+    };
+
+    function changeBasFormation() {
+      basState.formation = document.getElementById('bas-formation').value;
+      basState.assignments = {};
+      basState.selectedSlot = null;
+      renderBasPitch();
+      renderBasPool();
+      updateBasMetrics();
+    }
+
+    function clearBasSquad() {
+      basState.assignments = {};
+      basState.selectedSlot = null;
+      renderBasPitch();
+      renderBasPool();
+      updateBasMetrics();
+    }
+
+    function renderBasPitch() {
+      const rows = FORMATIONS[basState.formation];
+      const container = document.getElementById('bas-pitch-slots');
+
+      container.innerHTML = rows.map(row => `
+        <div class="flex items-center justify-around gap-1.5 sm:gap-3">
+          ${row.map(slot => {
+            const label = slot.label || slot.id;
+            const assigned = basState.assignments[slot.id];
+            const isSelected = basState.selectedSlot === slot.id;
+
+            if (assigned) {
+              const posMatch = assigned.group === slot.group;
+              return `
+                <div
+                  onclick="selectBasSlot('${slot.id}', '${slot.group}')"
+                  ondragover="event.preventDefault()"
+                  ondrop="dropOnBasSlot(event, '${slot.id}', '${slot.group}')"
+                  class="w-20 sm:w-28 rounded-2xl bg-[#0B1410]/95 border-2 ${posMatch ? 'border-neonGreen glow-green' : 'border-amber-400'} p-1.5 sm:p-2 text-center cursor-pointer transition hover:scale-105"
+                >
+                  <div class="flex items-center justify-between text-[10px] font-display font-bold">
+                    <span class="text-neonGreen">${assigned.ovr}</span>
+                    <span class="${posMatch ? 'text-electricBlue' : 'text-amber-400'}">${label}</span>
+                  </div>
+                  <div class="text-[11px] sm:text-xs font-bold text-stadiumWhite truncate mt-0.5">${assigned.name.split(' ').pop()}</div>
+                  <div class="text-[9px] text-mutedText">${assigned.flag} €${assigned.value}M</div>
+                </div>
+              `;
+            }
+
+            return `
+              <button
+                onclick="selectBasSlot('${slot.id}', '${slot.group}')"
+                ondragover="event.preventDefault()"
+                ondrop="dropOnBasSlot(event, '${slot.id}', '${slot.group}')"
+                class="w-16 h-20 sm:w-24 sm:h-24 rounded-2xl bg-[#070C09]/85 hover:bg-neonGreen/15 border-2 border-dashed ${isSelected ? 'border-neonGreen bg-neonGreen/15' : 'border-white/25'} flex flex-col items-center justify-center p-1 transition cursor-pointer"
+              >
+                <span class="font-display text-xs sm:text-sm font-bold text-electricBlue">${label}</span>
+                <span class="text-[10px] text-mutedText mt-0.5">+ ADD</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `).join('');
+    }
+
+    function selectBasSlot(slotId, group) {
+      basState.selectedSlot = slotId;
+      document.getElementById('bas-pos-filter').value = group;
+      document.getElementById('bas-active-slot-hint').textContent = `Assigning slot ${slotId} (${group}) — Tap any player card below.`;
+      renderBasPitch();
+      renderBasPool();
+    }
+
+    function renderBasPool() {
+      const filter = document.getElementById('bas-pos-filter').value;
+      const usedIds = new Set(Object.values(basState.assignments).map(p => p.id));
+      const pool = PLAYERS_DB.filter(p => !usedIds.has(p.id) && (filter === 'ALL' || p.group === filter));
+
+      document.getElementById('bas-player-pool').innerHTML = pool.map(p => `
+        <div
+          draggable="true"
+          ondragstart="basState.draggedPlayerId='${p.id}'"
+          onclick="assignPlayerToSelectedSlot('${p.id}')"
+          class="p-3 rounded-2xl bg-[#080D0B] hover:bg-neonGreen/10 border border-white/10 hover:border-neonGreen/50 flex items-center justify-between gap-3 cursor-pointer transition"
+        >
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-neonGreen/15 border border-neonGreen/40 flex flex-col items-center justify-center shrink-0">
+              <span class="font-display text-xs font-bold text-neonGreen leading-none">${p.ovr}</span>
+              <span class="font-display text-[9px] text-electricBlue mt-0.5">${p.pos}</span>
+            </div>
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-stadiumWhite truncate">${p.flag} ${p.name}</div>
+              <div class="text-[11px] text-mutedText truncate">${p.club}</div>
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="font-display text-xs font-bold text-electricBlue">€${p.value}M</div>
+            <div class="text-[10px] text-neonGreen font-semibold">DRAFT +</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function assignPlayerToSelectedSlot(playerId) {
+      const player = PLAYERS_DB.find(p => p.id === playerId);
+      if (!player) return;
+
+      // If no slot manually selected, pick first empty matching slot
+      let targetSlot = basState.selectedSlot;
+      if (!targetSlot) {
+        const allSlots = FORMATIONS[basState.formation].flat();
+        const matchingEmpty = allSlots.find(s => !basState.assignments[s.id] && s.group === player.group);
+        const anyEmpty = allSlots.find(s => !basState.assignments[s.id]);
+        targetSlot = (matchingEmpty || anyEmpty)?.id;
+      }
+
+      if (!targetSlot) {
+        showToast('Starting XI is full! Click a player on the pitch to swap.', true);
+        return;
+      }
+
+      basState.assignments[targetSlot] = player;
+      basState.selectedSlot = null;
+      document.getElementById('bas-pos-filter').value = 'ALL';
+      document.getElementById('bas-active-slot-hint').textContent = `Drafted ${player.name} to ${targetSlot}!`;
+      renderBasPitch();
+      renderBasPool();
+      updateBasMetrics();
+    }
+
+    function dropOnBasSlot(event, slotId) {
+      event.preventDefault();
+      if (!basState.draggedPlayerId) return;
+      const player = PLAYERS_DB.find(p => p.id === basState.draggedPlayerId);
+      if (player) {
+        basState.assignments[slotId] = player;
+        basState.draggedPlayerId = null;
+        renderBasPitch();
+        renderBasPool();
+        updateBasMetrics();
+      }
+    }
+
+    function updateBasMetrics() {
+      const assignedEntries = Object.entries(basState.assignments);
+      const count = assignedEntries.length;
+      const allSlots = FORMATIONS[basState.formation].flat();
+
+      if (count === 0) {
+        document.getElementById('bas-rating').textContent = '0 OVR';
+        document.getElementById('bas-chem').textContent = '0 / 100';
+        document.getElementById('bas-budget').textContent = '€0M';
+        document.getElementById('bas-status').textContent = 'Fill 11 Positions';
+        return;
+      }
+
+      const avgOvr = Math.round(assignedEntries.reduce((sum, [, p]) => sum + p.ovr, 0) / count);
+      const totalVal = assignedEntries.reduce((sum, [, p]) => sum + p.value, 0);
+
+      // Chemistry: position match + shared clubs/nations
+      let chem = 0;
+      assignedEntries.forEach(([slotId, p]) => {
+        const slotObj = allSlots.find(s => s.id === slotId);
+        if (slotObj && slotObj.group === p.group) chem += 7;
+        else chem += 3;
+      });
+      chem = Math.min(100, chem + (count === 11 ? 23 : 0));
+
+      document.getElementById('bas-rating').textContent = `${avgOvr} OVR`;
+      document.getElementById('bas-chem').textContent = `${chem} / 100`;
+      document.getElementById('bas-budget').textContent = `€${totalVal}M`;
+
+      const challenge = document.getElementById('bas-challenge').value;
+      const statusEl = document.getElementById('bas-status');
+      if (count < 11) {
+        statusEl.textContent = `${count}/11 Players Drafted`;
+        statusEl.className = 'text-xs font-semibold text-electricBlue mt-1';
+      } else {
+        if (challenge === 'budget100' && totalVal > 450) {
+          statusEl.textContent = `Over Cap (€${totalVal}M > €450M)`;
+          statusEl.className = 'text-xs font-semibold text-red-400 mt-1';
+        } else if (challenge === 'legends' && assignedEntries.some(([, p]) => !p.uclWinner)) {
+          statusEl.textContent = 'Requires 11 UCL Winners';
+          statusEl.className = 'text-xs font-semibold text-amber-400 mt-1';
+        } else if (challenge === 'brazil' && assignedEntries.some(([, p]) => !['Brazil', 'Argentina'].includes(p.nation))) {
+          statusEl.textContent = 'South American XI Only';
+          statusEl.className = 'text-xs font-semibold text-amber-400 mt-1';
+        } else {
+          statusEl.textContent = '🏆 CHALLENGE COMPLETE!';
+          statusEl.className = 'text-xs font-bold text-neonGreen mt-1';
+        }
+      }
+    }
+
+    function shareBasSquad() {
+      const count = Object.keys(basState.assignments).length;
+      const rating = document.getElementById('bas-rating').textContent;
+      const chem = document.getElementById('bas-chem').textContent;
+      const summary = `I Football Q — My ${basState.formation} Squad (${count}/11) | Rating: ${rating} | Chemistry: ${chem}`;
+
+      const temp = document.createElement('textarea');
+      temp.value = summary;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+
+      addXp(30);
+      showToast('📋 Squad summary copied to clipboard! (+30 XP)');
+    }
+
+    // =========================================================================
+    // 11. KEYBOARD SHORTCUTS (1-4 for Quiz Answers) & INITIALIZATION
+    // =========================================================================
+    document.addEventListener('keydown', (e) => {
+      if (['1', '2', '3', '4'].includes(e.key)) {
+        const idx = parseInt(e.key, 10) - 1;
+        if (appState.activeView === 'ai-quiz' && !document.getElementById('ai-quiz-play').classList.contains('hidden')) {
+          selectAiAnswer(idx);
+        } else if (appState.activeView === 'power-quiz' && !document.getElementById('pq-play').classList.contains('hidden')) {
+          answerPowerQuiz(idx);
+        }
+      }
+    });
+
+    function shuffleArray(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    window.onload = function () {
+      initLoadingScreen();
+      renderCreatorMarquee();
+      setupMarqueeTouchSwipe();
+      renderShowcasePlayer();
+      loadGridPuzzle(0);
+      startGtpWithPlayer(PLAYERS_DB[2]);
+      renderBasPitch();
+      renderBasPool();
+    };
+  </script>
+</body>
+</html>

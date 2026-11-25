@@ -1,0 +1,2694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>EME — SOS: PYROCLASM 3D</title>
+
+  <!-- Tailwind CSS for Tactical Glassmorphic HUD -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Orbitron (Tactical Arcade) & Inter (Clean UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Three.js ES Module Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #06080e;
+      font-family: 'Inter', sans-serif;
+      color: #f1f5f9;
+    }
+    .font-arcade { font-family: 'Orbitron', sans-serif; }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      cursor: crosshair;
+    }
+    #canvas-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* HUD Layer */
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .hud-interactive { pointer-events: auto; }
+
+    .glass-panel {
+      background: rgba(9, 13, 24, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Active Turn & Overcharge Glows */
+    @keyframes pulseCyan {
+      0%, 100% { box-shadow: 0 0 14px rgba(0, 240, 255, 0.35), inset 0 0 10px rgba(0, 240, 255, 0.15); border-color: rgba(34, 211, 238, 0.85); }
+      50% { box-shadow: 0 0 26px rgba(0, 240, 255, 0.72), inset 0 0 16px rgba(0, 240, 255, 0.32); border-color: rgba(103, 232, 249, 1); }
+    }
+    @keyframes pulseCrimson {
+      0%, 100% { box-shadow: 0 0 14px rgba(255, 42, 109, 0.35), inset 0 0 10px rgba(255, 42, 109, 0.15); border-color: rgba(244, 63, 94, 0.85); }
+      50% { box-shadow: 0 0 26px rgba(255, 42, 109, 0.72), inset 0 0 16px rgba(255, 42, 109, 0.32); border-color: rgba(251, 113, 133, 1); }
+    }
+    @keyframes overchargePulse {
+      0%, 100% { filter: brightness(1); box-shadow: 0 0 10px rgba(245, 158, 11, 0.6); }
+      50% { filter: brightness(1.35); box-shadow: 0 0 22px rgba(249, 115, 22, 0.95); }
+    }
+    @keyframes floatPopup {
+      0% { transform: translate(-50%, 0px) scale(0.7); opacity: 0; }
+      18% { transform: translate(-50%, -18px) scale(1.12); opacity: 1; }
+      80% { transform: translate(-50%, -52px) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -74px) scale(0.92); opacity: 0; }
+    }
+
+    .active-player-card { animation: pulseCyan 2.2s infinite ease-in-out; }
+    .active-ai-card { animation: pulseCrimson 2.2s infinite ease-in-out; }
+    .overcharge-bar { animation: overchargePulse 0.9s infinite ease-in-out; }
+    .floating-callout {
+      position: fixed;
+      pointer-events: none;
+      z-index: 25;
+      animation: floatPopup 1.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      white-space: nowrap;
+    }
+
+    /* Tactical Buttons */
+    .btn-tac {
+      transition: all 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+    .btn-tac:active { transform: scale(0.95); }
+
+    /* Custom Scrollbar for Modals */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+    ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.4); border-radius: 99px; }
+  </style>
+</head>
+<body>
+  <!-- ====================================================================== -->
+  <!-- 3D WEBGL CANVAS CONTAINER                                              -->
+  <!-- ====================================================================== -->
+  <div id="canvas-container"></div>
+
+  <!-- ====================================================================== -->
+  <!-- FLOATING 3D->2D PROJECTED SCORE & COMBAT POPUPS CONTAINER              -->
+  <!-- ====================================================================== -->
+  <div id="popups-layer" class="fixed inset-0 pointer-events-none z-20 overflow-hidden"></div>
+
+  <!-- ====================================================================== -->
+  <!-- TACTICAL GLASSMORPHIC HUD OVERLAY                                      -->
+  <!-- ====================================================================== -->
+  <div class="hud-layer flex flex-col justify-between p-2 sm:p-3.5">
+
+    <!-- TOP BAR -->
+    <header class="w-full max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <!-- Brand Identity -->
+      <div class="hud-interactive glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500/30 via-rose-500/20 to-cyan-500/30 border border-orange-400/50 flex items-center justify-center shadow-[0_0_16px_rgba(249,115,22,0.35)]">
+          <svg class="w-5 h-5 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 2c1 4 4 6 4 10a4 4 0 1 1-8 0c0-2 1-4 2-5.5C9.5 9 11 10 11 10s-1-4 1-8z" fill="rgba(251,146,60,0.35)"/>
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" stroke="#38bdf8" stroke-width="1.5"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-arcade text-sm sm:text-base font-black tracking-wider bg-gradient-to-r from-cyan-300 via-amber-200 to-rose-400 bg-clip-text text-transparent">
+              EME — SOS: PYROCLASM 3D
+            </h1>
+          </div>
+          <p class="text-[10px] text-slate-400 font-medium tracking-wide hidden sm:block">
+            10×8 Tabletop Wargame • AoE Blasts • Chain Reactions • Overcharge
+          </p>
+        </div>
+      </div>
+
+      <!-- Center: Camera Presets & Wind Compass -->
+      <div class="hud-interactive flex items-center gap-2 flex-wrap">
+        <!-- Camera Presets -->
+        <div class="glass-panel rounded-xl p-1 flex items-center gap-1">
+          <button id="cam-iso" class="btn-tac px-2.5 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-arcade font-bold tracking-wider bg-cyan-500/25 text-cyan-200 border border-cyan-400/50">
+            3D ISO
+          </button>
+          <button id="cam-low" class="btn-tac px-2.5 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-arcade font-bold tracking-wider text-slate-400 hover:text-white">
+            LOW DRAMATIC
+          </button>
+          <button id="cam-top" class="btn-tac px-2.5 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-arcade font-bold tracking-wider text-slate-400 hover:text-white">
+            TOP-DOWN
+          </button>
+        </div>
+
+        <!-- Wind Direction Compass -->
+        <div class="glass-panel rounded-xl px-3 py-1.5 flex items-center gap-2 border border-amber-500/30" title="Wind shifts every 4 turns and pushes active fires downwind">
+          <span class="text-[10px] font-bold uppercase tracking-widest text-amber-300/80">WIND</span>
+          <div class="w-6 h-6 rounded-full bg-slate-900/90 border border-amber-400/50 flex items-center justify-center">
+            <svg id="wind-arrow" class="w-3.5 h-3.5 text-amber-400 transition-transform duration-500" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2l6 12h-4v8h-4v-8H6l6-12z" />
+            </svg>
+          </div>
+          <span id="wind-label" class="font-arcade text-xs font-black text-amber-300 w-4 text-center">E</span>
+        </div>
+      </div>
+
+      <!-- Right: Rules, Sound, Restart -->
+      <div class="hud-interactive flex items-center gap-1.5">
+        <button id="btn-rules" class="btn-tac glass-panel p-2 rounded-xl text-slate-300 hover:text-cyan-300 hover:border-cyan-400/40" title="Field Manual & Combat Rules">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+        </button>
+        <button id="btn-sound" class="btn-tac glass-panel p-2 rounded-xl text-cyan-300 border-cyan-400/40" title="Toggle Web Audio SFX">
+          <svg id="icon-sound-on" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <svg id="icon-sound-off" class="w-4 h-4 hidden text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+        </button>
+        <button id="btn-restart" class="btn-tac glass-panel px-3 py-2 rounded-xl text-[11px] font-arcade font-bold tracking-wider text-rose-300 hover:bg-rose-500/20 border-rose-500/40 flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+          </svg>
+          <span class="hidden sm:inline">RESET</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- MIDDLE: FLOATING LEFT & RIGHT SCORECARDS + HEAT TRACKS -->
+    <div class="w-full max-w-7xl mx-auto flex items-start justify-between gap-2 my-auto pointer-events-none">
+      <!-- PLAYER 01 CARD -->
+      <aside id="card-player" class="hud-interactive glass-panel active-player-card rounded-2xl p-3 w-44 sm:w-56 transition-all duration-300">
+        <div class="flex items-center justify-between mb-1.5">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]"></span>
+            <span class="font-arcade text-[11px] font-extrabold tracking-widest text-cyan-300">PLAYER 01</span>
+          </div>
+          <span id="badge-player-turn" class="px-1.5 py-0.5 rounded bg-cyan-400 text-slate-950 font-arcade text-[9px] font-black animate-pulse">ACTIVE</span>
+        </div>
+
+        <div class="flex items-baseline justify-between">
+          <div id="score-player" class="font-arcade text-2xl sm:text-3xl font-black text-white tabular-nums drop-shadow-[0_0_12px_rgba(34,211,238,0.65)]">0</div>
+          <div class="text-[10px] text-slate-400 font-semibold">SOS: <span id="sos-player" class="text-cyan-300 font-bold">0</span></div>
+        </div>
+
+        <!-- Heat & Overcharge Gauge -->
+        <div class="mt-2.5 pt-2 border-t border-slate-700/60">
+          <div class="flex items-center justify-between text-[10px] font-bold mb-1">
+            <span class="text-slate-300 tracking-wider">HEAT TRACK</span>
+            <span id="heat-player-val" class="font-arcade text-cyan-300">0%</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-slate-900/90 border border-slate-700/80 overflow-hidden relative">
+            <!-- 70% Overcharge Threshold Marker -->
+            <div class="absolute top-0 bottom-0 left-[70%] w-0.5 bg-amber-300/80 z-10"></div>
+            <div id="heat-player-bar" class="h-full rounded-full transition-all duration-300 bg-gradient-to-r from-cyan-400 via-amber-400 to-rose-500" style="width: 0%"></div>
+          </div>
+          <div id="overcharge-player-tag" class="mt-1 text-[9px] font-arcade font-bold text-amber-300 tracking-wider hidden">
+            ⚡ 1.5× OVERCHARGE ACTIVE!
+          </div>
+        </div>
+      </aside>
+
+      <!-- AI CORE CARD -->
+      <aside id="card-ai" class="hud-interactive glass-panel rounded-2xl p-3 w-44 sm:w-56 transition-all duration-300">
+        <div class="flex items-center justify-between mb-1.5">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_#f43f5e]"></span>
+            <span class="font-arcade text-[11px] font-extrabold tracking-widest text-rose-300">AI CORE</span>
+          </div>
+          <span id="badge-ai-turn" class="px-1.5 py-0.5 rounded bg-rose-500 text-white font-arcade text-[9px] font-black animate-pulse hidden">THINKING</span>
+        </div>
+
+        <div class="flex items-baseline justify-between">
+          <div id="score-ai" class="font-arcade text-2xl sm:text-3xl font-black text-white tabular-nums drop-shadow-[0_0_12px_rgba(244,63,94,0.65)]">0</div>
+          <div class="text-[10px] text-slate-400 font-semibold">SOS: <span id="sos-ai" class="text-rose-300 font-bold">0</span></div>
+        </div>
+
+        <!-- Heat & Overcharge Gauge -->
+        <div class="mt-2.5 pt-2 border-t border-slate-700/60">
+          <div class="flex items-center justify-between text-[10px] font-bold mb-1">
+            <span class="text-slate-300 tracking-wider">HEAT TRACK</span>
+            <span id="heat-ai-val" class="font-arcade text-rose-300">0%</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-slate-900/90 border border-slate-700/80 overflow-hidden relative">
+            <div class="absolute top-0 bottom-0 left-[70%] w-0.5 bg-amber-300/80 z-10"></div>
+            <div id="heat-ai-bar" class="h-full rounded-full transition-all duration-300 bg-gradient-to-r from-rose-400 via-orange-400 to-amber-300" style="width: 0%"></div>
+          </div>
+          <div id="overcharge-ai-tag" class="mt-1 text-[9px] font-arcade font-bold text-amber-300 tracking-wider hidden">
+            ⚡ 1.5× OVERCHARGE ACTIVE!
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- BOTTOM TACTICAL DOCK & LIVE COMBAT TICKER -->
+    <footer class="w-full max-w-5xl mx-auto flex flex-col gap-2">
+      <!-- Combat Activity Ticker -->
+      <div class="hud-interactive glass-panel rounded-xl px-3.5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="ticker-dot" class="w-2 h-2 rounded-full bg-cyan-400 shrink-0"></span>
+          <span id="activity-ticker" class="font-semibold tracking-wide text-slate-200 truncate">
+            SELECT [S] OR [O] AND AN ACTION MODE — CLICK ANY TILE ON THE 3D BOARD TO DEPLOY
+          </span>
+        </div>
+        <div class="flex items-center gap-3 text-[10px] font-bold text-slate-400 shrink-0">
+          <span>VOLATILE: <strong id="stat-volatile" class="text-orange-400">0</strong></span>
+          <span>FIRES: <strong id="stat-fires" class="text-amber-300">0</strong></span>
+          <span>FUSES: <strong id="stat-fuses" class="text-rose-400">0</strong></span>
+          <span>OPEN: <strong id="stat-open" class="text-cyan-300">80</strong></span>
+        </div>
+      </div>
+
+      <!-- Main Control Dock -->
+      <div class="hud-interactive glass-panel rounded-2xl p-2 sm:p-2.5 flex flex-wrap items-center justify-between gap-2">
+        <!-- Letter Selector [S] / [O] -->
+        <div class="flex items-center gap-1.5">
+          <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400 hidden md:inline mr-1">TOKEN</span>
+          <button id="btn-letter-S" class="btn-tac w-12 h-11 rounded-xl font-arcade text-xl font-black bg-gradient-to-b from-cyan-400 to-blue-600 text-slate-950 shadow-[0_0_18px_rgba(34,211,238,0.65)] border border-white/40">
+            S
+          </button>
+          <button id="btn-letter-O" class="btn-tac w-12 h-11 rounded-xl font-arcade text-xl font-black bg-slate-900/90 text-slate-400 hover:text-cyan-200 border border-slate-700/80">
+            O
+          </button>
+        </div>
+
+        <!-- Tactical Action Mode Selector -->
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button id="mode-standard" class="btn-tac px-3 py-2 rounded-xl text-[11px] font-arcade font-bold tracking-wider bg-cyan-500/25 text-cyan-200 border border-cyan-400/70 flex flex-col items-center leading-tight">
+            <span>STANDARD</span>
+            <span class="text-[9px] font-sans font-semibold text-cyan-300/80">Heat -10%</span>
+          </button>
+          <button id="mode-incendiary" class="btn-tac px-3 py-2 rounded-xl text-[11px] font-arcade font-bold tracking-wider bg-slate-900/85 text-slate-300 hover:text-orange-300 border border-slate-700/80 flex flex-col items-center leading-tight">
+            <span>🔥 INCENDIARY AoE</span>
+            <span class="text-[9px] font-sans font-semibold text-orange-400/90">Heat +25% • 3×3 Blast</span>
+          </button>
+          <button id="mode-fuse" class="btn-tac px-3 py-2 rounded-xl text-[11px] font-arcade font-bold tracking-wider bg-slate-900/85 text-slate-300 hover:text-amber-300 border border-slate-700/80 flex flex-col items-center leading-tight">
+            <span>💣 FUSE / DISARM</span>
+            <span class="text-[9px] font-sans font-semibold text-amber-400/90">+20% Drop / +75 Disarm</span>
+          </button>
+        </div>
+
+        <!-- AI Difficulty & Bonus Turn Toggle -->
+        <div class="flex items-center gap-2 ml-auto">
+          <div class="flex rounded-xl bg-slate-950/90 p-1 border border-slate-800">
+            <button data-diff="easy" class="diff-btn btn-tac px-2 py-1 rounded-lg text-[10px] font-arcade font-bold text-slate-400 hover:text-white">EASY</button>
+            <button data-diff="medium" class="diff-btn btn-tac px-2 py-1 rounded-lg text-[10px] font-arcade font-bold bg-rose-500 text-white shadow-[0_0_10px_rgba(244,63,94,0.5)]">MED</button>
+            <button data-diff="hard" class="diff-btn btn-tac px-2 py-1 rounded-lg text-[10px] font-arcade font-bold text-slate-400 hover:text-white">HARD</button>
+          </div>
+
+          <button id="btn-bonus-turn" class="btn-tac px-2.5 py-1.5 rounded-xl text-[10px] font-arcade font-bold bg-amber-500/20 text-amber-300 border border-amber-400/50" title="Scoring an SOS grants an immediate bonus turn">
+            BONUS TURN: ON
+          </button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- RULES / FIELD MANUAL MODAL                                             -->
+  <!-- ====================================================================== -->
+  <div id="modal-rules" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-xl rounded-2xl border border-cyan-500/40 p-5 max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-700/70">
+        <h2 class="font-arcade text-base font-black tracking-wider text-cyan-300">PYROCLASM 3D — TACTICAL MANUAL</h2>
+        <button id="close-rules" class="btn-tac p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">✕</button>
+      </div>
+      <div class="space-y-3 py-4 text-xs sm:text-sm text-slate-300 leading-relaxed">
+        <p><strong class="text-cyan-300">1. SOS Deadlock (+100 PTS):</strong> Place <strong>S</strong> or <strong>O</strong> tokens on the 10×8 tabletop to spell <strong>S-O-S</strong> horizontally, vertically, or diagonally. Locked SOS tiles gain a reinforced crystal frame—they are <em>immune to blast destruction</em> and remain eligible for intersecting <strong>Cross-Deadlock</strong> SOS chains!</p>
+        <p><strong class="text-orange-400">2. Incendiary AoE Blast Ring (+25% Heat):</strong> Projects a glowing acrylic 3×3 Blast Template. Placing ignites the tile, blasts unlocked enemy tokens in the 8 adjacent splash tiles (+25 PTS each), spreads acrylic flames, and triggers adjacent Volatile Terrain!</p>
+        <p><strong class="text-amber-300">3. Volatile Terrain & Chain Reactions:</strong> Explosive Barrels, Fuel Pods, and Unstable Crystals sit on the board. Form an SOS adjacent to them or hit them with AoE splash/fire to trigger staggered cascading explosions (+75, +150, +225 Chain Bonus) that clear unlocked pieces and leave permanent scorch tokens!</p>
+        <p><strong class="text-rose-400">4. Fuse Countdown Die & Disarm:</strong> Drop a ticking 3D Fuse Die (<code>3 → 2 → 1 → BOOM</code>) onto any empty tile. Click an active Fuse Die in <strong>Fuse/Disarm</strong> mode—or form an SOS next to it—to <strong>Disarm it for +75 PTS</strong> before it detonates!</p>
+        <p><strong class="text-amber-400">5. Heat, Overcharge & Wind:</strong> Standard moves cool Heat (-10%). Staying in the <strong>70%–99% Overcharge Zone</strong> grants <strong>1.5× POINTS</strong> on all SOS and Blast hits! Hitting <strong>100% Heat</strong> triggers an Overheat Meltdown (-100 PTS & self-blast). Active fires spread downwind each turn and deal -15 PTS burn if you deploy directly into flames while heated.</p>
+        <p class="text-[11px] text-slate-400 pt-1"><em>Camera Controls: Left-drag to orbit • Right-drag to pan • Scroll to zoom • Keys [S] / [O] switch tokens • Keys [1][2][3] switch modes.</em></p>
+      </div>
+      <button id="close-rules-btn" class="btn-tac w-full py-2.5 rounded-xl font-arcade text-xs font-bold tracking-widest bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950">
+        RETURN TO TABLETOP
+      </button>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- VICTORY / DEFEAT MODAL                                                 -->
+  <!-- ====================================================================== -->
+  <div id="modal-gameover" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-md rounded-2xl border-2 border-cyan-400/60 p-6 text-center shadow-[0_0_60px_rgba(34,211,238,0.25)]">
+      <div id="gameover-badge" class="inline-block px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/50 font-arcade text-[10px] font-bold tracking-widest text-cyan-300 mb-2">
+        BATTLEFIELD RESOLVED
+      </div>
+      <h2 id="gameover-title" class="font-arcade text-2xl sm:text-3xl font-black tracking-wider text-cyan-300">VICTORY ACHIEVED</h2>
+      <p id="gameover-sub" class="text-xs text-slate-400 mt-1">Tactical Tabletop Engagement Complete</p>
+
+      <div class="grid grid-cols-2 gap-3 my-5">
+        <div class="rounded-xl p-3 bg-cyan-950/40 border border-cyan-500/40">
+          <div class="font-arcade text-[10px] font-bold text-cyan-300">PLAYER 01</div>
+          <div id="final-score-player" class="font-arcade text-3xl font-black text-white mt-1">0</div>
+          <div class="text-[11px] text-cyan-200/70 mt-0.5"><span id="final-sos-player">0</span> SOS Chains</div>
+        </div>
+        <div class="rounded-xl p-3 bg-rose-950/40 border border-rose-500/40">
+          <div class="font-arcade text-[10px] font-bold text-rose-400">AI CORE</div>
+          <div id="final-score-ai" class="font-arcade text-3xl font-black text-white mt-1">0</div>
+          <div class="text-[11px] text-rose-200/70 mt-0.5"><span id="final-sos-ai">0</span> SOS Chains</div>
+        </div>
+      </div>
+
+      <button id="btn-play-again" class="btn-tac w-full py-3 rounded-xl font-arcade text-xs font-black tracking-widest bg-gradient-to-r from-cyan-400 via-sky-400 to-blue-500 text-slate-950 shadow-[0_0_24px_rgba(34,211,238,0.5)]">
+        DEPLOY NEW TABLETOP MATCH
+      </button>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- MAIN 3D ENGINE & GAME LOGIC MODULE                                     -->
+  <!-- ====================================================================== -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // ========================================================================
+    // 1. CONSTANTS & CONFIGURATION
+    // ========================================================================
+    const ROWS = 8;
+    const COLS = 10;
+    const TILE_STEP = 1.14;
+    const TILE_SIZE = 1.02;
+    const BOARD_W = COLS * TILE_STEP + 0.7;
+    const BOARD_D = ROWS * TILE_STEP + 0.7;
+
+    const POINTS_PER_SOS = 100;
+    const DIRECTIONS = [
+      [0, 1],   // Horizontal
+      [1, 0],   // Vertical
+      [1, 1],   // Diagonal DR
+      [1, -1],  // Diagonal DL
+    ];
+    const ADJACENT_8 = [
+      [-1, -1], [-1, 0], [-1, 1],
+      [0, -1],           [0, 1],
+      [1, -1],  [1, 0],  [1, 1],
+    ];
+    const WIND_DIRS = [
+      { label: 'N', dr: -1, dc: 0, rot: 0 },
+      { label: 'E', dr: 0, dc: 1, rot: 90 },
+      { label: 'S', dr: 1, dc: 0, rot: 180 },
+      { label: 'W', dr: 0, dc: -1, rot: 270 },
+    ];
+
+    // ========================================================================
+    // 2. PROCEDURAL WEB AUDIO SYNTHESIZER (Zero External Assets)
+    // ========================================================================
+    class PyroAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+      playClack(isPlayer = true) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = isPlayer ? 'triangle' : 'sawtooth';
+        osc.frequency.setValueAtTime(isPlayer ? 340 : 240, now);
+        osc.frequency.exponentialRampToValueAtTime(isPlayer ? 720 : 410, now + 0.055);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      }
+      playSelect(freq = 520) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.28, now + 0.07);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      }
+      playSosLightning(combo = 1) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        // Electric crackle burst
+        const len = Math.floor(this.ctx.sampleRate * 0.28);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.065));
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buf;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(2100, now);
+        bp.Q.value = 3.2;
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(0.24, now);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
+        noise.connect(bp);
+        bp.connect(ng);
+        ng.connect(this.ctx.destination);
+        noise.start(now);
+
+        // Reward chord arpeggio
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        const boost = 1 + (combo - 1) * 0.12;
+        notes.forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'square';
+          const t = now + idx * 0.05;
+          osc.frequency.setValueAtTime(f * boost, t);
+          g.gain.setValueAtTime(0.06, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
+          osc.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.18);
+        });
+      }
+      playExplosion(intensity = 1.0) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        // Deep sub-bass punch
+        const sub = this.ctx.createOscillator();
+        const subG = this.ctx.createGain();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(115 * intensity, now);
+        sub.frequency.exponentialRampToValueAtTime(26, now + 0.45);
+        subG.gain.setValueAtTime(Math.min(0.45, 0.34 * intensity), now);
+        subG.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
+        sub.connect(subG);
+        subG.connect(this.ctx.destination);
+        sub.start(now);
+        sub.stop(now + 0.55);
+
+        // Fiery rumble + crackle noise
+        const len = Math.floor(this.ctx.sampleRate * 0.65);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          const env = Math.exp(-i / (this.ctx.sampleRate * 0.18));
+          const crackle = Math.random() > 0.96 ? 1.8 : 0.7;
+          data[i] = (Math.random() * 2 - 1) * env * crackle;
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buf;
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(950, now);
+        lp.frequency.exponentialRampToValueAtTime(180, now + 0.6);
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(Math.min(0.38, 0.28 * intensity), now);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.64);
+        noise.connect(lp);
+        lp.connect(ng);
+        ng.connect(this.ctx.destination);
+        noise.start(now);
+      }
+      playFuseTick(urgent = false) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(urgent ? 1280 : 880, now);
+        g.gain.setValueAtTime(0.08, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+        osc.connect(g);
+        g.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.055);
+      }
+      playDisarm() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [660, 880, 1320].forEach((f, i) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'triangle';
+          const t = now + i * 0.06;
+          osc.frequency.setValueAtTime(f, t);
+          g.gain.setValueAtTime(0.11, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+          osc.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.17);
+        });
+      }
+      playFireWhoosh() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const len = Math.floor(this.ctx.sampleRate * 0.25);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          d[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+        }
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(600, now);
+        bp.frequency.linearRampToValueAtTime(1400, now + 0.22);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.14, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        src.connect(bp);
+        bp.connect(g);
+        g.connect(this.ctx.destination);
+        src.start(now);
+      }
+      playOverheatAlarm() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        for (let i = 0; i < 3; i++) {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          const t = now + i * 0.12;
+          osc.frequency.setValueAtTime(920, t);
+          osc.frequency.linearRampToValueAtTime(480, t + 0.1);
+          g.gain.setValueAtTime(0.12, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+          osc.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.12);
+        }
+      }
+    }
+    const sfx = new PyroAudioEngine();
+
+    // ========================================================================
+    // 3. PROCEDURAL CANVAS TEXTURES FOR 3D TABLETOP CRAFTSMANSHIP
+    // ========================================================================
+    function createTabletopTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0a0e17';
+      ctx.fillRect(0, 0, 512, 512);
+      // Subtle war-room blueprint grid
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.06)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 512; i += 32) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+      }
+      // Subtle noise speckles for matte tabletop feel
+      for (let i = 0; i < 2500; i++) {
+        ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.025})`;
+        ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(8, 8);
+      return tex;
+    }
+
+    function createHazardBarrelTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#b91c1c';
+      ctx.fillRect(0, 0, 256, 256);
+      // Dark steel top/bottom bands
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, 0, 256, 28);
+      ctx.fillRect(0, 228, 256, 28);
+      // Center hazard yellow & black diagonal stripe band
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(0, 96, 256, 64);
+      ctx.fillStyle = '#0f172a';
+      for (let x = -64; x < 320; x += 32) {
+        ctx.beginPath();
+        ctx.moveTo(x, 96);
+        ctx.lineTo(x + 16, 96);
+        ctx.lineTo(x - 16, 160);
+        ctx.lineTo(x - 32, 160);
+        ctx.closePath();
+        ctx.fill();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createScorchTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createRadialGradient(128, 128, 12, 128, 128, 122);
+      grad.addColorStop(0, 'rgba(15, 10, 10, 0.98)');
+      grad.addColorStop(0.65, 'rgba(22, 18, 20, 0.92)');
+      grad.addColorStop(1, 'rgba(15, 15, 18, 0.0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 256, 256);
+
+      // Glowing ember fissures
+      ctx.strokeStyle = 'rgba(249, 115, 22, 0.72)';
+      ctx.lineWidth = 2.5;
+      for (let i = 0; i < 9; i++) {
+        const ang = (i / 9) * Math.PI * 2 + Math.random() * 0.4;
+        ctx.beginPath();
+        ctx.moveTo(128, 128);
+        let r = 24;
+        for (let s = 0; s < 3; s++) {
+          const jitter = (Math.random() - 0.5) * 0.35;
+          ctx.lineTo(128 + Math.cos(ang + jitter) * r, 128 + Math.sin(ang + jitter) * r);
+          r += 26;
+        }
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createAoETemplateTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 512, 512);
+
+      // Outer translucent amber-orange splash disc
+      const g = ctx.createRadialGradient(256, 256, 40, 256, 256, 245);
+      g.addColorStop(0, 'rgba(255, 235, 120, 0.48)');
+      g.addColorStop(0.36, 'rgba(255, 100, 20, 0.34)');
+      g.addColorStop(0.92, 'rgba(249, 115, 22, 0.16)');
+      g.addColorStop(1, 'rgba(249, 115, 22, 0.0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(256, 256, 246, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Concentric acrylic ruler rings
+      ctx.strokeStyle = 'rgba(255, 210, 80, 0.95)';
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(256, 256, 240, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 90, 20, 0.95)';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([14, 10]);
+      ctx.beginPath(); ctx.arc(256, 256, 92, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Radial acrylic tick marks
+      ctx.strokeStyle = 'rgba(255, 235, 160, 0.85)';
+      for (let i = 0; i < 36; i++) {
+        const a = (i / 36) * Math.PI * 2;
+        const inner = i % 3 === 0 ? 212 : 225;
+        ctx.lineWidth = i % 3 === 0 ? 3 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(256 + Math.cos(a) * inner, 256 + Math.sin(a) * inner);
+        ctx.lineTo(256 + Math.cos(a) * 240, 256 + Math.sin(a) * 240);
+        ctx.stroke();
+      }
+      // Crosshairs
+      ctx.strokeStyle = 'rgba(255, 240, 180, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(256, 22); ctx.lineTo(256, 490); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(22, 256); ctx.lineTo(490, 256); ctx.stroke();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createFuseFaceTexture(num, urgent = false) {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#141824';
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.strokeStyle = urgent ? '#ef4444' : '#f59e0b';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(8, 8, 112, 112);
+
+      ctx.fillStyle = urgent ? '#ff4444' : '#fbbf24';
+      ctx.font = '900 72px Orbitron, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = urgent ? '#ef4444' : '#f59e0b';
+      ctx.shadowBlur = 16;
+      ctx.fillText(String(num), 64, 68);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createBadgeTexture(text, bg = '#fbbf24', fg = '#0f172a') {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.roundRect(8, 8, 112, 48, 14);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.fillStyle = fg;
+      ctx.font = '900 32px Orbitron, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 64, 34);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // ========================================================================
+    // 4. THREE.JS 3D SCENE, CAMERA, LIGHTING & LIGHT POOL SETUP
+    // ========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#06080f');
+    scene.fog = new THREE.FogExp2('#06080f', 0.022);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 12.2, 11.4);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.065;
+    controls.maxPolarAngle = Math.PI * 0.44;
+    controls.minPolarAngle = 0.06;
+    controls.minDistance = 6.5;
+    controls.maxDistance = 24;
+    controls.target.set(0, 0.15, 0.35);
+
+    // Camera Presets with Smooth Interpolation
+    const CAM_PRESETS = {
+      iso: { pos: new THREE.Vector3(0, 12.2, 11.4), target: new THREE.Vector3(0, 0.15, 0.35) },
+      low: { pos: new THREE.Vector3(7.6, 5.2, 10.6), target: new THREE.Vector3(0, 0.3, 0.0) },
+      top: { pos: new THREE.Vector3(0, 16.5, 0.05), target: new THREE.Vector3(0, 0, 0) },
+    };
+    let camLerpActive = false;
+    let camTargetPos = new THREE.Vector3();
+    let camTargetLook = new THREE.Vector3();
+
+    function moveCameraToPreset(key) {
+      const p = CAM_PRESETS[key];
+      if (!p) return;
+      camTargetPos.copy(p.pos);
+      camTargetLook.copy(p.target);
+      camLerpActive = true;
+    }
+    controls.addEventListener('start', () => { camLerpActive = false; });
+
+    // Base Tabletop Lighting
+    const hemiLight = new THREE.HemisphereLight('#60a5fa', '#1e1b4b', 0.65);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight('#e2e8f0', 1.55);
+    dirLight.position.set(8, 18, 9);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(2048, 2048);
+    dirLight.shadow.camera.near = 2;
+    dirLight.shadow.camera.far = 38;
+    const d = 10;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight);
+
+    const rimCyan = new THREE.DirectionalLight('#00f0ff', 0.45);
+    rimCyan.position.set(-10, 6, 10);
+    scene.add(rimCyan);
+
+    const rimCrimson = new THREE.DirectionalLight('#ff2a6d', 0.45);
+    rimCrimson.position.set(10, 6, -10);
+    scene.add(rimCrimson);
+
+    // Dynamic Pooled LED PointLights (Zero Shader Recompilation Hitch!)
+    const LED_LIGHT_POOL = [];
+    for (let i = 0; i < 10; i++) {
+      const pl = new THREE.PointLight('#ff8800', 0, 5.5, 1.8);
+      pl.position.set(0, -10, 0);
+      scene.add(pl);
+      LED_LIGHT_POOL.push(pl);
+    }
+
+    // Shared Textures & Materials
+    const texTabletop = createTabletopTexture();
+    const texHazardBarrel = createHazardBarrelTexture();
+    const texScorch = createScorchTexture();
+    const texAoE = createAoETemplateTexture();
+    const fuseFaceTexCache = {
+      3: createFuseFaceTexture(3, false),
+      2: createFuseFaceTexture(2, false),
+      1: createFuseFaceTexture(1, true),
+    };
+
+    // ========================================================================
+    // 5. BUILD 3D WAR-ROOM TABLETOP & BEVELED 10x8 TACTICAL BOARD SLAB
+    // ========================================================================
+    // War-room tabletop surface
+    const tableMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(60, 60),
+      new THREE.MeshStandardMaterial({ map: texTabletop, roughness: 0.85, metalness: 0.15 })
+    );
+    tableMesh.rotation.x = -Math.PI / 2;
+    tableMesh.position.y = -0.46;
+    tableMesh.receiveShadow = true;
+    scene.add(tableMesh);
+
+    const boardGroup = new THREE.Group();
+    scene.add(boardGroup);
+
+    // Extruded dark metallic/slate slab base
+    const slabMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.42, metalness: 0.65 });
+    const slabBase = new THREE.Mesh(new THREE.BoxGeometry(BOARD_W + 0.35, 0.44, BOARD_D + 0.35), slabMat);
+    slabBase.position.y = -0.24;
+    slabBase.receiveShadow = true;
+    slabBase.castShadow = true;
+    boardGroup.add(slabBase);
+
+    // Recessed Trench Floor
+    const trenchFloor = new THREE.Mesh(
+      new THREE.BoxGeometry(BOARD_W - 0.15, 0.08, BOARD_D - 0.15),
+      new THREE.MeshStandardMaterial({ color: '#050811', roughness: 0.9, metalness: 0.2 })
+    );
+    trenchFloor.position.y = -0.02;
+    trenchFloor.receiveShadow = true;
+    boardGroup.add(trenchFloor);
+
+    // Corner Glowing Brackets (Cyan front/Player 01, Crimson-Amber back/AI Core)
+    function addCornerBracket(x, z, rotY, colorHex) {
+      const g = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({
+        color: colorHex,
+        emissive: colorHex,
+        emissiveIntensity: 1.4,
+        roughness: 0.25,
+        metalness: 0.7,
+      });
+      const arm1 = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.12, 0.16), mat);
+      arm1.position.set(0.5, 0.06, 0);
+      const arm2 = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 1.15), mat);
+      arm2.position.set(0, 0.06, 0.5);
+      g.add(arm1, arm2);
+      g.position.set(x, 0.0, z);
+      g.rotation.y = rotY;
+      boardGroup.add(g);
+    }
+    const hw = BOARD_W / 2 + 0.14;
+    const hd = BOARD_D / 2 + 0.14;
+    addCornerBracket(-hw, hd, Math.PI / 2, '#00f0ff');
+    addCornerBracket(hw, hd, Math.PI, '#00f0ff');
+    addCornerBracket(-hw, -hd, 0, '#ff2a6d');
+    addCornerBracket(hw, -hd, -Math.PI / 2, '#f59e0b');
+
+    // Glowing Heat-Vent Strips along board left & right edges
+    const heatVentMat = new THREE.MeshStandardMaterial({
+      color: '#ff6a00',
+      emissive: '#ff5500',
+      emissiveIntensity: 0.55,
+      roughness: 0.3,
+    });
+    for (const side of [-1, 1]) {
+      for (let i = -3; i <= 3; i++) {
+        const vent = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.62), heatVentMat);
+        vent.position.set(side * (BOARD_W / 2 + 0.18), -0.14, i * 1.12);
+        boardGroup.add(vent);
+      }
+    }
+
+    // Coordinate Helper: Grid (r, c) -> 3D World (x, z)
+    function gridToWorld(r, c) {
+      const x = (c - (COLS - 1) / 2) * TILE_STEP;
+      const z = (r - (ROWS - 1) / 2) * TILE_STEP;
+      return new THREE.Vector3(x, 0.08, z);
+    }
+
+    // Create 80 Individual 3D Tactile Board Tiles
+    const tileMeshes = [];
+    const tileMeshGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+    const tileBaseGeo = new THREE.BoxGeometry(TILE_SIZE, 0.14, TILE_SIZE);
+
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const isAlt = (r + c) % 2 === 0;
+        const mat = new THREE.MeshStandardMaterial({
+          color: isAlt ? '#162033' : '#121a2b',
+          roughness: 0.52,
+          metalness: 0.42,
+        });
+        const tile = new THREE.Mesh(tileBaseGeo, mat);
+        const pos = gridToWorld(r, c);
+        tile.position.set(pos.x, 0.01, pos.z);
+        tile.receiveShadow = true;
+        tile.castShadow = true;
+        tile.userData = { row: r, col: c, baseColor: isAlt ? 0x162033 : 0x121a2b };
+        boardGroup.add(tile);
+        tileMeshes.push(tile);
+        tileMeshGrid[r][c] = tile;
+      }
+    }
+
+    // Dynamic Layers Group (Cleared cleanly on Reset)
+    const piecesGroup = new THREE.Group();
+    const terrainGroup = new THREE.Group();
+    const effectsGroup = new THREE.Group();
+    const sosLinesGroup = new THREE.Group();
+    scene.add(piecesGroup, terrainGroup, effectsGroup, sosLinesGroup);
+
+    // ========================================================================
+    // 6. 3D PHYSICAL MINIATURE FACTORIES (S/O, Volatile, Flame, Scorch, Fuse, Plume)
+    // ========================================================================
+    // Extruded 3D 'O' Geometry
+    const oShape = new THREE.Shape();
+    oShape.absarc(0, 0, 0.34, 0, Math.PI * 2, false);
+    const oHole = new THREE.Path();
+    oHole.absarc(0, 0, 0.17, 0, Math.PI * 2, true);
+    oShape.holes.push(oHole);
+    const geoLetterO = new THREE.ExtrudeGeometry(oShape, {
+      depth: 0.16,
+      bevelEnabled: true,
+      bevelThickness: 0.035,
+      bevelSize: 0.025,
+      bevelSegments: 3,
+      curveSegments: 24,
+    });
+    geoLetterO.rotateX(-Math.PI / 2);
+    geoLetterO.center();
+
+    // Extruded 3D Geometric Arcade 'S' Geometry
+    const sShape = new THREE.Shape();
+    sShape.moveTo(0.28, 0.32);
+    sShape.lineTo(-0.24, 0.32);
+    sShape.lineTo(-0.30, 0.24);
+    sShape.lineTo(-0.30, 0.02);
+    sShape.lineTo(-0.22, -0.05);
+    sShape.lineTo(0.14, -0.05);
+    sShape.lineTo(0.14, -0.18);
+    sShape.lineTo(-0.28, -0.18);
+    sShape.lineTo(-0.28, -0.32);
+    sShape.lineTo(0.24, -0.32);
+    sShape.lineTo(0.30, -0.24);
+    sShape.lineTo(0.30, -0.01);
+    sShape.lineTo(0.22, 0.07);
+    sShape.lineTo(-0.14, 0.07);
+    sShape.lineTo(-0.14, 0.18);
+    sShape.lineTo(0.28, 0.18);
+    sShape.closePath();
+
+    const geoLetterS = new THREE.ExtrudeGeometry(sShape, {
+      depth: 0.16,
+      bevelEnabled: true,
+      bevelThickness: 0.035,
+      bevelSize: 0.02,
+      bevelSegments: 2,
+    });
+    geoLetterS.rotateX(-Math.PI / 2);
+    geoLetterS.center();
+
+    // Create 3D Physical Acrylic/Metallic Letter Token
+    function createLetterTokenMesh(letter, owner, isGhost = false) {
+      const group = new THREE.Group();
+      const isPlayer = owner === 'player';
+      const primaryColor = isPlayer ? '#00f0ff' : '#ff2a6d';
+      const baseColor = isPlayer ? '#0c2838' : '#380c1c';
+
+      // Thick beveled octagonal acrylic plinth
+      const plinthMat = new THREE.MeshStandardMaterial({
+        color: baseColor,
+        emissive: primaryColor,
+        emissiveIntensity: isGhost ? 0.45 : 0.22,
+        roughness: 0.25,
+        metalness: 0.65,
+        transparent: isGhost,
+        opacity: isGhost ? 0.45 : 1.0,
+      });
+      const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.12, 8), plinthMat);
+      plinth.position.y = 0.06;
+      plinth.rotation.y = Math.PI / 8;
+      if (!isGhost) { plinth.castShadow = true; plinth.receiveShadow = true; }
+      group.add(plinth);
+
+      // Glowing 3D extruded letter
+      const letterMat = new THREE.MeshStandardMaterial({
+        color: isPlayer ? '#e0f2fe' : '#ffe4e6',
+        emissive: primaryColor,
+        emissiveIntensity: isGhost ? 0.85 : 1.15,
+        roughness: 0.18,
+        metalness: 0.35,
+        transparent: isGhost,
+        opacity: isGhost ? 0.65 : 1.0,
+      });
+      const letterMesh = new THREE.Mesh(letter === 'S' ? geoLetterS : geoLetterO, letterMat);
+      letterMesh.position.y = 0.23;
+      if (!isGhost) { letterMesh.castShadow = true; }
+      group.add(letterMesh);
+
+      return group;
+    }
+
+    // Deadlock Crystal Cross Frame (Mounted when tile is part of SOS)
+    function createDeadlockFrame(owner, isCross = false) {
+      const group = new THREE.Group();
+      const col = isCross ? '#fbbf24' : (owner === 'player' ? '#22d3ee' : '#fb7185');
+      const mat = new THREE.MeshStandardMaterial({
+        color: col,
+        emissive: col,
+        emissiveIntensity: isCross ? 1.6 : 0.9,
+        roughness: 0.2,
+        metalness: 0.8,
+      });
+      // Diagonal metallic lock bars under token
+      const barGeo = new THREE.BoxGeometry(1.12, 0.04, 0.06);
+      const b1 = new THREE.Mesh(barGeo, mat);
+      b1.rotation.y = Math.PI / 4;
+      b1.position.y = 0.025;
+      const b2 = new THREE.Mesh(barGeo, mat);
+      b2.rotation.y = -Math.PI / 4;
+      b2.position.y = 0.025;
+      group.add(b1, b2);
+      return group;
+    }
+
+    // Volatile Terrain 3D Miniatures
+    function createVolatileMesh(type) {
+      const group = new THREE.Group();
+      if (type === 'barrel') {
+        const cyl = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.27, 0.27, 0.68, 16),
+          new THREE.MeshStandardMaterial({ map: texHazardBarrel, roughness: 0.42, metalness: 0.55 })
+        );
+        cyl.position.y = 0.34;
+        cyl.castShadow = true;
+        cyl.receiveShadow = true;
+        group.add(cyl);
+        // Steel top rim
+        const rim = new THREE.Mesh(
+          new THREE.TorusGeometry(0.26, 0.03, 8, 18),
+          new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.85, roughness: 0.3 })
+        );
+        rim.rotation.x = Math.PI / 2;
+        rim.position.y = 0.67;
+        group.add(rim);
+      } else if (type === 'pod') {
+        // Pressurized Fuel Pod (twin canisters on steel cradle)
+        const base = new THREE.Mesh(
+          new THREE.BoxGeometry(0.68, 0.1, 0.58),
+          new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.75, roughness: 0.4 })
+        );
+        base.position.y = 0.05;
+        base.castShadow = true;
+        group.add(base);
+
+        const tankMat = new THREE.MeshStandardMaterial({
+          color: '#f97316',
+          emissive: '#7c2d12',
+          emissiveIntensity: 0.35,
+          roughness: 0.3,
+          metalness: 0.6,
+        });
+        const capMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.85, roughness: 0.25 });
+        for (const zOff of [-0.15, 0.15]) {
+          const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.52, 14), tankMat);
+          tank.rotation.z = Math.PI / 2;
+          tank.position.set(0, 0.25, zOff);
+          tank.castShadow = true;
+          group.add(tank);
+          for (const xOff of [-0.26, 0.26]) {
+            const cap = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), capMat);
+            cap.position.set(xOff, 0.25, zOff);
+            group.add(cap);
+          }
+        }
+      } else {
+        // Unstable Crystals (glowing faceted amber/violet cluster)
+        const rockBase = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(0.32, 0),
+          new THREE.MeshStandardMaterial({ color: '#1e1b2e', roughness: 0.85 })
+        );
+        rockBase.scale.set(1.1, 0.35, 1.1);
+        rockBase.position.y = 0.08;
+        group.add(rockBase);
+
+        const crystalMat = new THREE.MeshPhysicalMaterial({
+          color: '#d946ef',
+          emissive: '#f59e0b',
+          emissiveIntensity: 0.95,
+          roughness: 0.12,
+          metalness: 0.1,
+          transmission: 0.45,
+          transparent: true,
+          opacity: 0.9,
+        });
+        const specs = [
+          { x: 0, z: 0, h: 0.72, r: 0.14, rx: 0.08, rz: -0.05 },
+          { x: -0.18, z: 0.12, h: 0.48, r: 0.11, rx: 0.28, rz: 0.32 },
+          { x: 0.19, z: -0.1, h: 0.52, r: 0.11, rx: -0.25, rz: -0.28 },
+          { x: 0.06, z: 0.2, h: 0.38, r: 0.09, rx: 0.35, rz: -0.12 },
+        ];
+        specs.forEach((sp) => {
+          const cMesh = new THREE.Mesh(new THREE.ConeGeometry(sp.r, sp.h, 5), crystalMat);
+          cMesh.position.set(sp.x, sp.h * 0.45 + 0.06, sp.z);
+          cMesh.rotation.set(sp.rx, Math.random() * Math.PI, sp.rz);
+          cMesh.castShadow = true;
+          group.add(cMesh);
+        });
+      }
+      return group;
+    }
+
+    // Die-Cut Translucent Orange/Red Acrylic 3D Flame Token
+    const flameShape = new THREE.Shape();
+    flameShape.moveTo(0, 0);
+    flameShape.quadraticCurveTo(0.32, 0.08, 0.25, 0.36);
+    flameShape.lineTo(0.14, 0.28);
+    flameShape.quadraticCurveTo(0.18, 0.58, 0.0, 0.78);
+    flameShape.quadraticCurveTo(-0.18, 0.55, -0.14, 0.30);
+    flameShape.lineTo(-0.26, 0.38);
+    flameShape.quadraticCurveTo(-0.32, 0.08, 0, 0);
+    const geoAcrylicFlame = new THREE.ExtrudeGeometry(flameShape, { depth: 0.025, bevelEnabled: false });
+    geoAcrylicFlame.translate(0, 0, -0.0125);
+
+    function createAcrylicFlameToken() {
+      const group = new THREE.Group();
+      const matOuter = new THREE.MeshPhysicalMaterial({
+        color: '#ff4500',
+        emissive: '#ff5500',
+        emissiveIntensity: 1.35,
+        roughness: 0.1,
+        transparent: true,
+        opacity: 0.78,
+        side: THREE.DoubleSide,
+      });
+      const matInner = new THREE.MeshPhysicalMaterial({
+        color: '#fde047',
+        emissive: '#facc15',
+        emissiveIntensity: 1.8,
+        roughness: 0.1,
+        transparent: true,
+        opacity: 0.85,
+        side: THREE.DoubleSide,
+      });
+
+      const p1 = new THREE.Mesh(geoAcrylicFlame, matOuter);
+      const p2 = new THREE.Mesh(geoAcrylicFlame, matOuter);
+      p2.rotation.y = Math.PI / 2;
+      const core = new THREE.Mesh(geoAcrylicFlame, matInner);
+      core.scale.set(0.55, 0.62, 1);
+      core.rotation.y = Math.PI / 4;
+
+      // Acrylic circular base disc
+      const disc = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.32, 0.34, 0.03, 12),
+        new THREE.MeshStandardMaterial({ color: '#7c2d12', emissive: '#ea580c', emissiveIntensity: 0.6, transparent: true, opacity: 0.75 })
+      );
+      disc.position.y = 0.015;
+      group.add(disc, p1, p2, core);
+      group.userData = { phase: Math.random() * Math.PI * 2 };
+      return group;
+    }
+
+    // Dark Char / Scorch Token (Permanent Battle Scar)
+    function createScorchToken() {
+      const mesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.47, 0.49, 0.02, 8),
+        new THREE.MeshStandardMaterial({
+          map: texScorch,
+          transparent: true,
+          opacity: 0.94,
+          roughness: 0.95,
+          depthWrite: false,
+        })
+      );
+      mesh.rotation.y = Math.random() * Math.PI;
+      mesh.position.y = 0.012;
+      return mesh;
+    }
+
+    // 3D Fuse Countdown Die Miniature
+    function createFuseDieMesh(turns, owner, isGhost = false) {
+      const group = new THREE.Group();
+      const urgent = turns <= 1;
+      const faceTex = fuseFaceTexCache[Math.max(1, Math.min(3, turns))];
+      const mat = new THREE.MeshStandardMaterial({
+        map: faceTex,
+        emissive: urgent ? '#ef4444' : '#f59e0b',
+        emissiveIntensity: isGhost ? 0.45 : (urgent ? 0.65 : 0.32),
+        roughness: 0.3,
+        metalness: 0.55,
+        transparent: isGhost,
+        opacity: isGhost ? 0.55 : 1.0,
+      });
+      const die = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.56, 0.56), mat);
+      die.position.y = 0.29;
+      if (!isGhost) die.castShadow = true;
+      group.add(die);
+
+      // Fuse cord & glowing spark tip
+      const wick = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.03, 0.035, 0.24, 8),
+        new THREE.MeshStandardMaterial({ color: '#9ca3af', roughness: 0.8 })
+      );
+      wick.position.set(0, 0.66, 0);
+      wick.rotation.z = 0.25;
+      group.add(wick);
+
+      const spark = new THREE.Mesh(
+        new THREE.SphereGeometry(0.085, 8, 8),
+        new THREE.MeshBasicMaterial({ color: urgent ? '#ff3333' : '#fde047' })
+      );
+      spark.position.set(-0.04, 0.78, 0);
+      group.add(spark);
+
+      group.userData = { dieMesh: die, sparkMesh: spark, turns, owner, phase: Math.random() * 6 };
+      return group;
+    }
+
+    // Translucent Acrylic 3D AoE Blast Ruler / Ring
+    function createAoERingMesh(opacity = 0.88) {
+      const group = new THREE.Group();
+      // 3x3 tiles radius ≈ 1.72 world units
+      const disc = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.45, 3.45),
+        new THREE.MeshBasicMaterial({
+          map: texAoE,
+          transparent: true,
+          opacity,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        })
+      );
+      disc.rotation.x = -Math.PI / 2;
+      disc.position.y = 0.06;
+      group.add(disc);
+      return group;
+    }
+
+    // 3D Miniature Cotton/Fiberfill Blast Plume
+    const activePlumes = [];
+    function spawnBlastPlume(r, c, scale = 1.0) {
+      const pos = gridToWorld(r, c);
+      const group = new THREE.Group();
+      group.position.set(pos.x, 0.14, pos.z);
+
+      const palette = [
+        { color: '#fff7ae', emissive: '#fde047', ei: 2.2, yMin: 0.12, yMax: 0.35, rad: 0.24, count: 4 },
+        { color: '#ff7b00', emissive: '#ff5500', ei: 1.5, yMin: 0.25, yMax: 0.68, rad: 0.28, count: 5 },
+        { color: '#dc2626', emissive: '#991b1b', ei: 0.9, yMin: 0.45, yMax: 0.95, rad: 0.30, count: 5 },
+        { color: '#272429', emissive: '#140f12', ei: 0.15, yMin: 0.78, yMax: 1.35, rad: 0.34, count: 6 },
+      ];
+      const puffGeo = new THREE.IcosahedronGeometry(1, 1);
+
+      palette.forEach((layer) => {
+        const mat = new THREE.MeshStandardMaterial({
+          color: layer.color,
+          emissive: layer.emissive,
+          emissiveIntensity: layer.ei,
+          roughness: 0.92,
+          transparent: true,
+          opacity: 0.96,
+        });
+        for (let i = 0; i < layer.count; i++) {
+          const puff = new THREE.Mesh(puffGeo, mat);
+          const ang = Math.random() * Math.PI * 2;
+          const dist = Math.random() * 0.38 * scale;
+          const y = layer.yMin + Math.random() * (layer.yMax - layer.yMin);
+          const s = (layer.rad * (0.8 + Math.random() * 0.5)) * scale;
+          puff.position.set(Math.cos(ang) * dist, y * scale, Math.sin(ang) * dist);
+          puff.scale.setScalar(s);
+          puff.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+          group.add(puff);
+        }
+      });
+
+      // Brief glowing Acrylic AoE Blast Ring on the board during detonation
+      const aoeRing = createAoERingMesh(0.82);
+      aoeRing.scale.setScalar(scale);
+      group.add(aoeRing);
+
+      effectsGroup.add(group);
+      activePlumes.push({
+        group,
+        aoeRing,
+        pos: pos.clone(),
+        age: 0,
+        duration: 1.65,
+        scale,
+      });
+    }
+
+    // 3D SOS Plasma Beam & Crackling Lightning Arc
+    const activeLightningBolts = [];
+    function spawnSosBeam(cells, owner) {
+      const p1 = gridToWorld(cells[0].row, cells[0].col);
+      const p3 = gridToWorld(cells[2].row, cells[2].col);
+      p1.y = 0.52;
+      p3.y = 0.52;
+
+      const color = owner === 'player' ? '#00f0ff' : '#ff2a6d';
+      const dir = new THREE.Vector3().subVectors(p3, p1);
+      const len = dir.length();
+      const mid = new THREE.Vector3().addVectors(p1, p3).multiplyScalar(0.5);
+
+      const beam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.048, 0.048, len, 10),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.88 })
+      );
+      beam.position.copy(mid);
+      beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+      sosLinesGroup.add(beam);
+
+      // Glowing Endpoint Anchors
+      const nodeGeo = new THREE.SphereGeometry(0.11, 10, 10);
+      const nodeMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+      const n1 = new THREE.Mesh(nodeGeo, nodeMat); n1.position.copy(p1);
+      const n2 = new THREE.Mesh(nodeGeo, nodeMat); n2.position.copy(p3);
+      sosLinesGroup.add(n1, n2);
+
+      // Animated Jagged 3D Lightning Bolt
+      const segs = 12;
+      const pts = [];
+      for (let i = 0; i <= segs; i++) {
+        pts.push(new THREE.Vector3().lerpVectors(p1, p3, i / segs));
+      }
+      const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
+      const lineMat = new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 1.0 });
+      const bolt = new THREE.Line(lineGeo, lineMat);
+      effectsGroup.add(bolt);
+
+      activeLightningBolts.push({ bolt, p1, p3, segs, age: 0, duration: 0.85 });
+    }
+
+    // ========================================================================
+    // 7. HOVER GHOST & RAYCASTING INTERACTION
+    // ========================================================================
+    const hoverGroup = new THREE.Group();
+    hoverGroup.visible = false;
+    scene.add(hoverGroup);
+
+    const ghostS = createLetterTokenMesh('S', 'player', true);
+    const ghostO = createLetterTokenMesh('O', 'player', true);
+    const ghostFuse = createFuseDieMesh(3, 'player', true);
+    const ghostAoE = createAoERingMesh(0.75);
+    const ghostDisarmRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.38, 0.50, 24),
+      new THREE.MeshBasicMaterial({ color: '#22d3ee', side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+    );
+    ghostDisarmRing.rotation.x = -Math.PI / 2;
+    ghostDisarmRing.position.y = 0.08;
+
+    const tileHighlightFrame = new THREE.Mesh(
+      new THREE.RingGeometry(0.46, 0.54, 4),
+      new THREE.MeshBasicMaterial({ color: '#38bdf8', side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+    );
+    tileHighlightFrame.rotation.x = -Math.PI / 2;
+    tileHighlightFrame.rotation.z = Math.PI / 4;
+    tileHighlightFrame.position.y = 0.095;
+
+    hoverGroup.add(ghostS, ghostO, ghostFuse, ghostAoE, ghostDisarmRing, tileHighlightFrame);
+
+    // ========================================================================
+    // 8. GAME STATE & CORE ENGINE
+    // ========================================================================
+    let board = [];
+    let sosIds = new Set();
+    let scores = { player: 0, computer: 0 };
+    let sosCounts = { player: 0, computer: 0 };
+    let heat = { player: 0, computer: 0 };
+    let lastPlaced = { player: null, computer: null };
+
+    let currentTurn = 'player';
+    let selectedLetter = 'S';
+    let actionMode = 'standard'; // 'standard' | 'incendiary' | 'fuse'
+    let difficulty = 'medium';
+    let extraTurnRule = true;
+    let windIndex = 1; // Starts 'E'
+    let turnCounter = 0;
+    let isBusy = false; // Locks input during chain reactions / AI thinking
+    let gameOver = false;
+    let hoveredCoord = null;
+    let cameraShake = 0;
+
+    // Visual reference maps per tile
+    const meshRefs = {
+      letters: Array.from({ length: ROWS }, () => Array(COLS).fill(null)),
+      locks: Array.from({ length: ROWS }, () => Array(COLS).fill(null)),
+      badges: Array.from({ length: ROWS }, () => Array(COLS).fill(null)),
+      volatiles: Array.from({ length: ROWS }, () => Array(COLS).fill(null)),
+      fires: Array.from({ length: ROWS }, () => Array(COLS).fill(null)),
+      scorches: Array.from({ length: ROWS }, () => Array(COLS).fill(null)),
+      fuses: Array.from({ length: ROWS }, () => Array(COLS).fill(null)),
+    };
+    const dropAnimations = [];
+
+    function isValid(r, c) {
+      return r >= 0 && r < ROWS && c >= 0 && c < COLS;
+    }
+
+    function getCanonicalSosId(cells) {
+      return [...cells]
+        .sort((a, b) => (a.row !== b.row ? a.row - b.row : a.col - b.col))
+        .map((p) => `${p.row},${p.col}`)
+        .join('|');
+    }
+
+    function detectNewSOS(r, c, letter, existingIds = sosIds) {
+      const found = [];
+      const seen = new Set();
+      const check = (p1, p2, p3) => {
+        if (!isValid(p1.row, p1.col) || !isValid(p2.row, p2.col) || !isValid(p3.row, p3.col)) return;
+        const l1 = p1.row === r && p1.col === c ? letter : board[p1.row][p1.col].letter;
+        const l2 = p2.row === r && p2.col === c ? letter : board[p2.row][p2.col].letter;
+        const l3 = p3.row === r && p3.col === c ? letter : board[p3.row][p3.col].letter;
+        if (l1 === 'S' && l2 === 'O' && l3 === 'S') {
+          const cells = [p1, p2, p3];
+          const id = getCanonicalSosId(cells);
+          if (!existingIds.has(id) && !seen.has(id)) {
+            seen.add(id);
+            found.push({ id, cells });
+          }
+        }
+      };
+
+      if (letter === 'S') {
+        for (const [dr, dc] of DIRECTIONS) {
+          check({ row: r, col: c }, { row: r + dr, col: c + dc }, { row: r + 2 * dr, col: c + 2 * dc });
+          check({ row: r - 2 * dr, col: c - 2 * dc }, { row: r - dr, col: c - dc }, { row: r, col: c });
+        }
+      } else {
+        for (const [dr, dc] of DIRECTIONS) {
+          check({ row: r - dr, col: c - dc }, { row: r, col: c }, { row: r + dr, col: c + dc });
+        }
+      }
+      return found;
+    }
+
+    // Floating 3D-to-2D Projected Callout Popup
+    const popupsLayer = document.getElementById('popups-layer');
+    function spawnFloatingCallout(r, c, text, styleClass = 'bg-cyan-400 text-slate-950') {
+      const worldPos = gridToWorld(r, c);
+      worldPos.y += 0.9;
+      const proj = worldPos.project(camera);
+      const sx = (proj.x * 0.5 + 0.5) * window.innerWidth;
+      const sy = (-proj.y * 0.5 + 0.5) * window.innerHeight;
+
+      const el = document.createElement('div');
+      el.className = `floating-callout px-2.5 py-0.5 rounded-full font-arcade text-xs sm:text-sm font-black shadow-lg border border-white/60 ${styleClass}`;
+      el.style.left = `${sx}px`;
+      el.style.top = `${sy}px`;
+      el.textContent = text;
+      popupsLayer.appendChild(el);
+      setTimeout(() => el.remove(), 1450);
+    }
+
+    function setTicker(msg, colorClass = 'text-slate-200', dotColor = 'bg-cyan-400') {
+      const t = document.getElementById('activity-ticker');
+      const d = document.getElementById('ticker-dot');
+      t.textContent = msg;
+      t.className = `font-semibold tracking-wide truncate ${colorClass}`;
+      d.className = `w-2 h-2 rounded-full shrink-0 ${dotColor}`;
+    }
+
+    function addScore(actor, basePts, isBlastOrSos = true) {
+      const overcharged = isBlastOrSos && basePts > 0 && heat[actor] >= 70 && heat[actor] < 100;
+      const pts = overcharged ? Math.round(basePts * 1.5) : basePts;
+      scores[actor] += pts;
+      return { pts, overcharged };
+    }
+
+    function adjustHeat(actor, delta) {
+      heat[actor] = Math.max(0, Math.min(100, heat[actor] + delta));
+    }
+
+    // Visual Sync Helpers for Tiles
+    function placeFireOnTile(r, c, turns = 3) {
+      board[r][c].fireTurns = Math.max(board[r][c].fireTurns, turns);
+      if (!meshRefs.fires[r][c]) {
+        const f = createAcrylicFlameToken();
+        const pos = gridToWorld(r, c);
+        f.position.set(pos.x, 0.08, pos.z);
+        effectsGroup.add(f);
+        meshRefs.fires[r][c] = f;
+      }
+    }
+
+    function clearFireOnTile(r, c) {
+      board[r][c].fireTurns = 0;
+      if (meshRefs.fires[r][c]) {
+        effectsGroup.remove(meshRefs.fires[r][c]);
+        meshRefs.fires[r][c] = null;
+      }
+    }
+
+    function scorchTile(r, c) {
+      if (board[r][c].scorched) return;
+      board[r][c].scorched = true;
+      const sc = createScorchToken();
+      const pos = gridToWorld(r, c);
+      sc.position.set(pos.x, 0.09, pos.z);
+      terrainGroup.add(sc);
+      meshRefs.scorches[r][c] = sc;
+    }
+
+    function removeVolatileOnTile(r, c) {
+      board[r][c].volatile = null;
+      if (meshRefs.volatiles[r][c]) {
+        terrainGroup.remove(meshRefs.volatiles[r][c]);
+        meshRefs.volatiles[r][c] = null;
+      }
+    }
+
+    function removeFuseOnTile(r, c) {
+      board[r][c].fuse = null;
+      if (meshRefs.fuses[r][c]) {
+        piecesGroup.remove(meshRefs.fuses[r][c]);
+        meshRefs.fuses[r][c] = null;
+      }
+    }
+
+    function removeUnlockedLetterOnTile(r, c) {
+      if (!board[r][c].letter || board[r][c].locked) return false;
+      board[r][c].letter = null;
+      board[r][c].owner = null;
+      if (meshRefs.letters[r][c]) {
+        piecesGroup.remove(meshRefs.letters[r][c]);
+        meshRefs.letters[r][c] = null;
+      }
+      return true;
+    }
+
+    function updateDeadlockVisual(r, c) {
+      const cell = board[r][c];
+      if (!cell.locked) return;
+      if (meshRefs.locks[r][c]) {
+        piecesGroup.remove(meshRefs.locks[r][c]);
+      }
+      const frame = createDeadlockFrame(cell.owner, cell.lockCount > 1);
+      const pos = gridToWorld(r, c);
+      frame.position.set(pos.x, 0.085, pos.z);
+      piecesGroup.add(frame);
+      meshRefs.locks[r][c] = frame;
+
+      // Cross-Deadlock Multiplier Sprite Badge (×2, ×3...)
+      if (cell.lockCount > 1) {
+        if (meshRefs.badges[r][c]) piecesGroup.remove(meshRefs.badges[r][c]);
+        const sp = new THREE.Sprite(
+          new THREE.SpriteMaterial({ map: createBadgeTexture(`×${cell.lockCount}`), transparent: true })
+        );
+        sp.scale.set(0.42, 0.21, 1);
+        sp.position.set(pos.x + 0.34, 0.56, pos.z - 0.34);
+        piecesGroup.add(sp);
+        meshRefs.badges[r][c] = sp;
+      }
+    }
+
+    // ========================================================================
+    // 9. EXPLOSION, CHAIN REACTION, WIND FIRE SPREAD & FUSE SYSTEMS
+    // ========================================================================
+    const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
+
+    async function triggerExplosion(r, c, actor, sourceType, chainDepth = 0) {
+      const scale = sourceType === 'fuse' || sourceType === 'overheat' ? 1.18 : 1.0;
+      spawnBlastPlume(r, c, scale);
+      sfx.playExplosion(scale + chainDepth * 0.12);
+      cameraShake = Math.min(0.45, cameraShake + 0.22 * scale);
+
+      scorchTile(r, c);
+
+      // Center Heavy Impact
+      if (sourceType !== 'incendiary') {
+        if (board[r][c].volatile) removeVolatileOnTile(r, c);
+        if (board[r][c].fuse) removeFuseOnTile(r, c);
+        if (removeUnlockedLetterOnTile(r, c)) {
+          const { pts } = addScore(actor, 60, true);
+          spawnFloatingCallout(r, c, `DIRECT +${pts}`, 'bg-orange-500 text-white');
+        }
+        placeFireOnTile(r, c, 3);
+      } else {
+        // Incendiary keeps the newly placed letter at center, ignites surrounding ring
+        placeFireOnTile(r, c, 2);
+      }
+
+      // Chain Reaction Bonus Callout
+      if (chainDepth > 0) {
+        const chainBase = 75 * chainDepth;
+        const { pts, overcharged } = addScore(actor, chainBase, true);
+        spawnFloatingCallout(
+          r, c,
+          `CHAIN ×${chainDepth} +${pts}${overcharged ? ' ⚡' : ''}`,
+          'bg-amber-400 text-slate-950'
+        );
+      }
+
+      // Adjacent 8 Tiles (Splash Impact)
+      const chainTargets = [];
+      let splashHits = 0;
+      for (const [dr, dc] of ADJACENT_8) {
+        const nr = r + dr, nc = c + dc;
+        if (!isValid(nr, nc)) continue;
+        const nCell = board[nr][nc];
+
+        // Trigger secondary chain reaction on adjacent volatile terrain!
+        if (nCell.volatile) {
+          removeVolatileOnTile(nr, nc);
+          chainTargets.push({ r: nr, c: nc });
+        } else if (nCell.fuse) {
+          // Blast prematurely detonates adjacent fuses too!
+          removeFuseOnTile(nr, nc);
+          chainTargets.push({ r: nr, c: nc });
+        } else if (nCell.letter && !nCell.locked && nCell.owner !== actor) {
+          // Splash destroys unlocked enemy letter!
+          removeUnlockedLetterOnTile(nr, nc);
+          splashHits++;
+          const { pts } = addScore(actor, 25, true);
+          spawnFloatingCallout(nr, nc, `SPLASH +${pts}`, 'bg-rose-500 text-white');
+          scorchTile(nr, nc);
+          placeFireOnTile(nr, nc, 3);
+        } else if (!nCell.letter && Math.random() < 0.65) {
+          scorchTile(nr, nc);
+          placeFireOnTile(nr, nc, 3);
+        }
+      }
+
+      updateHUD();
+
+      // Dramatic staggered chain reactions (220ms)
+      for (const target of chainTargets) {
+        await sleep(220);
+        await triggerExplosion(target.r, target.c, actor, 'volatile', chainDepth + 1);
+      }
+    }
+
+    async function processStartOfTurnEffects(activeActor) {
+      turnCounter++;
+      // Shift wind every 4 turns
+      if (turnCounter % 4 === 0) {
+        windIndex = (windIndex + 1) % 4;
+        updateWindUI();
+      }
+
+      const wind = WIND_DIRS[windIndex];
+      const newFireSpreads = [];
+      const ignitedVolatiles = [];
+
+      // 1. Decay & Spread Active Fires Downwind
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (board[r][c].fireTurns > 0) {
+            // 32% chance to spread 1 tile downwind
+            const nr = r + wind.dr;
+            const nc = c + wind.dc;
+            if (isValid(nr, nc) && Math.random() < 0.32) {
+              const target = board[nr][nc];
+              if (target.volatile) {
+                removeVolatileOnTile(nr, nc);
+                ignitedVolatiles.push({ r: nr, c: nc });
+              } else if (!target.letter && !target.fuse && target.fireTurns === 0) {
+                newFireSpreads.push({ r: nr, c: nc });
+              }
+            }
+            board[r][c].fireTurns -= 1;
+            if (board[r][c].fireTurns <= 0) {
+              clearFireOnTile(r, c);
+            }
+          }
+        }
+      }
+
+      if (newFireSpreads.length > 0) {
+        sfx.playFireWhoosh();
+        newFireSpreads.forEach(({ r, c }) => {
+          scorchTile(r, c);
+          placeFireOnTile(r, c, 2);
+        });
+      }
+
+      for (const v of ignitedVolatiles) {
+        setTicker(`WIND-DRIVEN FIRE IGNITED VOLATILE TERRAIN AT R${v.r + 1}:C${v.c + 1}!`, 'text-orange-300', 'bg-orange-500');
+        await triggerExplosion(v.r, v.c, activeActor, 'volatile', 1);
+      }
+
+      // 2. Tick Down Active Fuse Countdown Dice
+      const explodingFuses = [];
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const fuse = board[r][c].fuse;
+          if (fuse) {
+            fuse.turns -= 1;
+            if (fuse.turns <= 0) {
+              const fuseOwner = fuse.owner;
+              removeFuseOnTile(r, c);
+              explodingFuses.push({ r, c, owner: fuseOwner });
+            } else {
+              // Update 3D die face number texture
+              const mesh = meshRefs.fuses[r][c];
+              if (mesh) {
+                const urgent = fuse.turns <= 1;
+                mesh.userData.turns = fuse.turns;
+                mesh.userData.dieMesh.material.map = fuseFaceTexCache[fuse.turns];
+                mesh.userData.dieMesh.material.emissive.set(urgent ? '#ef4444' : '#f59e0b');
+                mesh.userData.dieMesh.material.emissiveIntensity = urgent ? 0.85 : 0.35;
+                mesh.userData.dieMesh.material.needsUpdate = true;
+              }
+              sfx.playFuseTick(fuse.turns <= 1);
+            }
+          }
+        }
+      }
+
+      for (const ef of explodingFuses) {
+        setTicker(`FUSE DETONATION AT R${ef.r + 1}:C${ef.c + 1}!`, 'text-rose-300', 'bg-rose-500');
+        await triggerExplosion(ef.r, ef.c, ef.owner, 'fuse', 0);
+      }
+
+      updateHUD();
+    }
+
+    // ========================================================================
+    // 10. EXECUTE MOVE (SHARED BY PLAYER & AI CORE)
+    // ========================================================================
+    async function executeMove(r, c, letter, mode, actor) {
+      if (isBusy || gameOver) return false;
+      const cell = board[r][c];
+      const actorName = actor === 'player' ? 'PLAYER 01' : 'AI CORE';
+
+      // Case A: Disarming an Active Fuse Die
+      if (mode === 'fuse' && cell.fuse) {
+        isBusy = true;
+        removeFuseOnTile(r, c);
+        sfx.playDisarm();
+        const { pts } = addScore(actor, 75, false);
+        spawnFloatingCallout(r, c, `DISARMED +${pts}`, 'bg-emerald-400 text-slate-950');
+        setTicker(`${actorName} DISARMED FUSE DIE AT R${r + 1}:C${c + 1} (+${pts} PTS)!`, 'text-emerald-300', 'bg-emerald-400');
+        await finishTurn(actor, false);
+        return true;
+      }
+
+      // Must be an empty tile (no letter, no volatile terrain, no fuse)
+      if (cell.letter || cell.volatile || cell.fuse) return false;
+
+      isBusy = true;
+      lastPlaced[actor] = { r, c };
+
+      // Check Burn Penalty if deploying directly into active flames while heated
+      if (cell.fireTurns > 0) {
+        if (heat[actor] > 0 || mode !== 'standard') {
+          scores[actor] -= 15;
+          spawnFloatingCallout(r, c, `FIRE BURN -15`, 'bg-orange-600 text-white');
+        }
+        clearFireOnTile(r, c);
+      }
+
+      // Case B: Dropping a Fuse Countdown Die
+      if (mode === 'fuse') {
+        cell.fuse = { turns: 3, owner: actor };
+        const fuseMesh = createFuseDieMesh(3, actor, false);
+        const pos = gridToWorld(r, c);
+        fuseMesh.position.set(pos.x, 2.2, pos.z);
+        piecesGroup.add(fuseMesh);
+        meshRefs.fuses[r][c] = fuseMesh;
+        dropAnimations.push({ mesh: fuseMesh, targetY: 0.08, vy: 0 });
+        sfx.playFuseTick(false);
+        adjustHeat(actor, 20);
+        setTicker(`${actorName} DROPPED FUSE DIE [3] AT R${r + 1}:C${c + 1} (+20% HEAT)`, 'text-amber-300', 'bg-amber-400');
+
+        await checkOverheatMeltdown(actor);
+        await finishTurn(actor, false);
+        return true;
+      }
+
+      // Case C: Standard or Incendiary S / O Placement
+      const newSOS = detectNewSOS(r, c, letter, sosIds);
+      newSOS.forEach((s) => sosIds.add(s.id));
+
+      let usedCrossDeadlock = false;
+      newSOS.forEach((s) => {
+        s.cells.forEach((pt) => {
+          if (board[pt.row][pt.col].locked) usedCrossDeadlock = true;
+        });
+      });
+
+      cell.letter = letter;
+      cell.owner = actor;
+
+      // Spawn 3D Physical Token with Drop Bounce
+      const tokenMesh = createLetterTokenMesh(letter, actor, false);
+      const pos = gridToWorld(r, c);
+      tokenMesh.position.set(pos.x, 2.3, pos.z);
+      piecesGroup.add(tokenMesh);
+      meshRefs.letters[r][c] = tokenMesh;
+      dropAnimations.push({ mesh: tokenMesh, targetY: 0.08, vy: 0 });
+      sfx.playClack(actor === 'player');
+
+      // Heat adjustment
+      if (mode === 'incendiary') {
+        adjustHeat(actor, 25);
+      } else {
+        adjustHeat(actor, -10);
+      }
+
+      // Handle SOS Formation
+      let scoredSOS = false;
+      if (newSOS.length > 0) {
+        scoredSOS = true;
+        sosCounts[actor] += newSOS.length;
+        if (newSOS.length >= 2) adjustHeat(actor, 15);
+
+        const basePts = newSOS.length * POINTS_PER_SOS;
+        const { pts, overcharged } = addScore(actor, basePts, true);
+
+        sfx.playSosLightning(newSOS.length);
+        newSOS.forEach((s) => {
+          spawnSosBeam(s.cells, actor);
+          s.cells.forEach((pt) => {
+            board[pt.row][pt.col].locked = true;
+            board[pt.row][pt.col].lockCount += 1;
+            updateDeadlockVisual(pt.row, pt.col);
+          });
+        });
+
+        const tag = `${overcharged ? '⚡ ' : ''}+${pts}${usedCrossDeadlock ? ' CROSS!' : ''}`;
+        spawnFloatingCallout(
+          r, c, tag,
+          actor === 'player' ? 'bg-cyan-400 text-slate-950' : 'bg-rose-500 text-white'
+        );
+
+        setTicker(
+          `${actorName}: ${newSOS.length > 1 ? `${newSOS.length}× MEGA ` : ''}SOS LOCKED! +${pts} PTS${overcharged ? ' (1.5× OVERCHARGE)' : ''}${extraTurnRule ? ' • BONUS TURN!' : ''}`,
+          actor === 'player' ? 'text-cyan-300' : 'text-rose-300',
+          actor === 'player' ? 'bg-cyan-400' : 'bg-rose-500'
+        );
+
+        // SOS adjacent to Volatile Terrain or Fuse Die triggers / disarms them!
+        const adjVolatiles = [];
+        const checkedAdj = new Set();
+        newSOS.forEach((s) => {
+          s.cells.forEach((pt) => {
+            for (const [dr, dc] of ADJACENT_8) {
+              const nr = pt.row + dr, nc = pt.col + dc;
+              const key = `${nr},${nc}`;
+              if (!isValid(nr, nc) || checkedAdj.has(key)) continue;
+              checkedAdj.add(key);
+              if (board[nr][nc].volatile) {
+                removeVolatileOnTile(nr, nc);
+                adjVolatiles.push({ r: nr, c: nc });
+              } else if (board[nr][nc].fuse) {
+                removeFuseOnTile(nr, nc);
+                sfx.playDisarm();
+                const { pts: dPts } = addScore(actor, 75, false);
+                spawnFloatingCallout(nr, nc, `SOS DISARM +${dPts}`, 'bg-emerald-400 text-slate-950');
+              }
+            }
+          });
+        });
+
+        for (const v of adjVolatiles) {
+          await sleep(220);
+          await triggerExplosion(v.r, v.c, actor, 'volatile', 1);
+        }
+      } else {
+        setTicker(
+          `${actorName} DEPLOYED ${mode === 'incendiary' ? 'INCENDIARY ' : ''}[${letter}] AT R${r + 1}:C${c + 1}`,
+          mode === 'incendiary' ? 'text-orange-300' : 'text-slate-200',
+          mode === 'incendiary' ? 'bg-orange-500' : (actor === 'player' ? 'bg-cyan-400' : 'bg-rose-500')
+        );
+      }
+
+      // Handle Incendiary AoE Impact
+      if (mode === 'incendiary') {
+        await sleep(140);
+        await triggerExplosion(r, c, actor, 'incendiary', 0);
+      }
+
+      // Check 100% Heat Overheat Meltdown
+      await checkOverheatMeltdown(actor);
+
+      await finishTurn(actor, scoredSOS);
+      return true;
+    }
+
+    async function checkOverheatMeltdown(actor) {
+      if (heat[actor] < 100) return;
+      sfx.playOverheatAlarm();
+      scores[actor] -= 100;
+      heat[actor] = 25;
+      const loc = lastPlaced[actor] || { r: 3, c: 4 };
+      spawnFloatingCallout(loc.r, loc.c, 'OVERHEAT -100!', 'bg-red-600 text-white');
+      setTicker(
+        `⚠ ${actor === 'player' ? 'PLAYER 01' : 'AI CORE'} OVERHEAT MELTDOWN (-100 PTS)! THERMAL RESET TO 25%`,
+        'text-red-400',
+        'bg-red-500'
+      );
+      await sleep(220);
+      await triggerExplosion(loc.r, loc.c, actor, 'overheat', 0);
+    }
+
+    function countPlayableOpenTiles() {
+      let open = 0, fuses = 0;
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (!board[r][c].letter && !board[r][c].volatile && !board[r][c].fuse) open++;
+          if (board[r][c].fuse) fuses++;
+        }
+      }
+      return { open, fuses };
+    }
+
+    async function finishTurn(actor, scoredSOS) {
+      updateHUD();
+
+      const { open, fuses } = countPlayableOpenTiles();
+      if (open === 0 && fuses === 0) {
+        triggerGameOver();
+        isBusy = false;
+        return;
+      }
+
+      const nextActor = (scoredSOS && extraTurnRule) ? actor : (actor === 'player' ? 'computer' : 'player');
+      currentTurn = nextActor;
+
+      // Process start-of-turn wind fire spread & fuse countdowns
+      await sleep(160);
+      await processStartOfTurnEffects(nextActor);
+
+      // Re-check end condition after fuse blasts
+      const post = countPlayableOpenTiles();
+      if (post.open === 0 && post.fuses === 0) {
+        triggerGameOver();
+        isBusy = false;
+        return;
+      }
+
+      isBusy = false;
+      updateHUD();
+
+      if (currentTurn === 'computer' && !gameOver) {
+        setTimeout(() => runAIMove(), 460);
+      }
+    }
+
+    function triggerGameOver() {
+      gameOver = true;
+      const modal = document.getElementById('modal-gameover');
+      const title = document.getElementById('gameover-title');
+      document.getElementById('final-score-player').textContent = scores.player;
+      document.getElementById('final-score-ai').textContent = scores.computer;
+      document.getElementById('final-sos-player').textContent = sosCounts.player;
+      document.getElementById('final-sos-ai').textContent = sosCounts.computer;
+
+      if (scores.player > scores.computer) {
+        title.textContent = 'VICTORY ACHIEVED';
+        title.className = 'font-arcade text-2xl sm:text-3xl font-black tracking-wider text-cyan-300';
+      } else if (scores.computer > scores.player) {
+        title.textContent = 'AI CORE DOMINATED';
+        title.className = 'font-arcade text-2xl sm:text-3xl font-black tracking-wider text-rose-400';
+      } else {
+        title.textContent = 'PYROCLASM DRAW';
+        title.className = 'font-arcade text-2xl sm:text-3xl font-black tracking-wider text-amber-300';
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    // ========================================================================
+    // 11. TACTICAL AI ENGINE (Easy / Medium / Hard)
+    // ========================================================================
+    function runAIMove() {
+      if (gameOver || currentTurn !== 'computer' || isBusy) return;
+
+      const emptyTiles = [];
+      const activeFuses = [];
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (board[r][c].fuse) activeFuses.push({ r, c, turns: board[r][c].fuse.turns });
+          if (!board[r][c].letter && !board[r][c].volatile && !board[r][c].fuse) {
+            emptyTiles.push({ r, c });
+          }
+        }
+      }
+
+      // If no empty tiles left but a fuse is ticking, disarm it!
+      if (emptyTiles.length === 0) {
+        if (activeFuses.length > 0) {
+          executeMove(activeFuses[0].r, activeFuses[0].c, 'S', 'fuse', 'computer');
+        }
+        return;
+      }
+
+      // Disarm urgent fuse in Medium/Hard for +75 PTS
+      if (difficulty !== 'easy' && activeFuses.length > 0) {
+        const urgent = activeFuses.find((f) => f.turns <= 1);
+        if (urgent && Math.random() < (difficulty === 'hard' ? 0.85 : 0.5)) {
+          executeMove(urgent.r, urgent.c, 'S', 'fuse', 'computer');
+          return;
+        }
+      }
+
+      // Easy mode: random move with occasional incendiary/fuse spice
+      if (difficulty === 'easy') {
+        const pick = emptyTiles[Math.floor(Math.random() * emptyTiles.length)];
+        const letter = Math.random() < 0.5 ? 'S' : 'O';
+        const mode = (heat.computer < 75 && Math.random() < 0.2) ? 'incendiary' : 'standard';
+        executeMove(pick.r, pick.c, letter, mode, 'computer');
+        return;
+      }
+
+      // Evaluate immediate SOS opportunities
+      let bestScoring = null;
+      for (const cell of emptyTiles) {
+        for (const letter of ['S', 'O']) {
+          const cnt = detectNewSOS(cell.r, cell.c, letter, sosIds).length;
+          if (cnt > 0 && (!bestScoring || cnt > bestScoring.cnt)) {
+            bestScoring = { ...cell, letter, cnt };
+          }
+        }
+      }
+      if (bestScoring) {
+        // Use incendiary if it won't overheat and hits volatile terrain
+        const mode = heat.computer <= 70 && hasAdjacentVolatile(bestScoring.r, bestScoring.c) ? 'incendiary' : 'standard';
+        executeMove(bestScoring.r, bestScoring.c, bestScoring.letter, mode, 'computer');
+        return;
+      }
+
+      // Tactical Incendiary Strike near volatile terrain or unlocked player pieces
+      if (heat.computer <= 65 && Math.random() < (difficulty === 'hard' ? 0.42 : 0.26)) {
+        let bestBlast = null;
+        for (const cell of emptyTiles) {
+          let val = 0;
+          for (const [dr, dc] of ADJACENT_8) {
+            const nr = cell.r + dr, nc = cell.c + dc;
+            if (!isValid(nr, nc)) continue;
+            if (board[nr][nc].volatile) val += 3;
+            if (board[nr][nc].letter && !board[nr][nc].locked && board[nr][nc].owner === 'player') val += 2;
+          }
+          if (val >= 3 && (!bestBlast || val > bestBlast.val)) {
+            bestBlast = { ...cell, val };
+          }
+        }
+        if (bestBlast) {
+          executeMove(bestBlast.r, bestBlast.c, Math.random() < 0.5 ? 'S' : 'O', 'incendiary', 'computer');
+          return;
+        }
+      }
+
+      // Occasional Fuse Drop in Medium/Hard
+      if (heat.computer <= 65 && activeFuses.length < 2 && Math.random() < 0.14) {
+        const pick = emptyTiles[Math.floor(Math.random() * emptyTiles.length)];
+        executeMove(pick.r, pick.c, 'S', 'fuse', 'computer');
+        return;
+      }
+
+      // Safe Standard Placement (avoid gifting easy SOS to player)
+      const sample = emptyTiles.sort(() => Math.random() - 0.5).slice(0, difficulty === 'hard' ? 35 : 18);
+      let safeMove = null;
+      let minRisk = Infinity;
+
+      for (const cell of sample) {
+        for (const letter of ['S', 'O']) {
+          board[cell.r][cell.c].letter = letter;
+          let maxPlayerReply = 0;
+          for (const opp of emptyTiles) {
+            if (opp.r === cell.r && opp.c === cell.c) continue;
+            const s1 = detectNewSOS(opp.r, opp.c, 'S', sosIds).length;
+            const s2 = detectNewSOS(opp.r, opp.c, 'O', sosIds).length;
+            if (Math.max(s1, s2) > maxPlayerReply) maxPlayerReply = Math.max(s1, s2);
+            if (maxPlayerReply >= 2) break;
+          }
+          board[cell.r][cell.c].letter = null;
+
+          // Slightly penalize stepping into active fire
+          const risk = maxPlayerReply * 10 + (board[cell.r][cell.c].fireTurns > 0 ? 3 : 0);
+          if (risk < minRisk) {
+            minRisk = risk;
+            safeMove = { ...cell, letter };
+          }
+        }
+      }
+
+      const chosen = safeMove || { ...emptyTiles[0], letter: 'S' };
+      executeMove(chosen.r, chosen.c, chosen.letter, 'standard', 'computer');
+    }
+
+    function hasAdjacentVolatile(r, c) {
+      return ADJACENT_8.some(([dr, dc]) => isValid(r + dr, c + dc) && board[r + dr][c + dc].volatile);
+    }
+
+    // ========================================================================
+    // 12. MATCH INITIALIZATION & RESET
+    // ========================================================================
+    function clearGroup(g) {
+      while (g.children.length > 0) g.remove(g.children[0]);
+    }
+
+    function initMatch() {
+      clearGroup(piecesGroup);
+      clearGroup(terrainGroup);
+      clearGroup(effectsGroup);
+      clearGroup(sosLinesGroup);
+      activePlumes.length = 0;
+      activeLightningBolts.length = 0;
+      dropAnimations.length = 0;
+
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          meshRefs.letters[r][c] = null;
+          meshRefs.locks[r][c] = null;
+          meshRefs.badges[r][c] = null;
+          meshRefs.volatiles[r][c] = null;
+          meshRefs.fires[r][c] = null;
+          meshRefs.scorches[r][c] = null;
+          meshRefs.fuses[r][c] = null;
+        }
+      }
+
+      board = Array.from({ length: ROWS }, (_, r) =>
+        Array.from({ length: COLS }, (_, c) => ({
+          row: r, col: c,
+          letter: null, owner: null,
+          locked: false, lockCount: 0,
+          volatile: null, fireTurns: 0, scorched: false, fuse: null,
+        }))
+      );
+
+      sosIds = new Set();
+      scores = { player: 0, computer: 0 };
+      sosCounts = { player: 0, computer: 0 };
+      heat = { player: 0, computer: 0 };
+      lastPlaced = { player: null, computer: null };
+      currentTurn = 'player';
+      turnCounter = 0;
+      windIndex = Math.floor(Math.random() * 4);
+      isBusy = false;
+      gameOver = false;
+
+      // Populate 9 Volatile Terrain Miniatures (Barrels, Fuel Pods, Unstable Crystals)
+      const types = ['barrel', 'barrel', 'barrel', 'pod', 'pod', 'pod', 'crystal', 'crystal', 'crystal'];
+      const coords = [];
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) coords.push({ r, c });
+      }
+      coords.sort(() => Math.random() - 0.5);
+
+      for (let i = 0; i < types.length; i++) {
+        const { r, c } = coords[i];
+        const t = types[i];
+        board[r][c].volatile = t;
+        const m = createVolatileMesh(t);
+        const pos = gridToWorld(r, c);
+        m.position.set(pos.x, 0.08, pos.z);
+        m.rotation.y = Math.random() * Math.PI * 2;
+        terrainGroup.add(m);
+        meshRefs.volatiles[r][c] = m;
+      }
+
+      document.getElementById('modal-gameover').classList.add('hidden');
+      document.getElementById('modal-gameover').classList.remove('flex');
+      setTicker('TABLETOP DEPLOYED — FORM SOS CHAINS, TRIGGER VOLATILE BLASTS & MANAGE HEAT!', 'text-cyan-200', 'bg-cyan-400');
+      updateWindUI();
+      updateHUD();
+    }
+
+    // ========================================================================
+    // 13. HUD SYNCHRONIZATION & UI EVENT LISTENERS
+    // ========================================================================
+    function updateWindUI() {
+      const w = WIND_DIRS[windIndex];
+      document.getElementById('wind-label').textContent = w.label;
+      document.getElementById('wind-arrow').style.transform = `rotate(${w.rot}deg)`;
+    }
+
+    function updateHUD() {
+      document.getElementById('score-player').textContent = scores.player;
+      document.getElementById('score-ai').textContent = scores.computer;
+      document.getElementById('sos-player').textContent = sosCounts.player;
+      document.getElementById('sos-ai').textContent = sosCounts.computer;
+
+      // Active turn highlight
+      const pCard = document.getElementById('card-player');
+      const aCard = document.getElementById('card-ai');
+      const pBadge = document.getElementById('badge-player-turn');
+      const aBadge = document.getElementById('badge-ai-turn');
+
+      if (currentTurn === 'player' && !gameOver) {
+        pCard.classList.add('active-player-card');
+        aCard.classList.remove('active-ai-card');
+        pBadge.classList.remove('hidden');
+        aBadge.classList.add('hidden');
+      } else if (!gameOver) {
+        pCard.classList.remove('active-player-card');
+        aCard.classList.add('active-ai-card');
+        pBadge.classList.add('hidden');
+        aBadge.classList.remove('hidden');
+      }
+
+      // Heat Tracks
+      ['player', 'ai'].forEach((key) => {
+        const val = key === 'player' ? heat.player : heat.computer;
+        document.getElementById(`heat-${key}-val`).textContent = `${val}%`;
+        const bar = document.getElementById(`heat-${key}-bar`);
+        bar.style.width = `${val}%`;
+        const tag = document.getElementById(`overcharge-${key}-tag`);
+        if (val >= 70) {
+          bar.classList.add('overcharge-bar');
+          tag.classList.remove('hidden');
+        } else {
+          bar.classList.remove('overcharge-bar');
+          tag.classList.add('hidden');
+        }
+      });
+
+      // Board Telemetry Counts
+      let vCnt = 0, fCnt = 0, fuseCnt = 0, openCnt = 0;
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = board[r][c];
+          if (cell.volatile) vCnt++;
+          if (cell.fireTurns > 0) fCnt++;
+          if (cell.fuse) fuseCnt++;
+          if (!cell.letter && !cell.volatile && !cell.fuse) openCnt++;
+        }
+      }
+      document.getElementById('stat-volatile').textContent = vCnt;
+      document.getElementById('stat-fires').textContent = fCnt;
+      document.getElementById('stat-fuses').textContent = fuseCnt;
+      document.getElementById('stat-open').textContent = openCnt;
+    }
+
+    function updateLetterButtons() {
+      const bS = document.getElementById('btn-letter-S');
+      const bO = document.getElementById('btn-letter-O');
+      const activeCls = 'btn-tac w-12 h-11 rounded-xl font-arcade text-xl font-black bg-gradient-to-b from-cyan-400 to-blue-600 text-slate-950 shadow-[0_0_18px_rgba(34,211,238,0.65)] border border-white/40';
+      const idleCls = 'btn-tac w-12 h-11 rounded-xl font-arcade text-xl font-black bg-slate-900/90 text-slate-400 hover:text-cyan-200 border border-slate-700/80';
+      bS.className = selectedLetter === 'S' ? activeCls : idleCls;
+      bO.className = selectedLetter === 'O' ? activeCls : idleCls;
+    }
+
+    function updateModeButtons() {
+      const modes = {
+        standard: { el: document.getElementById('mode-standard'), active: 'bg-cyan-500/25 text-cyan-200 border-cyan-400/70 shadow-[0_0_14px_rgba(34,211,238,0.3)]' },
+        incendiary: { el: document.getElementById('mode-incendiary'), active: 'bg-orange-500/25 text-orange-200 border-orange-400/80 shadow-[0_0_14px_rgba(249,115,22,0.4)]' },
+        fuse: { el: document.getElementById('mode-fuse'), active: 'bg-amber-500/25 text-amber-200 border-amber-400/80 shadow-[0_0_14px_rgba(245,158,11,0.4)]' },
+      };
+      Object.entries(modes).forEach(([k, obj]) => {
+        const base = 'btn-tac px-3 py-2 rounded-xl text-[11px] font-arcade font-bold tracking-wider border flex flex-col items-center leading-tight ';
+        obj.el.className = base + (actionMode === k ? obj.active : 'bg-slate-900/85 text-slate-300 hover:text-white border-slate-700/80');
+      });
+    }
+
+    // Bind HUD Controls
+    document.getElementById('btn-letter-S').addEventListener('click', () => { selectedLetter = 'S'; sfx.playSelect(540); updateLetterButtons(); });
+    document.getElementById('btn-letter-O').addEventListener('click', () => { selectedLetter = 'O'; sfx.playSelect(460); updateLetterButtons(); });
+
+    document.getElementById('mode-standard').addEventListener('click', () => { actionMode = 'standard'; sfx.playSelect(500); updateModeButtons(); });
+    document.getElementById('mode-incendiary').addEventListener('click', () => { actionMode = 'incendiary'; sfx.playSelect(640); updateModeButtons(); });
+    document.getElementById('mode-fuse').addEventListener('click', () => { actionMode = 'fuse'; sfx.playSelect(720); updateModeButtons(); });
+
+    // Camera Preset Buttons
+    const camBtns = { iso: document.getElementById('cam-iso'), low: document.getElementById('cam-low'), top: document.getElementById('cam-top') };
+    function setCamBtnActive(activeKey) {
+      Object.entries(camBtns).forEach(([k, btn]) => {
+        btn.className = k === activeKey
+          ? 'btn-tac px-2.5 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-arcade font-bold tracking-wider bg-cyan-500/25 text-cyan-200 border border-cyan-400/50'
+          : 'btn-tac px-2.5 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-arcade font-bold tracking-wider text-slate-400 hover:text-white';
+      });
+    }
+    camBtns.iso.addEventListener('click', () => { moveCameraToPreset('iso'); setCamBtnActive('iso'); });
+    camBtns.low.addEventListener('click', () => { moveCameraToPreset('low'); setCamBtnActive('low'); });
+    camBtns.top.addEventListener('click', () => { moveCameraToPreset('top'); setCamBtnActive('top'); });
+
+    // Difficulty Selector
+    document.querySelectorAll('.diff-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        difficulty = btn.dataset.diff;
+        document.querySelectorAll('.diff-btn').forEach((b) => {
+          b.className = b.dataset.diff === difficulty
+            ? 'diff-btn btn-tac px-2 py-1 rounded-lg text-[10px] font-arcade font-bold bg-rose-500 text-white shadow-[0_0_10px_rgba(244,63,94,0.5)]'
+            : 'diff-btn btn-tac px-2 py-1 rounded-lg text-[10px] font-arcade font-bold text-slate-400 hover:text-white';
+        });
+        sfx.playSelect(420);
+      });
+    });
+
+    // Bonus Turn Toggle
+    const btnBonus = document.getElementById('btn-bonus-turn');
+    btnBonus.addEventListener('click', () => {
+      extraTurnRule = !extraTurnRule;
+      btnBonus.textContent = `BONUS TURN: ${extraTurnRule ? 'ON' : 'OFF'}`;
+      btnBonus.className = extraTurnRule
+        ? 'btn-tac px-2.5 py-1.5 rounded-xl text-[10px] font-arcade font-bold bg-amber-500/20 text-amber-300 border border-amber-400/50'
+        : 'btn-tac px-2.5 py-1.5 rounded-xl text-[10px] font-arcade font-bold bg-slate-900 text-slate-500 border border-slate-700';
+      sfx.playSelect(560);
+    });
+
+    // Sound Toggle
+    document.getElementById('btn-sound').addEventListener('click', () => {
+      sfx.enabled = !sfx.enabled;
+      document.getElementById('icon-sound-on').classList.toggle('hidden', !sfx.enabled);
+      document.getElementById('icon-sound-off').classList.toggle('hidden', sfx.enabled);
+    });
+
+    // Rules Modal & Reset
+    const rulesModal = document.getElementById('modal-rules');
+    document.getElementById('btn-rules').addEventListener('click', () => { rulesModal.classList.remove('hidden'); rulesModal.classList.add('flex'); });
+    document.getElementById('close-rules').addEventListener('click', () => { rulesModal.classList.add('hidden'); rulesModal.classList.remove('flex'); });
+    document.getElementById('close-rules-btn').addEventListener('click', () => { rulesModal.classList.add('hidden'); rulesModal.classList.remove('flex'); });
+
+    document.getElementById('btn-restart').addEventListener('click', () => { sfx.playSelect(480); initMatch(); });
+    document.getElementById('btn-play-again').addEventListener('click', () => { sfx.playSelect(540); initMatch(); });
+
+    // Keyboard Shortcuts
+    window.addEventListener('keydown', (e) => {
+      if (gameOver) return;
+      const k = e.key.toUpperCase();
+      if (k === 'S') { selectedLetter = 'S'; sfx.playSelect(540); updateLetterButtons(); }
+      if (k === 'O') { selectedLetter = 'O'; sfx.playSelect(460); updateLetterButtons(); }
+      if (k === '1') { actionMode = 'standard'; updateModeButtons(); }
+      if (k === '2') { actionMode = 'incendiary'; updateModeButtons(); }
+      if (k === '3') { actionMode = 'fuse'; updateModeButtons(); }
+    });
+
+    // ========================================================================
+    // 14. POINTER RAYCASTING (DISTINGUISHES ORBIT DRAG VS TILE CLICK)
+    // ========================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    function updateRaycast(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(tileMeshes, false);
+      if (hits.length > 0) {
+        const { row, col } = hits[0].object.userData;
+        hoveredCoord = { row, col };
+      } else {
+        hoveredCoord = null;
+      }
+    }
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      updateRaycast(e.clientX, e.clientY);
+    });
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (e.button !== 0) return; // Only left click places
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (dist > 7) return; // User was orbiting camera
+      updateRaycast(e.clientX, e.clientY);
+      if (hoveredCoord && currentTurn === 'player' && !isBusy && !gameOver) {
+        executeMove(hoveredCoord.row, hoveredCoord.col, selectedLetter, actionMode, 'player');
+      }
+    });
+
+    // Resize Handling
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // ========================================================================
+    // 15. MAIN 60FPS ANIMATION LOOP & DYNAMIC LED LIGHT POOLER
+    // ========================================================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      // 1. Smooth Camera Preset Interpolation & Shake
+      if (camLerpActive) {
+        camera.position.lerp(camTargetPos, 0.08);
+        controls.target.lerp(camTargetLook, 0.08);
+        if (camera.position.distanceTo(camTargetPos) < 0.05) camLerpActive = false;
+      }
+      controls.update();
+
+      if (cameraShake > 0.005) {
+        camera.position.x += (Math.random() - 0.5) * cameraShake;
+        camera.position.y += (Math.random() - 0.5) * cameraShake * 0.7;
+        cameraShake *= 0.86;
+      } else {
+        cameraShake = 0;
+      }
+
+      // 2. Heat-Vent Edge Glow Pulse
+      const maxHeat = Math.max(heat.player, heat.computer) / 100;
+      heatVentMat.emissiveIntensity = 0.35 + maxHeat * 1.65 + Math.sin(elapsed * (3 + maxHeat * 8)) * 0.25;
+
+      // 3. Hover Ghost Preview Update
+      if (hoveredCoord && currentTurn === 'player' && !isBusy && !gameOver) {
+        const { row, col } = hoveredCoord;
+        const cell = board[row][col];
+        const pos = gridToWorld(row, col);
+        hoverGroup.position.set(pos.x, 0.08, pos.z);
+
+        const canPlaceEmpty = !cell.letter && !cell.volatile && !cell.fuse;
+        const canDisarm = actionMode === 'fuse' && !!cell.fuse;
+
+        hoverGroup.visible = canPlaceEmpty || canDisarm;
+        ghostS.visible = canPlaceEmpty && actionMode !== 'fuse' && selectedLetter === 'S';
+        ghostO.visible = canPlaceEmpty && actionMode !== 'fuse' && selectedLetter === 'O';
+        ghostFuse.visible = canPlaceEmpty && actionMode === 'fuse';
+        ghostAoE.visible = canPlaceEmpty && actionMode === 'incendiary';
+        ghostDisarmRing.visible = canDisarm;
+
+        // Subtle bobbing on ghost preview
+        const bob = 0.14 + Math.sin(elapsed * 5.5) * 0.05;
+        ghostS.position.y = bob;
+        ghostO.position.y = bob;
+        ghostFuse.position.y = bob;
+        ghostAoE.rotation.y = elapsed * 0.55;
+        ghostDisarmRing.scale.setScalar(1 + Math.sin(elapsed * 8) * 0.08);
+      } else {
+        hoverGroup.visible = false;
+      }
+
+      // 4. Token Drop-In Bounce Animations
+      for (let i = dropAnimations.length - 1; i >= 0; i--) {
+        const anim = dropAnimations[i];
+        anim.vy -= 26 * dt;
+        anim.mesh.position.y += anim.vy * dt;
+        if (anim.mesh.position.y <= anim.targetY) {
+          anim.mesh.position.y = anim.targetY;
+          if (Math.abs(anim.vy) > 2.2) {
+            anim.vy = -anim.vy * 0.34;
+          } else {
+            dropAnimations.splice(i, 1);
+          }
+        }
+      }
+
+      // 5. Update 3D Miniature Blast Plumes
+      for (let i = activePlumes.length - 1; i >= 0; i--) {
+        const pl = activePlumes[i];
+        pl.age += dt;
+        const t = pl.age / pl.duration;
+        if (t >= 1) {
+          effectsGroup.remove(pl.group);
+          activePlumes.splice(i, 1);
+          continue;
+        }
+        // Rapid bloom then slow rise & fade
+        const grow = t < 0.18 ? (t / 0.18) : (1 + (t - 0.18) * 0.35);
+        pl.group.scale.setScalar(grow * pl.scale);
+        pl.group.position.y = 0.12 + t * 0.48;
+        pl.group.rotation.y += dt * 0.5;
+        if (t > 0.55) {
+          const fade = 1 - (t - 0.55) / 0.45;
+          pl.group.traverse((child) => {
+            if (child.material && child.material.transparent) {
+              child.material.opacity = fade * 0.92;
+            }
+          });
+        }
+      }
+
+      // 6. Update Crackling 3D Lightning Bolts
+      for (let i = activeLightningBolts.length - 1; i >= 0; i--) {
+        const lb = activeLightningBolts[i];
+        lb.age += dt;
+        const t = lb.age / lb.duration;
+        if (t >= 1) {
+          effectsGroup.remove(lb.bolt);
+          lb.bolt.geometry.dispose();
+          activeLightningBolts.splice(i, 1);
+          continue;
+        }
+        const posAttr = lb.bolt.geometry.attributes.position;
+        for (let k = 1; k < lb.segs; k++) {
+          const base = new THREE.Vector3().lerpVectors(lb.p1, lb.p3, k / lb.segs);
+          const jitter = 0.24 * (1 - t);
+          posAttr.setXYZ(
+            k,
+            base.x + (Math.random() - 0.5) * jitter,
+            base.y + (Math.random() - 0.5) * jitter,
+            base.z + (Math.random() - 0.5) * jitter
+          );
+        }
+        posAttr.needsUpdate = true;
+        lb.bolt.material.opacity = (1 - t) * (Math.random() > 0.25 ? 1 : 0.35);
+      }
+
+      // 7. Animate Acrylic Flames, Fuses & Assign Pooled Dynamic LED PointLights
+      const lightRequests = [];
+
+      // Priority 1: Active Blast Plumes (Brightest warm tabletop glow)
+      for (const pl of activePlumes) {
+        const fade = Math.max(0, 1 - pl.age / pl.duration);
+        lightRequests.push({
+          x: pl.pos.x, y: 0.95, z: pl.pos.z,
+          color: 0xff7b00,
+          intensity: 7.5 * fade * (0.85 + Math.random() * 0.3),
+          distance: 7.2,
+        });
+      }
+
+      // Priority 2: Active Fuses, Acrylic Flames & Unstable Crystals
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const fMesh = meshRefs.fires[r][c];
+          if (fMesh) {
+            const ph = fMesh.userData.phase;
+            const flick = 0.9 + Math.sin(elapsed * 14 + ph) * 0.14;
+            fMesh.scale.set(1, flick, 1);
+            fMesh.rotation.y = Math.sin(elapsed * 2.5 + ph) * 0.18;
+            if (lightRequests.length < 10) {
+              lightRequests.push({
+                x: fMesh.position.x, y: 0.55, z: fMesh.position.z,
+                color: 0xff5e00,
+                intensity: 2.1 * flick,
+                distance: 3.6,
+              });
+            }
+          }
+
+          const fuseMesh = meshRefs.fuses[r][c];
+          if (fuseMesh) {
+            const urgent = fuseMesh.userData.turns <= 1;
+            const pulse = 0.5 + 0.5 * Math.sin(elapsed * (urgent ? 16 : 7));
+            fuseMesh.userData.sparkMesh.scale.setScalar(0.75 + pulse * 0.65);
+            if (lightRequests.length < 10) {
+              lightRequests.push({
+                x: fuseMesh.position.x, y: 0.85, z: fuseMesh.position.z,
+                color: urgent ? 0xff2222 : 0xf59e0b,
+                intensity: 1.5 + pulse * 2.2,
+                distance: 3.8,
+              });
+            }
+          }
+
+          if (board[r][c].volatile === 'crystal' && meshRefs.volatiles[r][c] && lightRequests.length < 10) {
+            const vm = meshRefs.volatiles[r][c];
+            lightRequests.push({
+              x: vm.position.x, y: 0.6, z: vm.position.z,
+              color: 0xd946ef,
+              intensity: 1.4 + Math.sin(elapsed * 4 + r + c) * 0.4,
+              distance: 3.2,
+            });
+          }
+        }
+      }
+
+      // Apply light requests to fixed PointLight pool
+      for (let i = 0; i < LED_LIGHT_POOL.length; i++) {
+        const pl = LED_LIGHT_POOL[i];
+        if (i < lightRequests.length) {
+          const req = lightRequests[i];
+          pl.position.set(req.x, req.y, req.z);
+          pl.color.setHex(req.color);
+          pl.intensity = req.intensity;
+          pl.distance = req.distance;
+        } else {
+          pl.intensity = 0;
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // Boot Match & Animation Loop on Window Load
+    window.addEventListener('load', () => {
+      initMatch();
+      animate();
+    });
+  </script>
+</body>
+</html>

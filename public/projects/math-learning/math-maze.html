@@ -1,0 +1,2393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MATH MAZE — Think. Navigate. Calculate. Eat!</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-navy: #070B19;
+      --panel-bg: #0D142B;
+      --wall-blue: #1E6BFF;
+      --wall-cyan: #38F2FF;
+      --smiley-yellow: #FFE600;
+      --accent-pink: #FF2E93;
+      --accent-green: #2EFF7B;
+      --accent-amber: #FFAE00;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-navy);
+      color: #F4F7FF;
+      font-family: 'VT323', monospace;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    .font-pixel {
+      font-family: 'Press Start 2P', monospace;
+    }
+
+    .font-vt {
+      font-family: 'VT323', monospace;
+    }
+
+    /* CRT Scanline & Vignette Overlay */
+    .crt-overlay {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background:
+        linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.28) 50%),
+        linear-gradient(90deg, rgba(255, 0, 0, 0.04), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.04));
+      background-size: 100% 3px, 6px 100%;
+      box-shadow: inset 0 0 65px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Retro Arcade Borders & Glows */
+    .arcade-panel {
+      background: linear-gradient(180deg, #0E1736 0%, #090E22 100%);
+      border: 3px solid var(--wall-blue);
+      box-shadow:
+        0 0 18px rgba(30, 107, 255, 0.45),
+        inset 0 0 12px rgba(56, 242, 255, 0.15);
+    }
+
+    .arcade-btn {
+      background: #121E46;
+      border: 2px solid var(--wall-cyan);
+      color: #FFFFFF;
+      box-shadow: 0 4px 0 #082B6B, 0 0 10px rgba(56, 242, 255, 0.25);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+      cursor: pointer;
+    }
+
+    .arcade-btn:hover:not(:disabled) {
+      background: #1B2D66;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 #082B6B, 0 0 16px rgba(56, 242, 255, 0.55);
+    }
+
+    .arcade-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #082B6B;
+    }
+
+    .arcade-btn-primary {
+      background: linear-gradient(180deg, #FFE600 0%, #FFAE00 100%);
+      border: 2px solid #FFF8B8;
+      color: #070B19;
+      box-shadow: 0 4px 0 #8F5600, 0 0 16px rgba(255, 230, 0, 0.45);
+    }
+
+    .arcade-btn-primary:hover:not(:disabled) {
+      background: linear-gradient(180deg, #FFF04D 0%, #FFC226 100%);
+      box-shadow: 0 6px 0 #8F5600, 0 0 22px rgba(255, 230, 0, 0.7);
+    }
+
+    .arcade-btn-active {
+      background: #1E6BFF !important;
+      border-color: #FFE600 !important;
+      color: #FFE600 !important;
+      box-shadow: 0 0 14px rgba(255, 230, 0, 0.5), inset 0 0 8px rgba(255, 255, 255, 0.25);
+    }
+
+    .neon-title {
+      text-shadow:
+        0 0 8px rgba(255, 230, 0, 0.8),
+        0 0 20px rgba(255, 174, 0, 0.6),
+        3px 3px 0 #B83200;
+    }
+
+    .neon-cyan {
+      text-shadow: 0 0 10px rgba(56, 242, 255, 0.8);
+    }
+
+    @keyframes pulseFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+
+    .animate-float {
+      animation: pulseFloat 2.4s ease-in-out infinite;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #070B19; }
+    ::-webkit-scrollbar-thumb { background: #1E6BFF; border-radius: 4px; }
+  </style>
+</head>
+<body>
+
+  <!-- Optional CRT Scanline Effect -->
+  <div id="crt-layer" class="crt-overlay"></div>
+
+  <!-- Main Arcade Cabinet Container -->
+  <div id="app-shell" class="relative w-full max-w-5xl min-h-screen md:min-h-[700px] md:my-3 p-2 sm:p-4 flex flex-col justify-between">
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 1: MAIN MENU                                                   -->
+    <!-- ===================================================================== -->
+    <section id="screen-menu" class="arcade-panel rounded-2xl p-4 sm:p-7 flex-1 flex flex-col justify-between gap-4">
+      <!-- Top Bar: Settings & Quick Stats -->
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#1E6BFF]/50 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-3 h-3 rounded-full bg-[#2EFF7B] animate-ping"></span>
+          <span class="font-pixel text-[10px] sm:text-xs text-[#38F2FF]">INSERT COIN · V1.0 ARCADE</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="AudioManager.toggleSFX()" id="btn-sfx" class="arcade-btn px-2.5 py-1.5 rounded-lg font-pixel text-[10px]">
+            SFX: ON
+          </button>
+          <button onclick="AudioManager.toggleBGM()" id="btn-bgm" class="arcade-btn px-2.5 py-1.5 rounded-lg font-pixel text-[10px]">
+            BGM: OFF
+          </button>
+          <button onclick="UIController.toggleCRT()" id="btn-crt" class="arcade-btn px-2.5 py-1.5 rounded-lg font-pixel text-[10px]">
+            CRT: ON
+          </button>
+        </div>
+      </div>
+
+      <!-- Hero Title & Animated Smiley Preview -->
+      <div class="text-center my-1">
+        <div class="flex items-center justify-center gap-3 sm:gap-5 mb-2">
+          <!-- Animated Retro Smiley SVG -->
+          <svg class="w-12 h-12 sm:w-16 sm:h-16 animate-float" viewBox="0 0 32 32">
+            <circle cx="16" cy="16" r="14" fill="#FFE600" stroke="#FFAE00" stroke-width="1.5"/>
+            <path d="M16 16 L30 9 A14 14 0 0 1 30 23 Z" fill="#070B19"/>
+            <circle cx="15" cy="9" r="2.2" fill="#070B19"/>
+            <circle cx="15.7" cy="8.3" r="0.7" fill="#FFFFFF"/>
+          </svg>
+          <h1 class="font-pixel text-3xl sm:text-5xl md:text-6xl text-[#FFE600] neon-title tracking-wider">
+            MATH MAZE
+          </h1>
+          <!-- Moving Answer Tile Preview -->
+          <div class="w-11 h-11 sm:w-14 sm:h-14 rounded-xl bg-[#FF2E93] border-2 border-white flex items-center justify-center font-pixel text-base sm:text-xl text-white shadow-[0_0_15px_#FF2E93] animate-float" style="animation-delay: 0.6s;">
+            12
+          </div>
+        </div>
+        <p class="font-pixel text-[10px] sm:text-xs text-[#38F2FF] tracking-widest uppercase">
+          Think. Navigate. Calculate. Eat!
+        </p>
+      </div>
+
+      <!-- Grade Band & Game Mode Selectors -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Grade Selector -->
+        <div class="bg-[#070B19]/80 border-2 border-[#1E6BFF] rounded-xl p-3.5">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="font-pixel text-xs text-[#FFE600]">1. SELECT GRADE BAND</span>
+            <span id="selected-grade-label" class="font-vt text-lg text-[#38F2FF]">Grades 1–2</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2" id="grade-selector-grid">
+            <button onclick="UIController.selectGrade('G1_2')" data-grade="G1_2" class="arcade-btn arcade-btn-active py-2.5 px-2 rounded-lg text-left">
+              <div class="font-pixel text-[10px] sm:text-xs">GRADES 1–2</div>
+              <div class="font-vt text-base text-gray-300 leading-tight mt-0.5">Add, Sub, Numbers</div>
+            </button>
+            <button onclick="UIController.selectGrade('G3_4')" data-grade="G3_4" class="arcade-btn py-2.5 px-2 rounded-lg text-left">
+              <div class="font-pixel text-[10px] sm:text-xs">GRADES 3–4</div>
+              <div class="font-vt text-base text-gray-300 leading-tight mt-0.5">Multiply, Divide, Place</div>
+            </button>
+            <button onclick="UIController.selectGrade('G5_6')" data-grade="G5_6" class="arcade-btn py-2.5 px-2 rounded-lg text-left">
+              <div class="font-pixel text-[10px] sm:text-xs">GRADES 5–6</div>
+              <div class="font-vt text-base text-gray-300 leading-tight mt-0.5">Fractions, Decimals, Factors</div>
+            </button>
+            <button onclick="UIController.selectGrade('G7_8')" data-grade="G7_8" class="arcade-btn py-2.5 px-2 rounded-lg text-left">
+              <div class="font-pixel text-[10px] sm:text-xs">GRADES 7–8</div>
+              <div class="font-vt text-base text-gray-300 leading-tight mt-0.5">Integers, %, Ratios, Algebra</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Game Mode Selector -->
+        <div class="bg-[#070B19]/80 border-2 border-[#1E6BFF] rounded-xl p-3.5">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="font-pixel text-xs text-[#FFE600]">2. SELECT GAME MODE</span>
+            <span id="selected-mode-label" class="font-vt text-lg text-[#2EFF7B]">Maths Adventure</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2" id="mode-selector-grid">
+            <button onclick="UIController.selectMode('adventure')" data-mode="adventure" class="arcade-btn arcade-btn-active py-2.5 px-2 rounded-lg text-left">
+              <div class="font-pixel text-[10px] sm:text-xs">ADVENTURE</div>
+              <div class="font-vt text-base text-gray-300 leading-tight mt-0.5">Solve 5 & reach Exit!</div>
+            </button>
+            <button onclick="UIController.selectMode('timeattack')" data-mode="timeattack" class="arcade-btn py-2.5 px-2 rounded-lg text-left">
+              <div class="font-pixel text-[10px] sm:text-xs">TIME ATTACK</div>
+              <div class="font-vt text-base text-gray-300 leading-tight mt-0.5">90s Non-Stop Blitz!</div>
+            </button>
+            <button onclick="UIController.selectMode('challenge')" data-mode="challenge" class="arcade-btn py-2.5 px-2 rounded-lg text-left">
+              <div class="font-pixel text-[10px] sm:text-xs">CHALLENGE</div>
+              <div class="font-vt text-base text-gray-300 leading-tight mt-0.5">Fast Bugs & 2 Lives!</div>
+            </button>
+            <button onclick="UIController.selectMode('practice')" data-mode="practice" class="arcade-btn py-2.5 px-2 rounded-lg text-left">
+              <div class="font-pixel text-[10px] sm:text-xs">PRACTICE</div>
+              <div class="font-vt text-base text-gray-300 leading-tight mt-0.5">Infinite Lives, No Stress</div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- How to Play Quick Strip -->
+      <div class="bg-[#101B3E] border border-[#38F2FF]/40 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-around gap-3 text-center">
+        <div class="font-vt text-lg sm:text-xl"><span class="text-[#FFE600]">🕹️ MOVE:</span> Arrows / WASD / Swipe</div>
+        <div class="font-vt text-lg sm:text-xl"><span class="text-[#2EFF7B]">✅ EAT:</span> Moving Correct Answer</div>
+        <div class="font-vt text-lg sm:text-xl"><span class="text-[#FF2E93]">👾 AVOID:</span> Wrong Numbers & Bugs</div>
+        <div class="font-vt text-lg sm:text-xl"><span class="text-[#38F2FF]">⭐ POWER-UP:</span> Speed + Shield!</div>
+      </div>
+
+      <!-- Primary Action Buttons -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+        <button onclick="UIController.quickStart()" class="arcade-btn arcade-btn-primary sm:col-span-1 py-4 px-4 rounded-xl font-pixel text-sm sm:text-base tracking-wide">
+          ▶ START GAME
+        </button>
+        <button onclick="UIController.showScreen('levels')" class="arcade-btn py-4 px-4 rounded-xl font-pixel text-xs sm:text-sm text-[#38F2FF]">
+          🗺️ LEVEL SELECT
+        </button>
+        <button onclick="UIController.showScreen('progress')" class="arcade-btn py-4 px-4 rounded-xl font-pixel text-xs sm:text-sm text-[#2EFF7B]">
+          📊 PROGRESS
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 2: LEVEL SELECTION                                             -->
+    <!-- ===================================================================== -->
+    <section id="screen-levels" class="hidden arcade-panel rounded-2xl p-4 sm:p-6 flex-1 flex flex-col justify-between gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#1E6BFF]/50 pb-3">
+        <div>
+          <h2 class="font-pixel text-lg sm:text-2xl text-[#FFE600]">SELECT MAZE STAGE</h2>
+          <p class="font-vt text-lg text-[#38F2FF]">Choose any unlocked world or topic to play!</p>
+        </div>
+        <button onclick="UIController.showScreen('menu')" class="arcade-btn px-4 py-2 rounded-xl font-pixel text-xs">
+          ◀ MENU
+        </button>
+      </div>
+
+      <!-- 12 Levels Grid -->
+      <div id="levels-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 overflow-y-auto max-h-[500px] pr-1">
+        <!-- Populated dynamically by UIController.renderLevelGrid() -->
+      </div>
+
+      <div class="flex items-center justify-between text-sm font-vt text-gray-300 border-t border-[#1E6BFF]/40 pt-2">
+        <span>Complete 5 questions in a maze and enter the glowing EXIT PORTAL to clear a stage!</span>
+        <span id="levels-star-summary" class="font-pixel text-xs text-[#FFE600]">⭐ 0 / 36</span>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 3: GAMEPLAY HUD & ARCADE MAZE CANVAS                           -->
+    <!-- ===================================================================== -->
+    <section id="screen-game" class="hidden flex-1 flex flex-col justify-between gap-2">
+      <!-- Top Arcade HUD -->
+      <div class="arcade-panel rounded-xl px-3 py-2 sm:px-4 sm:py-2.5 flex flex-col gap-2">
+        <!-- Row 1: Meta Info (Level, Score, Streak, Lives, Pause) -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2">
+            <span id="hud-level-badge" class="font-pixel text-[10px] sm:text-xs bg-[#1E6BFF] text-white px-2.5 py-1 rounded">
+              LVL 01 · ADDITION
+            </span>
+            <span id="hud-mode-badge" class="font-pixel text-[10px] bg-[#070B19] border border-[#38F2FF] text-[#38F2FF] px-2 py-1 rounded hidden sm:inline-block">
+              GRADES 1–2
+            </span>
+          </div>
+
+          <div class="flex items-center gap-3 sm:gap-5">
+            <div class="font-pixel text-[10px] sm:text-xs text-white">
+              SCORE: <span id="hud-score" class="text-[#FFE600]">0000</span>
+            </div>
+            <div id="hud-streak-box" class="font-pixel text-[10px] sm:text-xs text-[#2EFF7B] hidden sm:block">
+              STREAK: <span id="hud-streak">x1</span>
+            </div>
+            <div id="hud-timer-box" class="hidden font-pixel text-[10px] sm:text-xs text-[#FF2E93]">
+              TIME: <span id="hud-timer">90</span>s
+            </div>
+            <div id="hud-lives" class="flex items-center gap-1 font-pixel text-xs sm:text-sm text-[#FF2E93]" aria-label="Lives">
+              ♥♥♥
+            </div>
+            <button onclick="GameEngine.togglePause()" id="btn-pause" class="arcade-btn px-2.5 py-1 rounded font-pixel text-[10px]">
+              ❚❚
+            </button>
+          </div>
+        </div>
+
+        <!-- Row 2: Active Math Question Banner & Progress Dots -->
+        <div class="bg-[#070B19] border-2 border-[#FFE600] rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-[inset_0_0_12px_rgba(255,230,0,0.2)]">
+          <div class="flex items-center gap-2">
+            <span class="font-pixel text-[10px] text-[#38F2FF] uppercase hidden md:inline">SOLVE & EAT:</span>
+            <div id="hud-question" class="font-pixel text-base sm:text-xl md:text-2xl text-[#FFE600] tracking-wide">
+              7 + 5 = ?
+            </div>
+          </div>
+
+          <!-- Status / Powerup / Exit Indicator -->
+          <div id="hud-status-banner" class="font-pixel text-[10px] sm:text-xs text-[#2EFF7B] tracking-wide">
+            PROGRESS: 0 / 5
+          </div>
+        </div>
+      </div>
+
+      <!-- Center Maze Canvas Wrapper -->
+      <div id="canvas-wrapper" class="relative arcade-panel rounded-xl p-1.5 sm:p-2 flex-1 flex items-center justify-center overflow-hidden bg-[#050814]">
+        <canvas id="maze-canvas" class="block rounded-lg max-w-full max-h-full"></canvas>
+
+        <!-- Floating Score Popups / Pause Overlay -->
+        <div id="pause-overlay" class="hidden absolute inset-0 bg-[#070B19]/85 backdrop-blur-xs flex flex-col items-center justify-center gap-4 z-30">
+          <h3 class="font-pixel text-2xl sm:text-4xl text-[#FFE600] neon-title">GAME PAUSED</h3>
+          <div class="flex flex-col sm:flex-row gap-3">
+            <button onclick="GameEngine.togglePause()" class="arcade-btn arcade-btn-primary px-6 py-3 rounded-xl font-pixel text-xs sm:text-sm">
+              ▶ RESUME
+            </button>
+            <button onclick="GameEngine.quitToMenu()" class="arcade-btn px-6 py-3 rounded-xl font-pixel text-xs sm:text-sm text-[#FF2E93]">
+              ✕ QUIT TO MENU
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile / Tablet Touch D-Pad Controls -->
+      <div class="flex flex-wrap items-center justify-between gap-3 px-3 py-2 bg-[#0D142B] border-2 border-[#1E6BFF] rounded-xl">
+        <div class="font-vt text-base sm:text-lg text-[#38F2FF] leading-tight">
+          <span class="text-[#FFE600] font-bold">CONTROLS:</span> Arrow Keys / WASD / Swipe / D-Pad<br/>
+          <span class="text-gray-300 text-sm sm:text-base">Hold or tap early to pre-turn smoothly around corners!</span>
+        </div>
+        <div id="arcade-dpad" class="grid grid-cols-3 gap-1.5 w-36 h-24 sm:w-40 sm:h-24 select-none">
+          <div></div>
+          <button type="button" data-dir="up"
+            onpointerdown="InputController.pressVirtualDir('up', 0, -1, event)"
+            onpointerup="InputController.releaseVirtualDir('up')"
+            onpointerleave="InputController.releaseVirtualDir('up')"
+            onpointercancel="InputController.releaseVirtualDir('up')"
+            class="arcade-btn rounded-lg flex items-center justify-center font-pixel text-sm transition-all">▲</button>
+          <div></div>
+          <button type="button" data-dir="left"
+            onpointerdown="InputController.pressVirtualDir('left', -1, 0, event)"
+            onpointerup="InputController.releaseVirtualDir('left')"
+            onpointerleave="InputController.releaseVirtualDir('left')"
+            onpointercancel="InputController.releaseVirtualDir('left')"
+            class="arcade-btn rounded-lg flex items-center justify-center font-pixel text-sm transition-all">◄</button>
+          <button type="button" data-dir="down"
+            onpointerdown="InputController.pressVirtualDir('down', 0, 1, event)"
+            onpointerup="InputController.releaseVirtualDir('down')"
+            onpointerleave="InputController.releaseVirtualDir('down')"
+            onpointercancel="InputController.releaseVirtualDir('down')"
+            class="arcade-btn rounded-lg flex items-center justify-center font-pixel text-sm transition-all">▼</button>
+          <button type="button" data-dir="right"
+            onpointerdown="InputController.pressVirtualDir('right', 1, 0, event)"
+            onpointerup="InputController.releaseVirtualDir('right')"
+            onpointerleave="InputController.releaseVirtualDir('right')"
+            onpointercancel="InputController.releaseVirtualDir('right')"
+            class="arcade-btn rounded-lg flex items-center justify-center font-pixel text-sm transition-all">►</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 4: LEVEL COMPLETE / GAME OVER SUMMARY                          -->
+    <!-- ===================================================================== -->
+    <section id="screen-result" class="hidden arcade-panel rounded-2xl p-5 sm:p-8 flex-1 flex flex-col items-center justify-center text-center gap-5">
+      <div id="result-badge" class="font-pixel text-xs px-4 py-1.5 rounded-full bg-[#2EFF7B]/20 border border-[#2EFF7B] text-[#2EFF7B]">
+        STAGE CLEARED!
+      </div>
+
+      <h2 id="result-title" class="font-pixel text-2xl sm:text-4xl md:text-5xl text-[#FFE600] neon-title">
+        LEVEL COMPLETE!
+      </h2>
+
+      <!-- 3 Star Rating -->
+      <div id="result-stars" class="flex items-center justify-center gap-4 text-4xl sm:text-5xl my-1">
+        <span>⭐</span><span>⭐</span><span>⭐</span>
+      </div>
+
+      <!-- Performance Metrics Card -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full max-w-2xl bg-[#070B19] border-2 border-[#1E6BFF] rounded-2xl p-4">
+        <div>
+          <div class="font-pixel text-[10px] text-gray-400 mb-1">FINAL SCORE</div>
+          <div id="res-score" class="font-pixel text-base sm:text-xl text-[#FFE600]">1250</div>
+        </div>
+        <div>
+          <div class="font-pixel text-[10px] text-gray-400 mb-1">ACCURACY</div>
+          <div id="res-accuracy" class="font-pixel text-base sm:text-xl text-[#2EFF7B]">100%</div>
+        </div>
+        <div>
+          <div class="font-pixel text-[10px] text-gray-400 mb-1">TIME TAKEN</div>
+          <div id="res-time" class="font-pixel text-base sm:text-xl text-[#38F2FF]">34s</div>
+        </div>
+        <div>
+          <div class="font-pixel text-[10px] text-gray-400 mb-1">BEST STREAK</div>
+          <div id="res-streak" class="font-pixel text-base sm:text-xl text-[#FF2E93]">x5</div>
+        </div>
+      </div>
+
+      <p id="result-feedback" class="font-vt text-xl sm:text-2xl text-gray-200 max-w-xl">
+        Awesome reflexes and mental math! Ready for the next maze?
+      </p>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-wrap items-center justify-center gap-3 w-full max-w-xl pt-2">
+        <button id="btn-next-level" onclick="UIController.playNextLevel()" class="arcade-btn arcade-btn-primary flex-1 min-w-[170px] py-3.5 px-5 rounded-xl font-pixel text-xs sm:text-sm">
+          NEXT LEVEL ▶
+        </button>
+        <button onclick="UIController.replayLevel()" class="arcade-btn flex-1 min-w-[150px] py-3.5 px-5 rounded-xl font-pixel text-xs sm:text-sm text-[#38F2FF]">
+          ↻ REPLAY
+        </button>
+        <button onclick="UIController.showScreen('menu')" class="arcade-btn flex-1 min-w-[150px] py-3.5 px-5 rounded-xl font-pixel text-xs sm:text-sm">
+          ⌂ MAIN MENU
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 5: PROGRESS & MASTERY DASHBOARD                                -->
+    <!-- ===================================================================== -->
+    <section id="screen-progress" class="hidden arcade-panel rounded-2xl p-4 sm:p-6 flex-1 flex flex-col justify-between gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#1E6BFF]/50 pb-3">
+        <div>
+          <h2 class="font-pixel text-lg sm:text-2xl text-[#2EFF7B]">PLAYER PROGRESS</h2>
+          <p class="font-vt text-lg text-[#38F2FF]">Curriculum mastery & arcade records saved offline</p>
+        </div>
+        <button onclick="UIController.showScreen('menu')" class="arcade-btn px-4 py-2 rounded-xl font-pixel text-xs">
+          ◀ MENU
+        </button>
+      </div>
+
+      <!-- Top Summary KPIs -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-[#070B19] border-2 border-[#1E6BFF] rounded-xl p-3 text-center">
+          <div class="font-pixel text-[10px] text-gray-400">HIGH SCORE</div>
+          <div id="prog-highscore" class="font-pixel text-lg sm:text-2xl text-[#FFE600] mt-1">0</div>
+        </div>
+        <div class="bg-[#070B19] border-2 border-[#1E6BFF] rounded-xl p-3 text-center">
+          <div class="font-pixel text-[10px] text-gray-400">SOLVED</div>
+          <div id="prog-solved" class="font-pixel text-lg sm:text-2xl text-[#2EFF7B] mt-1">0</div>
+        </div>
+        <div class="bg-[#070B19] border-2 border-[#1E6BFF] rounded-xl p-3 text-center">
+          <div class="font-pixel text-[10px] text-gray-400">ACCURACY</div>
+          <div id="prog-accuracy" class="font-pixel text-lg sm:text-2xl text-[#38F2FF] mt-1">0%</div>
+        </div>
+        <div class="bg-[#070B19] border-2 border-[#1E6BFF] rounded-xl p-3 text-center">
+          <div class="font-pixel text-[10px] text-gray-400">LEVELS CLEARED</div>
+          <div id="prog-levels" class="font-pixel text-lg sm:text-2xl text-[#FF2E93] mt-1">0 / 12</div>
+        </div>
+      </div>
+
+      <!-- Topic Mastery Bars -->
+      <div class="bg-[#070B19]/90 border-2 border-[#1E6BFF] rounded-xl p-4 flex-1 overflow-y-auto max-h-[340px]">
+        <h3 class="font-pixel text-xs text-[#FFE600] mb-3">TOPIC MASTERY BREAKDOWN</h3>
+        <div id="prog-topics-list" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <!-- Populated dynamically by ProgressManager -->
+        </div>
+      </div>
+
+      <!-- Footer Reset Confirmation -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <span id="reset-status-msg" class="font-vt text-lg text-gray-400">Progress is stored automatically on this device.</span>
+        <button id="btn-reset-progress" onclick="ProgressManager.handleResetClick()" class="arcade-btn px-4 py-2 rounded-xl font-pixel text-[10px] text-[#FF2E93] border-[#FF2E93]">
+          🗑 RESET PROGRESS
+        </button>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * MODULE 1: AUDIO MANAGER (Web Audio API Retro 8-Bit Chiptune Synthesizer)
+     * =========================================================================
+     */
+    const AudioManager = (() => {
+      let ctx = null;
+      let sfxEnabled = true;
+      let bgmEnabled = false;
+      let bgmTimer = null;
+      let stepIndex = 0;
+
+      function ensureContext() {
+        if (!ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) ctx = new AudioContext();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume();
+        }
+        return ctx;
+      }
+
+      function playTone(freq, duration = 0.1, type = 'square', vol = 0.08, delay = 0, slideTo = null) {
+        if (!sfxEnabled) return;
+        try {
+          const audio = ensureContext();
+          if (!audio) return;
+          const now = audio.currentTime + delay;
+          const osc = audio.createOscillator();
+          const gain = audio.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+          }
+
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(audio.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        } catch (e) {
+          // Safe fallback if browser blocks autoplay before user gesture
+        }
+      }
+
+      function chomp() {
+        playTone(320, 0.06, 'triangle', 0.05, 0, 520);
+      }
+
+      function correct() {
+        playTone(523.25, 0.09, 'square', 0.09, 0);
+        playTone(659.25, 0.09, 'square', 0.09, 0.08);
+        playTone(783.99, 0.09, 'square', 0.09, 0.16);
+        playTone(1046.50, 0.22, 'square', 0.1, 0.24);
+      }
+
+      function wrong() {
+        playTone(190, 0.16, 'sawtooth', 0.1, 0, 120);
+        playTone(140, 0.25, 'sawtooth', 0.1, 0.15, 85);
+      }
+
+      function powerUp() {
+        const notes = [440, 554, 659, 880, 1108, 1318];
+        notes.forEach((n, idx) => playTone(n, 0.08, 'square', 0.08, idx * 0.055));
+      }
+
+      function portalUnlock() {
+        playTone(587.33, 0.12, 'triangle', 0.1, 0);
+        playTone(880.00, 0.12, 'triangle', 0.1, 0.1);
+        playTone(1174.66, 0.28, 'triangle', 0.11, 0.2);
+      }
+
+      function levelClear() {
+        const melody = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+        const offsets = [0, 0.11, 0.22, 0.33, 0.48, 0.62];
+        melody.forEach((n, i) => playTone(n, 0.16, 'square', 0.1, offsets[i]));
+      }
+
+      function gameOver() {
+        const notes = [392, 369.99, 349.23, 329.63, 261.63];
+        notes.forEach((n, i) => playTone(n, 0.2, 'sawtooth', 0.09, i * 0.18));
+      }
+
+      function toggleSFX() {
+        sfxEnabled = !sfxEnabled;
+        document.getElementById('btn-sfx').textContent = `SFX: ${sfxEnabled ? 'ON' : 'OFF'}`;
+        if (sfxEnabled) chomp();
+      }
+
+      function toggleBGM() {
+        bgmEnabled = !bgmEnabled;
+        document.getElementById('btn-bgm').textContent = `BGM: ${bgmEnabled ? 'ON' : 'OFF'}`;
+        if (bgmEnabled) {
+          ensureContext();
+          startBGM();
+        } else {
+          stopBGM();
+        }
+      }
+
+      function startBGM() {
+        stopBGM();
+        const bassline = [130.81, 130.81, 164.81, 196.00, 174.61, 174.61, 196.00, 146.83];
+        bgmTimer = setInterval(() => {
+          if (!bgmEnabled || !sfxEnabled) return;
+          const freq = bassline[stepIndex % bassline.length];
+          playTone(freq, 0.15, 'triangle', 0.035);
+          stepIndex++;
+        }, 260);
+      }
+
+      function stopBGM() {
+        if (bgmTimer) {
+          clearInterval(bgmTimer);
+          bgmTimer = null;
+        }
+      }
+
+      return { chomp, correct, wrong, powerUp, portalUnlock, levelClear, gameOver, toggleSFX, toggleBGM };
+    })();
+
+
+    /**
+     * =========================================================================
+     * MODULE 2: QUESTION ENGINE & CURRICULUM BANK (Grades 1–8, 12 Topics)
+     * =========================================================================
+     */
+    const QuestionEngine = (() => {
+      const LEVELS_CATALOG = [
+        { id: 1, grade: 'G1_2', topic: 'Addition', title: 'Addition Alley', difficulty: 'Easy', mazeIndex: 0, enemyCount: 1, speedMult: 1.0 },
+        { id: 2, grade: 'G1_2', topic: 'Subtraction', title: 'Minus Maze', difficulty: 'Easy', mazeIndex: 1, enemyCount: 1, speedMult: 1.05 },
+        { id: 3, grade: 'G1_2', topic: 'Number Patterns', title: 'Skip Count Cavern', difficulty: 'Easy', mazeIndex: 2, enemyCount: 2, speedMult: 1.1 },
+        { id: 4, grade: 'G3_4', topic: 'Multiplication', title: 'Times Table Tunnel', difficulty: 'Medium', mazeIndex: 0, enemyCount: 2, speedMult: 1.15 },
+        { id: 5, grade: 'G3_4', topic: 'Division', title: 'Quotient Core', difficulty: 'Medium', mazeIndex: 1, enemyCount: 2, speedMult: 1.2 },
+        { id: 6, grade: 'G3_4', topic: 'Place Value', title: 'Digit Citadel', difficulty: 'Medium', mazeIndex: 2, enemyCount: 2, speedMult: 1.25 },
+        { id: 7, grade: 'G5_6', topic: 'Fractions', title: 'Fraction Fortress', difficulty: 'Medium', mazeIndex: 0, enemyCount: 2, speedMult: 1.3 },
+        { id: 8, grade: 'G5_6', topic: 'Decimals', title: 'Decimal Matrix', difficulty: 'Hard', mazeIndex: 1, enemyCount: 3, speedMult: 1.35 },
+        { id: 9, grade: 'G5_6', topic: 'Factors & Multiples', title: 'Prime Reactor', difficulty: 'Hard', mazeIndex: 2, enemyCount: 3, speedMult: 1.4 },
+        { id: 10, grade: 'G7_8', topic: 'Integers', title: 'Negative Nexus', difficulty: 'Hard', mazeIndex: 0, enemyCount: 3, speedMult: 1.45 },
+        { id: 11, grade: 'G7_8', topic: 'Percentages', title: 'Percent Grid', difficulty: 'Hard', mazeIndex: 1, enemyCount: 3, speedMult: 1.5 },
+        { id: 12, grade: 'G7_8', topic: 'Algebra', title: 'Solve-for-X Circuit', difficulty: 'Master', mazeIndex: 2, enemyCount: 4, speedMult: 1.55 }
+      ];
+
+      function randInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      function buildDistractors(correctVal, generatorFn, count = 3) {
+        const set = new Set([String(correctVal)]);
+        const distractors = [];
+        let safety = 0;
+        while (distractors.length < count && safety < 60) {
+          safety++;
+          const candidate = String(generatorFn());
+          if (!set.has(candidate)) {
+            set.add(candidate);
+            distractors.push(candidate);
+          }
+        }
+        // Fallback numeric offsets if needed
+        let offset = 1;
+        while (distractors.length < count) {
+          const fallback = String(Number(correctVal) + offset || offset + 1);
+          if (!set.has(fallback)) {
+            set.add(fallback);
+            distractors.push(fallback);
+          }
+          offset = offset > 0 ? -offset : -offset + 1;
+        }
+        return distractors;
+      }
+
+      function generate(levelId) {
+        const lvl = LEVELS_CATALOG.find(l => l.id === levelId) || LEVELS_CATALOG[0];
+        let prompt = '';
+        let answer = '';
+        let distractors = [];
+
+        switch (lvl.topic) {
+          case 'Addition': {
+            const a = randInt(2, 14);
+            const b = randInt(2, 12);
+            const sum = a + b;
+            prompt = `${a} + ${b} = ?`;
+            answer = String(sum);
+            distractors = buildDistractors(sum, () => sum + randInt(-4, 5));
+            break;
+          }
+          case 'Subtraction': {
+            const a = randInt(9, 24);
+            const b = randInt(2, a - 1);
+            const diff = a - b;
+            prompt = `${a} − ${b} = ?`;
+            answer = String(diff);
+            distractors = buildDistractors(diff, () => Math.max(0, diff + randInt(-4, 5)));
+            break;
+          }
+          case 'Number Patterns': {
+            const step = [2, 5, 10][randInt(0, 2)];
+            const start = step * randInt(1, 5);
+            const ans = start + step * 3;
+            prompt = `${start}, ${start + step}, ${start + step * 2}, ?`;
+            answer = String(ans);
+            distractors = buildDistractors(ans, () => ans + step * randInt(-2, 2));
+            break;
+          }
+          case 'Multiplication': {
+            const a = randInt(2, 10);
+            const b = randInt(2, 10);
+            const prod = a * b;
+            prompt = `${a} × ${b} = ?`;
+            answer = String(prod);
+            distractors = buildDistractors(prod, () => a * (b + randInt(-2, 2)) + randInt(-2, 2));
+            break;
+          }
+          case 'Division': {
+            const b = randInt(2, 9);
+            const q = randInt(2, 10);
+            const dividend = b * q;
+            prompt = `${dividend} ÷ ${b} = ?`;
+            answer = String(q);
+            distractors = buildDistractors(q, () => Math.max(1, q + randInt(-3, 4)));
+            break;
+          }
+          case 'Place Value': {
+            const hundreds = randInt(1, 9);
+            const tens = randInt(1, 9);
+            const ones = randInt(1, 9);
+            const num = hundreds * 100 + tens * 10 + ones;
+            const askTens = Math.random() > 0.5;
+            if (askTens) {
+              prompt = `Tens value in ${num}?`;
+              answer = String(tens * 10);
+              distractors = buildDistractors(answer, () => [tens, hundreds * 10, ones * 10, (tens + 1) * 10][randInt(0, 3)]);
+            } else {
+              prompt = `Hundreds in ${num}?`;
+              answer = String(hundreds * 100);
+              distractors = buildDistractors(answer, () => [hundreds, tens * 100, ones * 100, (hundreds + 1) * 100][randInt(0, 3)]);
+            }
+            break;
+          }
+          case 'Fractions': {
+            const denoms = [2, 3, 4, 5, 8, 10];
+            const d = denoms[randInt(0, denoms.length - 1)];
+            const n = randInt(1, d - 1);
+            const mult = randInt(2, 4);
+            prompt = `Equivalent to ${n}/${d}?`;
+            answer = `${n * mult}/${d * mult}`;
+            distractors = buildDistractors(answer, () => `${n * mult + randInt(-1, 2)}/${d * mult}`);
+            break;
+          }
+          case 'Decimals': {
+            const a = randInt(1, 9) / 2; // .5 steps
+            const b = randInt(1, 8) / 2;
+            const sum = (a + b).toFixed(1);
+            prompt = `${a.toFixed(1)} + ${b.toFixed(1)} = ?`;
+            answer = sum;
+            distractors = buildDistractors(sum, () => (Number(sum) + randInt(-2, 3) * 0.5).toFixed(1));
+            break;
+          }
+          case 'Factors & Multiples': {
+            const primes = [7, 11, 13, 17, 19, 23, 29];
+            const composites = [9, 12, 14, 15, 16, 18, 20, 21, 24, 25, 27];
+            const ans = primes[randInt(0, primes.length - 1)];
+            prompt = `Which is a PRIME number?`;
+            answer = String(ans);
+            distractors = buildDistractors(ans, () => composites[randInt(0, composites.length - 1)]);
+            break;
+          }
+          case 'Integers': {
+            const a = randInt(-9, -2);
+            const b = randInt(4, 12);
+            const res = a + b;
+            prompt = `(${a}) + ${b} = ?`;
+            answer = String(res);
+            distractors = buildDistractors(res, () => res + randInt(-4, 4));
+            break;
+          }
+          case 'Percentages': {
+            const pairs = [
+              { p: 50, base: 40, ans: 20 },
+              { p: 25, base: 40, ans: 10 },
+              { p: 10, base: 90, ans: 9 },
+              { p: 20, base: 50, ans: 10 },
+              { p: 50, base: 64, ans: 32 },
+              { p: 25, base: 80, ans: 20 },
+              { p: 10, base: 120, ans: 12 }
+            ];
+            const item = pairs[randInt(0, pairs.length - 1)];
+            prompt = `${item.p}% of ${item.base} = ?`;
+            answer = String(item.ans);
+            distractors = buildDistractors(item.ans, () => item.ans + randInt(-5, 6));
+            break;
+          }
+          case 'Algebra':
+          default: {
+            const x = randInt(2, 11);
+            const m = randInt(2, 5);
+            const c = randInt(1, 9);
+            const total = m * x + c;
+            prompt = `${m}x + ${c} = ${total} · x = ?`;
+            answer = String(x);
+            distractors = buildDistractors(x, () => Math.max(1, x + randInt(-3, 4)));
+            break;
+          }
+        }
+
+        const tiles = [
+          { value: answer, isCorrect: true },
+          ...distractors.map(val => ({ value: val, isCorrect: false }))
+        ].sort(() => Math.random() - 0.5);
+
+        return { prompt, answer, tiles, topic: lvl.topic };
+      }
+
+      return { LEVELS_CATALOG, generate };
+    })();
+
+
+    /**
+     * =========================================================================
+     * MODULE 3: MAZE MANAGER (Grid Layouts, Graph Neighbors & BFS Utilities)
+     * =========================================================================
+     */
+    const MazeManager = (() => {
+      // 15 cols x 13 rows symmetric retro arcade mazes
+      // 1 = Neon Wall, 0 = Walkable Corridor, 2 = Exit Portal Tile
+      const MAZES = [
+        // Maze 0: Classic Arcade Loops
+        [
+          [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+          [1,0,0,0,0,0,0,1,0,0,0,0,0,0,1],
+          [1,0,1,1,0,1,0,1,0,1,0,1,1,0,1],
+          [1,0,0,0,0,1,0,0,0,1,0,0,0,0,1],
+          [1,0,1,1,0,1,1,0,1,1,0,1,1,0,1],
+          [1,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+          [1,1,0,1,1,0,1,2,1,0,1,1,0,1,1],
+          [1,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+          [1,0,1,1,0,1,1,0,1,1,0,1,1,0,1],
+          [1,0,0,0,0,1,0,0,0,1,0,0,0,0,1],
+          [1,0,1,1,0,1,0,1,0,1,0,1,1,0,1],
+          [1,0,0,0,0,0,0,1,0,0,0,0,0,0,1],
+          [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+        ],
+        // Maze 1: Twin Chambers
+        [
+          [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+          [1,0,0,0,1,0,0,0,0,0,1,0,0,0,1],
+          [1,0,1,0,1,0,1,1,1,0,1,0,1,0,1],
+          [1,0,1,0,0,0,0,0,0,0,0,0,1,0,1],
+          [1,0,0,0,1,1,0,1,0,1,1,0,0,0,1],
+          [1,1,0,1,1,0,0,0,0,0,1,1,0,1,1],
+          [1,0,0,0,0,0,1,2,1,0,0,0,0,0,1],
+          [1,1,0,1,1,0,0,0,0,0,1,1,0,1,1],
+          [1,0,0,0,1,1,0,1,0,1,1,0,0,0,1],
+          [1,0,1,0,0,0,0,0,0,0,0,0,1,0,1],
+          [1,0,1,0,1,0,1,1,1,0,1,0,1,0,1],
+          [1,0,0,0,1,0,0,0,0,0,1,0,0,0,1],
+          [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+        ],
+        // Maze 2: Cyber Crossways
+        [
+          [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+          [1,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+          [1,0,1,0,1,1,0,1,0,1,1,0,1,0,1],
+          [1,0,1,0,0,0,0,1,0,0,0,0,1,0,1],
+          [1,0,0,0,1,0,1,1,1,0,1,0,0,0,1],
+          [1,0,1,0,1,0,0,0,0,0,1,0,1,0,1],
+          [1,0,0,0,0,0,1,2,1,0,0,0,0,0,1],
+          [1,0,1,0,1,0,0,0,0,0,1,0,1,0,1],
+          [1,0,0,0,1,0,1,1,1,0,1,0,0,0,1],
+          [1,0,1,0,0,0,0,1,0,0,0,0,1,0,1],
+          [1,0,1,0,1,1,0,1,0,1,1,0,1,0,1],
+          [1,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+          [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+        ]
+      ];
+
+      function getGrid(index) {
+        return MAZES[index % MAZES.length].map(row => [...row]);
+      }
+
+      function isWalkable(grid, col, row, exitUnlocked = false) {
+        if (row < 0 || row >= grid.length || col < 0 || col >= grid[0].length) return false;
+        const cell = grid[row][col];
+        if (cell === 0) return true;
+        if (cell === 2 && exitUnlocked) return true;
+        return false;
+      }
+
+      function getValidNeighbors(grid, col, row) {
+        const dirs = [
+          { dx: 0, dy: -1 },
+          { dx: 0, dy: 1 },
+          { dx: -1, dy: 0 },
+          { dx: 1, dy: 0 }
+        ];
+        return dirs.filter(d => isWalkable(grid, col + d.dx, row + d.dy, false));
+      }
+
+      function getWalkableCells(grid, excludeList = [], minDistFrom = null, minDist = 4) {
+        const cells = [];
+        for (let r = 0; r < grid.length; r++) {
+          for (let c = 0; c < grid[0].length; c++) {
+            if (grid[r][c] === 0) {
+              const excluded = excludeList.some(e => e.col === c && e.row === r);
+              if (excluded) continue;
+              if (minDistFrom) {
+                const dist = Math.abs(c - minDistFrom.col) + Math.abs(r - minDistFrom.row);
+                if (dist < minDist) continue;
+              }
+              cells.push({ col: c, row: r });
+            }
+          }
+        }
+        return cells;
+      }
+
+      function findPortalCell(grid) {
+        for (let r = 0; r < grid.length; r++) {
+          for (let c = 0; c < grid[0].length; c++) {
+            if (grid[r][c] === 2) return { col: c, row: r };
+          }
+        }
+        return { col: 7, row: 6 };
+      }
+
+      return { getGrid, isWalkable, getValidNeighbors, getWalkableCells, findPortalCell };
+    })();
+
+
+    /**
+     * =========================================================================
+     * MODULE 4: PROGRESS MANAGER (Offline LocalStorage Persistence)
+     * =========================================================================
+     */
+    const ProgressManager = (() => {
+      const STORAGE_KEY = 'math_maze_arcade_v1';
+      let resetConfirmArmed = false;
+
+      const defaultState = {
+        highScore: 0,
+        totalSolved: 0,
+        totalAttempts: 0,
+        unlockedLevel: 1,
+        levelStars: {}, // { 1: 3, 2: 2 ... }
+        topicStats: {}  // { 'Addition': { solved: 5, attempts: 6 } }
+      };
+
+      let state = load();
+
+      function load() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return JSON.parse(JSON.stringify(defaultState));
+          return { ...JSON.parse(JSON.stringify(defaultState)), ...JSON.parse(raw) };
+        } catch (e) {
+          return JSON.parse(JSON.stringify(defaultState));
+        }
+      }
+
+      function save() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignore storage quota errors
+        }
+      }
+
+      function recordAnswer(topic, isCorrect) {
+        state.totalAttempts += 1;
+        if (!state.topicStats[topic]) {
+          state.topicStats[topic] = { solved: 0, attempts: 0 };
+        }
+        state.topicStats[topic].attempts += 1;
+        if (isCorrect) {
+          state.totalSolved += 1;
+          state.topicStats[topic].solved += 1;
+        }
+        save();
+      }
+
+      function recordLevelComplete(levelId, score, stars) {
+        if (score > state.highScore) state.highScore = score;
+        const prevStars = state.levelStars[levelId] || 0;
+        if (stars > prevStars) state.levelStars[levelId] = stars;
+        if (levelId >= state.unlockedLevel && levelId < QuestionEngine.LEVELS_CATALOG.length) {
+          state.unlockedLevel = levelId + 1;
+        }
+        save();
+      }
+
+      function updateHighScore(score) {
+        if (score > state.highScore) {
+          state.highScore = score;
+          save();
+        }
+      }
+
+      function getStats() {
+        return state;
+      }
+
+      function handleResetClick() {
+        const btn = document.getElementById('btn-reset-progress');
+        const msg = document.getElementById('reset-status-msg');
+        if (!resetConfirmArmed) {
+          resetConfirmArmed = true;
+          btn.textContent = '⚠ TAP AGAIN TO CONFIRM';
+          msg.textContent = 'Click again to erase all saved stars and scores.';
+          setTimeout(() => {
+            resetConfirmArmed = false;
+            if (btn) btn.textContent = '🗑 RESET PROGRESS';
+          }, 4000);
+        } else {
+          resetConfirmArmed = false;
+          state = JSON.parse(JSON.stringify(defaultState));
+          save();
+          btn.textContent = '🗑 RESET PROGRESS';
+          msg.textContent = 'All progress has been reset!';
+          UIController.renderProgressDashboard();
+          UIController.renderLevelGrid();
+        }
+      }
+
+      return { recordAnswer, recordLevelComplete, updateHighScore, getStats, handleResetClick };
+    })();
+
+
+    /**
+     * =========================================================================
+     * MODULE 5: CORE ARCADE GAME ENGINE (60 FPS Loop, Pathfinding & AI)
+     * =========================================================================
+     */
+    const GameEngine = (() => {
+      const TILE_COLORS = ['#FF2E93', '#00E5FF', '#FFAE00', '#B537F2'];
+      const ENEMY_COLORS = ['#FF3B30', '#FF9500', '#AF52DE', '#00C7BE'];
+
+      let canvas, ctx;
+      let animFrameId = null;
+      let lastTimestamp = 0;
+
+      // Session State
+      let activeLevel = null;
+      let activeMode = 'adventure'; // adventure | timeattack | challenge | practice
+      let grid = [];
+      let tileSize = 36;
+      let isPaused = false;
+      let isRunning = false;
+
+      // Player Smiley State (Grid + Smooth Pixel Interpolation)
+      let player = {
+        col: 1,
+        row: 1,
+        x: 1,
+        y: 1,
+        dir: { dx: 0, dy: 0 },
+        nextDir: { dx: 0, dy: 0 },
+        bufferTimer: 0,
+        speed: 4.85, // cells per second
+        mouthAngle: 0.25,
+        mouthOpening: true,
+        invulnTimer: 0,
+        powerTimer: 0
+      };
+
+      // Entities
+      let answerEntities = [];
+      let enemyEntities = [];
+      let powerUpEntity = null;
+      let particles = [];
+      let floatingTexts = [];
+      let portalCell = { col: 7, row: 6 };
+
+      // Score & Progression Metrics
+      let score = 0;
+      let lives = 3;
+      let streak = 1;
+      let maxStreak = 1;
+      let questionsSolved = 0;
+      let questionsRequired = 5;
+      let correctHits = 0;
+      let totalHits = 0;
+      let elapsedSeconds = 0;
+      let timeRemaining = 90;
+      let currentQuestion = null;
+      let exitUnlocked = false;
+      let powerSpawnCooldown = 6;
+
+      function initCanvas() {
+        canvas = document.getElementById('maze-canvas');
+        ctx = canvas.getContext('2d');
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+      }
+
+      function resizeCanvas() {
+        if (!canvas || !grid.length) return;
+        const wrapper = document.getElementById('canvas-wrapper');
+        if (!wrapper) return;
+        const rect = wrapper.getBoundingClientRect();
+        const cols = grid[0].length;
+        const rows = grid.length;
+
+        const maxW = Math.max(260, rect.width - 12);
+        const maxH = Math.max(220, rect.height - 12);
+        tileSize = Math.floor(Math.min(maxW / cols, maxH / rows));
+        tileSize = Math.max(18, Math.min(tileSize, 46));
+
+        canvas.width = cols * tileSize;
+        canvas.height = rows * tileSize;
+      }
+
+      function startLevel(levelId, mode) {
+        if (!canvas) initCanvas();
+        activeLevel = QuestionEngine.LEVELS_CATALOG.find(l => l.id === levelId) || QuestionEngine.LEVELS_CATALOG[0];
+        activeMode = mode;
+
+        grid = MazeManager.getGrid(activeLevel.mazeIndex);
+        portalCell = MazeManager.findPortalCell(grid);
+        resizeCanvas();
+
+        // Mode parameters
+        score = 0;
+        streak = 1;
+        maxStreak = 1;
+        questionsSolved = 0;
+        questionsRequired = activeMode === 'timeattack' ? 999 : 5;
+        correctHits = 0;
+        totalHits = 0;
+        elapsedSeconds = 0;
+        timeRemaining = 90;
+        exitUnlocked = false;
+        isPaused = false;
+        isRunning = true;
+        particles = [];
+        floatingTexts = [];
+        powerUpEntity = null;
+        powerSpawnCooldown = 4;
+
+        if (activeMode === 'challenge') {
+          lives = 2;
+        } else if (activeMode === 'practice') {
+          lives = 99;
+        } else {
+          lives = 3;
+        }
+
+        // Reset Smiley at Top-Left Corridor
+        resetPlayerPosition();
+
+        // Spawn Enemies
+        spawnEnemies();
+
+        // Load First Question & Moving Answer Tiles
+        loadNextQuestion();
+
+        updateHUD();
+        document.getElementById('pause-overlay').classList.add('hidden');
+
+        if (animFrameId) cancelAnimationFrame(animFrameId);
+        lastTimestamp = performance.now();
+        animFrameId = requestAnimationFrame(gameLoop);
+      }
+
+      function resetPlayerPosition() {
+        player.col = 1;
+        player.row = 1;
+        player.x = 1;
+        player.y = 1;
+        player.dir = { dx: 0, dy: 0 };
+        player.nextDir = { dx: 0, dy: 0 };
+        player.bufferTimer = 0;
+        player.invulnTimer = 2.0;
+      }
+
+      function spawnEnemies() {
+        enemyEntities = [];
+        const baseCount = activeLevel.enemyCount;
+        const count = activeMode === 'practice' ? 1 : (activeMode === 'challenge' ? baseCount + 1 : baseCount);
+        const modeSpeedBonus = activeMode === 'challenge' ? 1.25 : 1.0;
+
+        const validCells = MazeManager.getWalkableCells(grid, [], { col: 1, row: 1 }, 6);
+        for (let i = 0; i < count; i++) {
+          const spawn = validCells[(i * 7 + 3) % validCells.length] || { col: 13, row: 11 };
+          const neighbors = MazeManager.getValidNeighbors(grid, spawn.col, spawn.row);
+          const initDir = neighbors[0] || { dx: -1, dy: 0 };
+          enemyEntities.push({
+            col: spawn.col,
+            row: spawn.row,
+            x: spawn.col,
+            y: spawn.row,
+            dir: initDir,
+            speed: 2.3 * activeLevel.speedMult * modeSpeedBonus,
+            color: ENEMY_COLORS[i % ENEMY_COLORS.length]
+          });
+        }
+      }
+
+      function loadNextQuestion() {
+        currentQuestion = QuestionEngine.generate(activeLevel.id);
+        answerEntities = [];
+
+        const validCells = MazeManager.getWalkableCells(
+          grid,
+          enemyEntities.map(e => ({ col: e.col, row: e.row })),
+          { col: Math.round(player.x), row: Math.round(player.y) },
+          4
+        );
+
+        // Spread out 4 answer tiles across separate corners/corridors
+        const shuffled = validCells.sort(() => Math.random() - 0.5);
+        currentQuestion.tiles.forEach((tile, idx) => {
+          const cell = shuffled[idx * 3 % shuffled.length] || { col: 13 - idx * 2, row: 11 };
+          const neighbors = MazeManager.getValidNeighbors(grid, cell.col, cell.row);
+          const initDir = neighbors[Math.floor(Math.random() * neighbors.length)] || { dx: 1, dy: 0 };
+          answerEntities.push({
+            value: tile.value,
+            isCorrect: tile.isCorrect,
+            color: TILE_COLORS[idx % TILE_COLORS.length],
+            col: cell.col,
+            row: cell.row,
+            x: cell.col,
+            y: cell.row,
+            dir: initDir,
+            speed: (tile.isCorrect ? 2.15 : 1.95) * Math.min(1.35, activeLevel.speedMult)
+          });
+        });
+
+        updateHUD();
+      }
+
+      function respawnSingleWrongAnswer(ansObj) {
+        const validCells = MazeManager.getWalkableCells(
+          grid,
+          answerEntities.map(a => ({ col: a.col, row: a.row })),
+          { col: Math.round(player.x), row: Math.round(player.y) },
+          5
+        );
+        const cell = validCells[Math.floor(Math.random() * validCells.length)] || { col: 13, row: 1 };
+        ansObj.col = cell.col;
+        ansObj.row = cell.row;
+        ansObj.x = cell.col;
+        ansObj.y = cell.row;
+        const neighbors = MazeManager.getValidNeighbors(grid, cell.col, cell.row);
+        ansObj.dir = neighbors[0] || { dx: -1, dy: 0 };
+      }
+
+      function bufferDirection(dx, dy) {
+        player.nextDir = { dx, dy };
+        player.bufferTimer = 0.36; // 360ms persistent pre-turn input buffer
+      }
+
+      function clearBufferedDirectionIfNotHeld(dx, dy) {
+        // Keep short tap buffer alive, only clear if buffer expired and key was released
+        if (player.nextDir.dx === dx && player.nextDir.dy === dy && player.bufferTimer <= 0) {
+          player.nextDir = { dx: 0, dy: 0 };
+        }
+      }
+
+      function togglePause() {
+        if (!isRunning) return;
+        if (document.activeElement && typeof document.activeElement.blur === 'function') {
+          document.activeElement.blur();
+        }
+        isPaused = !isPaused;
+        const overlay = document.getElementById('pause-overlay');
+        if (isPaused) {
+          overlay.classList.remove('hidden');
+        } else {
+          overlay.classList.add('hidden');
+          lastTimestamp = performance.now();
+        }
+      }
+
+      function quitToMenu() {
+        isRunning = false;
+        if (animFrameId) cancelAnimationFrame(animFrameId);
+        UIController.showScreen('menu');
+      }
+
+      // =====================================================================
+      // MAIN 60 FPS GAME LOOP
+      // =====================================================================
+      function gameLoop(timestamp) {
+        if (!isRunning) return;
+        const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+        lastTimestamp = timestamp;
+
+        if (!isPaused) {
+          update(dt);
+          render();
+        }
+
+        animFrameId = requestAnimationFrame(gameLoop);
+      }
+
+      function update(dt) {
+        elapsedSeconds += dt;
+
+        // Time Attack Countdown
+        if (activeMode === 'timeattack') {
+          timeRemaining -= dt;
+          if (timeRemaining <= 0) {
+            timeRemaining = 0;
+            finishStage(true);
+            return;
+          }
+          document.getElementById('hud-timer').textContent = Math.ceil(timeRemaining);
+        }
+
+        // Timers
+        if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+        if (player.powerTimer > 0) player.powerTimer = Math.max(0, player.powerTimer - dt);
+
+        // Power-up Spawner
+        if (!powerUpEntity) {
+          powerSpawnCooldown -= dt;
+          if (powerSpawnCooldown <= 0) {
+            const cells = MazeManager.getWalkableCells(grid, [], { col: Math.round(player.x), row: Math.round(player.y) }, 4);
+            if (cells.length) {
+              const chosen = cells[Math.floor(Math.random() * cells.length)];
+              powerUpEntity = { col: chosen.col, row: chosen.row, pulse: 0 };
+            }
+            powerSpawnCooldown = 14;
+          }
+        } else {
+          powerUpEntity.pulse += dt * 5;
+        }
+
+        // 1. Update Smiley Player Movement (Buffered Intersection Turning)
+        updatePlayer(dt);
+
+        // 2. Update Moving Answer Tiles (Graph Pathfinding + Evasion AI)
+        answerEntities.forEach(ans => updateGridEntity(ans, dt, ans.isCorrect ? 'evade' : 'roam'));
+
+        // 3. Update Enemy Patrol Bugs
+        enemyEntities.forEach(enemy => updateGridEntity(enemy, dt, player.powerTimer > 0 ? 'evade' : 'patrol'));
+
+        // 4. Collisions
+        checkCollisions();
+
+        // 5. Visual Particles & Floating Text
+        updateEffects(dt);
+      }
+
+      function updatePlayer(dt) {
+        const currentSpeed = player.speed * (player.powerTimer > 0 ? 1.38 : 1.0);
+        const heldDir = typeof InputController !== 'undefined' ? InputController.getHeldDirection() : null;
+
+        // Refresh queued direction continuously while an arrow/WASD/D-pad key is held down
+        if (heldDir) {
+          player.nextDir = { dx: heldDir.dx, dy: heldDir.dy };
+          player.bufferTimer = 0.36;
+        } else if (player.bufferTimer > 0) {
+          player.bufferTimer = Math.max(0, player.bufferTimer - dt);
+          if (player.bufferTimer === 0) {
+            player.nextDir = { dx: 0, dy: 0 };
+          }
+        }
+
+        const centerCol = Math.round(player.x);
+        const centerRow = Math.round(player.y);
+        const distToCenter = Math.hypot(player.x - centerCol, player.y - centerRow);
+
+        const hasQueued = player.nextDir.dx !== 0 || player.nextDir.dy !== 0;
+        const isSameDir = player.nextDir.dx === player.dir.dx && player.nextDir.dy === player.dir.dy;
+        const isReversing = hasQueued &&
+          (player.nextDir.dx === -player.dir.dx && player.nextDir.dy === -player.dir.dy) &&
+          (player.dir.dx !== 0 || player.dir.dy !== 0);
+
+        if (isReversing) {
+          // 1. Instant 180-degree reversal anywhere in a corridor
+          player.dir = { ...player.nextDir };
+          if (!heldDir) {
+            player.nextDir = { dx: 0, dy: 0 };
+            player.bufferTimer = 0;
+          }
+        } else if (hasQueued && !isSameDir) {
+          // 2. Generous Pac-Man-style pre-turn corner-cutting (45% tile tolerance)
+          const turnTolerance = 0.45;
+          if (distToCenter <= turnTolerance &&
+              MazeManager.isWalkable(grid, centerCol + player.nextDir.dx, centerRow + player.nextDir.dy, exitUnlocked)) {
+            // Smoothly snap onto the perpendicular corridor axis and carry forward momentum
+            const remainingMomentum = Math.max(0, (turnTolerance - distToCenter) * 0.35);
+            player.x = centerCol + player.nextDir.dx * remainingMomentum;
+            player.y = centerRow + player.nextDir.dy * remainingMomentum;
+            player.dir = { ...player.nextDir };
+            if (!heldDir) {
+              player.nextDir = { dx: 0, dy: 0 };
+              player.bufferTimer = 0;
+            }
+          }
+        }
+
+        // Move in current direction if path ahead is walkable
+        if (player.dir.dx !== 0 || player.dir.dy !== 0) {
+          const curCol = Math.round(player.x);
+          const curRow = Math.round(player.y);
+          const nextX = player.x + player.dir.dx * currentSpeed * dt;
+          const nextY = player.y + player.dir.dy * currentSpeed * dt;
+
+          const targetCol = curCol + player.dir.dx;
+          const targetRow = curRow + player.dir.dy;
+
+          if (!MazeManager.isWalkable(grid, targetCol, targetRow, exitUnlocked)) {
+            // Stop cleanly at cell center before wall
+            if (player.dir.dx > 0 && nextX > curCol) player.x = curCol;
+            else if (player.dir.dx < 0 && nextX < curCol) player.x = curCol;
+            else player.x = nextX;
+
+            if (player.dir.dy > 0 && nextY > curRow) player.y = curRow;
+            else if (player.dir.dy < 0 && nextY < curRow) player.y = curRow;
+            else player.y = nextY;
+          } else {
+            player.x = nextX;
+            player.y = nextY;
+          }
+
+          // Animate Chomping Mouth
+          const mouthSpeed = 8 * dt;
+          if (player.mouthOpening) {
+            player.mouthAngle += mouthSpeed;
+            if (player.mouthAngle >= 0.65) player.mouthOpening = false;
+          } else {
+            player.mouthAngle -= mouthSpeed;
+            if (player.mouthAngle <= 0.06) player.mouthOpening = true;
+          }
+        } else {
+          player.mouthAngle = 0.22;
+        }
+      }
+
+      /**
+       * Graph-based corridor pathfinding for Answer Tiles and Enemies.
+       * - 'evade': Evaluates valid intersection exits and picks the cell maximizing Manhattan distance from Smiley!
+       * - 'patrol': Biased toward player occasionally on higher levels, otherwise explores corridors without U-turning unless dead-end.
+       * - 'roam': Smooth random corridor traversal.
+       */
+      function updateGridEntity(entity, dt, behavior) {
+        const speedMult = (behavior === 'evade' && player.powerTimer > 0) ? 0.65 : 1.0;
+        const step = entity.speed * speedMult * dt;
+
+        const targetX = entity.col + entity.dir.dx;
+        const targetY = entity.row + entity.dir.dy;
+
+        // If target cell isn't walkable, pick new direction immediately
+        if (!MazeManager.isWalkable(grid, targetX, targetY, false)) {
+          chooseNextGridDirection(entity, behavior);
+          return;
+        }
+
+        const dx = targetX - entity.x;
+        const dy = targetY - entity.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (step >= dist) {
+          // Arrived at center of next grid node!
+          entity.col = targetX;
+          entity.row = targetY;
+          entity.x = targetX;
+          entity.y = targetY;
+          chooseNextGridDirection(entity, behavior);
+        } else {
+          entity.x += (dx / dist) * step;
+          entity.y += (dy / dist) * step;
+        }
+      }
+
+      function chooseNextGridDirection(entity, behavior) {
+        const neighbors = MazeManager.getValidNeighbors(grid, entity.col, entity.row);
+        if (neighbors.length === 0) {
+          entity.dir = { dx: 0, dy: 0 };
+          return;
+        }
+
+        // Avoid immediate 180-degree reversal unless at a dead end
+        const nonReverse = neighbors.filter(n => !(n.dx === -entity.dir.dx && n.dy === -entity.dir.dy));
+        const candidates = nonReverse.length > 0 ? nonReverse : neighbors;
+
+        if (behavior === 'evade') {
+          // Correct Answer Tile actively flees from Smiley at intersections (75% smart flee, 25% unpredictable)
+          if (Math.random() < 0.78) {
+            let best = candidates[0];
+            let maxDist = -1;
+            candidates.forEach(c => {
+              const nx = entity.col + c.dx;
+              const ny = entity.row + c.dy;
+              const d = Math.abs(nx - player.x) + Math.abs(ny - player.y);
+              if (d > maxDist) {
+                maxDist = d;
+                best = c;
+              }
+            });
+            entity.dir = best;
+            return;
+          }
+        } else if (behavior === 'patrol' && activeLevel.id >= 4 && Math.random() < 0.35) {
+          // Mild chase bias on higher levels
+          let best = candidates[0];
+          let minDist = 9999;
+          candidates.forEach(c => {
+            const nx = entity.col + c.dx;
+            const ny = entity.row + c.dy;
+            const d = Math.abs(nx - player.x) + Math.abs(ny - player.y);
+            if (d < minDist) {
+              minDist = d;
+              best = c;
+            }
+          });
+          entity.dir = best;
+          return;
+        }
+
+        entity.dir = candidates[Math.floor(Math.random() * candidates.length)];
+      }
+
+      function checkCollisions() {
+        // 1. Power-up Pickup
+        if (powerUpEntity) {
+          const dist = Math.hypot(player.x - powerUpEntity.col, player.y - powerUpEntity.row);
+          if (dist < 0.65) {
+            AudioManager.powerUp();
+            player.powerTimer = 7.0;
+            score += 50;
+            spawnFloatingText(powerUpEntity.col, powerUpEntity.row, 'SPEED SHIELD!', '#38F2FF');
+            spawnBurst(powerUpEntity.col, powerUpEntity.row, '#38F2FF', 14);
+            powerUpEntity = null;
+            updateHUD();
+          }
+        }
+
+        // 2. Answer Tiles Collision
+        for (let i = 0; i < answerEntities.length; i++) {
+          const ans = answerEntities[i];
+          const dist = Math.hypot(player.x - ans.x, player.y - ans.y);
+          if (dist < 0.68) {
+            totalHits++;
+            if (ans.isCorrect) {
+              // CORRECT ANSWER EATEN!
+              AudioManager.correct();
+              correctHits++;
+              questionsSolved++;
+              const earned = 100 * streak;
+              score += earned;
+              streak = Math.min(5, streak + 1);
+              if (streak > maxStreak) maxStreak = streak;
+
+              ProgressManager.recordAnswer(activeLevel.topic, true);
+              ProgressManager.updateHighScore(score);
+
+              spawnBurst(ans.x, ans.y, '#2EFF7B', 18);
+              spawnFloatingText(ans.x, ans.y, `+${earned}`, '#2EFF7B');
+
+              if (activeMode !== 'timeattack' && questionsSolved >= questionsRequired) {
+                // Unlock Exit Portal!
+                answerEntities = [];
+                if (!exitUnlocked) {
+                  exitUnlocked = true;
+                  AudioManager.portalUnlock();
+                  spawnBurst(portalCell.col, portalCell.row, '#FFE600', 24);
+                  spawnFloatingText(portalCell.col, portalCell.row, 'EXIT UNLOCKED!', '#FFE600');
+                }
+                updateHUD();
+              } else {
+                loadNextQuestion();
+              }
+              return;
+            } else {
+              // WRONG ANSWER EATEN!
+              AudioManager.wrong();
+              streak = 1;
+              score = Math.max(0, score - 25);
+              ProgressManager.recordAnswer(activeLevel.topic, false);
+
+              spawnBurst(ans.x, ans.y, '#FF2E93', 14);
+              spawnFloatingText(ans.x, ans.y, '-25 WRONG!', '#FF2E93');
+
+              // Respawn wrong answer elsewhere in the maze so player keeps playing
+              respawnSingleWrongAnswer(ans);
+              updateHUD();
+            }
+          }
+        }
+
+        // 3. Patrol Enemies Collision
+        for (let i = 0; i < enemyEntities.length; i++) {
+          const enemy = enemyEntities[i];
+          const dist = Math.hypot(player.x - enemy.x, player.y - enemy.y);
+          if (dist < 0.62) {
+            if (player.powerTimer > 0) {
+              // Bash enemy while shielded!
+              AudioManager.correct();
+              score += 75;
+              spawnBurst(enemy.x, enemy.y, '#FFE600', 16);
+              spawnFloatingText(enemy.x, enemy.y, '+75 BASH!', '#FFE600');
+              const farCells = MazeManager.getWalkableCells(grid, [], { col: Math.round(player.x), row: Math.round(player.y) }, 6);
+              const resetCell = farCells[0] || { col: 13, row: 11 };
+              enemy.col = resetCell.col;
+              enemy.row = resetCell.row;
+              enemy.x = resetCell.col;
+              enemy.y = resetCell.row;
+              updateHUD();
+            } else if (player.invulnTimer <= 0 && activeMode !== 'practice') {
+              // Lose 1 Life + Grace Period
+              AudioManager.wrong();
+              lives--;
+              streak = 1;
+              player.invulnTimer = 2.4;
+              spawnBurst(player.x, player.y, '#FF3B30', 20);
+              spawnFloatingText(player.x, player.y, 'OUCH! -1 ♥', '#FF3B30');
+              updateHUD();
+
+              if (lives <= 0) {
+                finishStage(false);
+                return;
+              }
+            }
+          }
+        }
+
+        // 4. Exit Portal Entry (Once 5 Questions Solved)
+        if (exitUnlocked) {
+          const distToExit = Math.hypot(player.x - portalCell.col, player.y - portalCell.row);
+          if (distToExit < 0.58) {
+            finishStage(true);
+          }
+        }
+      }
+
+      function finishStage(victory) {
+        isRunning = false;
+        if (animFrameId) cancelAnimationFrame(animFrameId);
+
+        const accuracy = totalHits > 0 ? Math.round((correctHits / totalHits) * 100) : 100;
+        let stars = 1;
+        if (victory) {
+          if (accuracy >= 85 && lives >= 2) stars = 3;
+          else if (accuracy >= 65) stars = 2;
+          ProgressManager.recordLevelComplete(activeLevel.id, score, stars);
+          AudioManager.levelClear();
+        } else {
+          stars = 0;
+          AudioManager.gameOver();
+        }
+
+        UIController.showResultScreen({
+          victory,
+          score,
+          accuracy,
+          timeTaken: Math.round(elapsedSeconds),
+          maxStreak,
+          stars,
+          level: activeLevel
+        });
+      }
+
+      // =====================================================================
+      // EFFECTS & HUD SYNC
+      // =====================================================================
+      function spawnBurst(gx, gy, color, count = 12) {
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+          const speed = 1.5 + Math.random() * 3.5;
+          particles.push({
+            x: gx + 0.5,
+            y: gy + 0.5,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 0.55,
+            maxLife: 0.55,
+            color
+          });
+        }
+      }
+
+      function spawnFloatingText(gx, gy, text, color) {
+        floatingTexts.push({
+          x: gx + 0.5,
+          y: gy + 0.2,
+          text,
+          color,
+          life: 0.95
+        });
+      }
+
+      function updateEffects(dt) {
+        particles.forEach(p => {
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+        });
+        particles = particles.filter(p => p.life > 0);
+
+        floatingTexts.forEach(f => {
+          f.y -= 1.1 * dt;
+          f.life -= dt;
+        });
+        floatingTexts = floatingTexts.filter(f => f.life > 0);
+      }
+
+      function updateHUD() {
+        document.getElementById('hud-level-badge').textContent = `LVL ${String(activeLevel.id).padStart(2, '0')} · ${activeLevel.topic.toUpperCase()}`;
+        const gradeMap = { G1_2: 'GRADES 1–2', G3_4: 'GRADES 3–4', G5_6: 'GRADES 5–6', G7_8: 'GRADES 7–8' };
+        document.getElementById('hud-mode-badge').textContent = gradeMap[activeLevel.grade] || 'ARCADE';
+
+        document.getElementById('hud-score').textContent = String(score).padStart(4, '0');
+        document.getElementById('hud-streak').textContent = `x${streak}`;
+
+        const timerBox = document.getElementById('hud-timer-box');
+        if (activeMode === 'timeattack') {
+          timerBox.classList.remove('hidden');
+        } else {
+          timerBox.classList.add('hidden');
+        }
+
+        const livesEl = document.getElementById('hud-lives');
+        if (activeMode === 'practice') {
+          livesEl.innerHTML = '<span class="text-[#2EFF7B] text-xs">∞</span>';
+        } else {
+          livesEl.textContent = '♥'.repeat(Math.max(0, lives)) + '♡'.repeat(Math.max(0, (activeMode === 'challenge' ? 2 : 3) - lives));
+        }
+
+        if (exitUnlocked) {
+          document.getElementById('hud-question').textContent = 'EXIT PORTAL OPEN! ENTER CENTER!';
+          document.getElementById('hud-status-banner').textContent = '★ GO TO EXIT ★';
+          document.getElementById('hud-status-banner').className = 'font-pixel text-[10px] sm:text-xs text-[#FFE600] animate-pulse';
+        } else {
+          document.getElementById('hud-question').textContent = currentQuestion ? currentQuestion.prompt : '';
+          if (activeMode === 'timeattack') {
+            document.getElementById('hud-status-banner').textContent = `SOLVED: ${questionsSolved}`;
+          } else {
+            document.getElementById('hud-status-banner').textContent = `PROGRESS: ${questionsSolved} / ${questionsRequired}`;
+          }
+          document.getElementById('hud-status-banner').className = 'font-pixel text-[10px] sm:text-xs text-[#2EFF7B]';
+        }
+      }
+
+      // =====================================================================
+      // 60 FPS RETRO NEON CANVAS RENDERER
+      // =====================================================================
+      function render() {
+        const cols = grid[0].length;
+        const rows = grid.length;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // 1. Subtle Cyber Grid Floor
+        ctx.fillStyle = '#070B19';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.strokeStyle = 'rgba(30, 107, 255, 0.12)';
+        ctx.lineWidth = 1;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const px = c * tileSize;
+            const py = r * tileSize;
+            if (grid[r][c] === 0) {
+              ctx.strokeRect(px, py, tileSize, tileSize);
+              // Tiny floor dot
+              ctx.fillStyle = 'rgba(56, 242, 255, 0.22)';
+              ctx.fillRect(px + tileSize / 2 - 1.5, py + tileSize / 2 - 1.5, 3, 3);
+            }
+          }
+        }
+
+        // 2. Neon Electric Blue Maze Walls
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            if (grid[r][c] === 1) {
+              const px = c * tileSize;
+              const py = r * tileSize;
+              const pad = 2;
+
+              ctx.fillStyle = '#0E296B';
+              ctx.fillRect(px + pad, py + pad, tileSize - pad * 2, tileSize - pad * 2);
+
+              ctx.strokeStyle = '#38F2FF';
+              ctx.lineWidth = 2;
+              ctx.strokeRect(px + pad + 1, py + pad + 1, tileSize - (pad + 1) * 2, tileSize - (pad + 1) * 2);
+            }
+          }
+        }
+
+        // 3. Center Exit Portal
+        const ex = portalCell.col * tileSize + tileSize / 2;
+        const ey = portalCell.row * tileSize + tileSize / 2;
+        const portalRadius = tileSize * 0.42;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(ex, ey, portalRadius, 0, Math.PI * 2);
+        if (exitUnlocked) {
+          const pulse = 0.75 + 0.25 * Math.sin(elapsedSeconds * 8);
+          ctx.fillStyle = `rgba(46, 255, 123, ${pulse})`;
+          ctx.shadowColor = '#2EFF7B';
+          ctx.shadowBlur = 16;
+          ctx.fill();
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.stroke();
+
+          ctx.fillStyle = '#070B19';
+          ctx.font = `bold ${Math.max(8, Math.floor(tileSize * 0.24))}px "Press Start 2P", monospace`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('EXIT', ex, ey + 1);
+        } else {
+          ctx.fillStyle = '#182244';
+          ctx.fill();
+          ctx.strokeStyle = '#4A5B8C';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = '#6D82BA';
+          ctx.font = `bold ${Math.max(8, Math.floor(tileSize * 0.28))}px "Press Start 2P", monospace`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('🔒', ex, ey + 1);
+        }
+        ctx.restore();
+
+        // 4. Power-Up Star Shield
+        if (powerUpEntity) {
+          const px = powerUpEntity.col * tileSize + tileSize / 2;
+          const py = powerUpEntity.row * tileSize + tileSize / 2;
+          const scale = 1 + 0.14 * Math.sin(powerUpEntity.pulse);
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.scale(scale, scale);
+          ctx.shadowColor = '#38F2FF';
+          ctx.shadowBlur = 14;
+          ctx.fillStyle = '#38F2FF';
+          ctx.beginPath();
+          ctx.arc(0, 0, tileSize * 0.32, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#070B19';
+          ctx.font = `${Math.floor(tileSize * 0.42)}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('⚡', 0, 1);
+          ctx.restore();
+        }
+
+        // 5. Moving Numerical Answer Tiles
+        answerEntities.forEach(ans => {
+          const ax = ans.x * tileSize + tileSize / 2;
+          const ay = ans.y * tileSize + tileSize / 2;
+          const boxSize = tileSize * 0.82;
+
+          ctx.save();
+          ctx.shadowColor = ans.color;
+          ctx.shadowBlur = 10;
+          ctx.fillStyle = ans.color;
+          roundRect(ctx, ax - boxSize / 2, ay - boxSize / 2, boxSize, boxSize, 7);
+          ctx.fill();
+
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.stroke();
+
+          // Adjust font size dynamically for longer strings like fractions (e.g. "6/12")
+          const len = ans.value.length;
+          const fontSize = len >= 4
+            ? Math.max(8, Math.floor(tileSize * 0.25))
+            : Math.max(10, Math.floor(tileSize * 0.34));
+
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = `bold ${fontSize}px "Press Start 2P", monospace`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(ans.value, ax, ay + 1);
+          ctx.restore();
+        });
+
+        // 6. Patrol Enemies (Arcade Bugs)
+        enemyEntities.forEach(enemy => {
+          const gx = enemy.x * tileSize + tileSize / 2;
+          const gy = enemy.y * tileSize + tileSize / 2;
+          const r = tileSize * 0.38;
+          const frightened = player.powerTimer > 0;
+
+          ctx.save();
+          ctx.fillStyle = frightened ? '#1E6BFF' : enemy.color;
+          ctx.shadowColor = frightened ? '#38F2FF' : enemy.color;
+          ctx.shadowBlur = 10;
+
+          // Classic Arcade Ghost/Bug Dome + Wavy Skirt
+          ctx.beginPath();
+          ctx.arc(gx, gy - r * 0.15, r, Math.PI, 0, false);
+          ctx.lineTo(gx + r, gy + r * 0.85);
+          ctx.lineTo(gx + r * 0.33, gy + r * 0.55);
+          ctx.lineTo(gx, gy + r * 0.85);
+          ctx.lineTo(gx - r * 0.33, gy + r * 0.55);
+          ctx.lineTo(gx - r, gy + r * 0.85);
+          ctx.closePath();
+          ctx.fill();
+
+          // Eyes
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(gx - r * 0.35, gy - r * 0.15, r * 0.26, 0, Math.PI * 2);
+          ctx.arc(gx + r * 0.35, gy - r * 0.15, r * 0.26, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = frightened ? '#FFE600' : '#070B19';
+          ctx.beginPath();
+          ctx.arc(gx - r * 0.35 + enemy.dir.dx * 2, gy - r * 0.15 + enemy.dir.dy * 2, r * 0.13, 0, Math.PI * 2);
+          ctx.arc(gx + r * 0.35 + enemy.dir.dx * 2, gy - r * 0.15 + enemy.dir.dy * 2, r * 0.13, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        // 7. Cheerful Yellow Smiley Player Character
+        const blinkSkip = player.invulnTimer > 0 && Math.floor(player.invulnTimer * 14) % 2 === 0;
+        if (!blinkSkip) {
+          const sx = player.x * tileSize + tileSize / 2;
+          const sy = player.y * tileSize + tileSize / 2;
+          const sr = tileSize * 0.41;
+
+          // Determine facing angle
+          let angle = 0;
+          if (player.dir.dx === 1) angle = 0;
+          else if (player.dir.dx === -1) angle = Math.PI;
+          else if (player.dir.dy === 1) angle = Math.PI / 2;
+          else if (player.dir.dy === -1) angle = -Math.PI / 2;
+
+          ctx.save();
+          ctx.translate(sx, sy);
+
+          // Power-Up Aura Ring
+          if (player.powerTimer > 0) {
+            ctx.beginPath();
+            ctx.arc(0, 0, sr + 5, 0, Math.PI * 2);
+            ctx.strokeStyle = '#38F2FF';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+          }
+
+          ctx.rotate(angle);
+          ctx.fillStyle = '#FFE600';
+          ctx.shadowColor = '#FFE600';
+          ctx.shadowBlur = 12;
+
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, sr, player.mouthAngle, Math.PI * 2 - player.mouthAngle);
+          ctx.closePath();
+          ctx.fill();
+
+          // Expressive Eye (positioned upright relative to movement)
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = '#070B19';
+          const eyeX = 0;
+          const eyeY = (player.dir.dx === -1) ? sr * 0.45 : -sr * 0.45;
+          ctx.beginPath();
+          ctx.arc(eyeX, eyeY, sr * 0.17, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(eyeX + 1, eyeY - 1, sr * 0.06, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // Glowing Queued-Direction Chevron Indicator (shows pre-turn direction before intersection)
+          const hasQueuedTurn = (player.nextDir.dx !== 0 || player.nextDir.dy !== 0) &&
+            (player.nextDir.dx !== player.dir.dx || player.nextDir.dy !== player.dir.dy);
+          if (hasQueuedTurn) {
+            const qx = sx + player.nextDir.dx * (sr + 7);
+            const qy = sy + player.nextDir.dy * (sr + 7);
+            const qAngle = Math.atan2(player.nextDir.dy, player.nextDir.dx);
+            ctx.save();
+            ctx.translate(qx, qy);
+            ctx.rotate(qAngle);
+            ctx.fillStyle = '#38F2FF';
+            ctx.shadowColor = '#38F2FF';
+            ctx.shadowBlur = 8;
+            ctx.beginPath();
+            ctx.moveTo(5, 0);
+            ctx.lineTo(-3, -4.5);
+            ctx.lineTo(-1, 0);
+            ctx.lineTo(-3, 4.5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        // 8. Burst Particles & Floating Score Text
+        particles.forEach(p => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x * tileSize - 3, p.y * tileSize - 3, 6, 6);
+          ctx.restore();
+        });
+
+        floatingTexts.forEach(f => {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, f.life * 1.4);
+          ctx.fillStyle = f.color;
+          ctx.font = `bold ${Math.max(10, Math.floor(tileSize * 0.3))}px "Press Start 2P", monospace`;
+          ctx.textAlign = 'center';
+          ctx.fillText(f.text, f.x * tileSize, f.y * tileSize);
+          ctx.restore();
+        });
+      }
+
+      function roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      return { startLevel, bufferDirection, clearBufferedDirectionIfNotHeld, togglePause, quitToMenu };
+    })();
+
+
+    /**
+     * =========================================================================
+     * MODULE 6: UI CONTROLLER (5-Screen Router, Inputs & Dashboards)
+     * =========================================================================
+     */
+    const UIController = (() => {
+      let selectedGrade = 'G1_2';
+      let selectedMode = 'adventure';
+      let currentLevelId = 1;
+      let crtEnabled = true;
+
+      const GRADE_FIRST_LEVEL = {
+        G1_2: 1,
+        G3_4: 4,
+        G5_6: 7,
+        G7_8: 10
+      };
+
+      const GRADE_NAMES = {
+        G1_2: 'Grades 1–2',
+        G3_4: 'Grades 3–4',
+        G5_6: 'Grades 5–6',
+        G7_8: 'Grades 7–8'
+      };
+
+      const MODE_NAMES = {
+        adventure: 'Maths Adventure',
+        timeattack: 'Time Attack (90s)',
+        challenge: 'Challenge Mode',
+        practice: 'Practice Mode'
+      };
+
+      function showScreen(name) {
+        ['menu', 'levels', 'game', 'result', 'progress'].forEach(s => {
+          document.getElementById(`screen-${s}`).classList.add('hidden');
+        });
+        document.getElementById(`screen-${name}`).classList.remove('hidden');
+
+        if (name === 'levels') renderLevelGrid();
+        if (name === 'progress') renderProgressDashboard();
+      }
+
+      function selectGrade(gradeKey) {
+        AudioManager.chomp();
+        selectedGrade = gradeKey;
+        currentLevelId = GRADE_FIRST_LEVEL[gradeKey] || 1;
+        document.getElementById('selected-grade-label').textContent = GRADE_NAMES[gradeKey];
+
+        document.querySelectorAll('#grade-selector-grid button').forEach(btn => {
+          btn.classList.toggle('arcade-btn-active', btn.dataset.grade === gradeKey);
+        });
+      }
+
+      function selectMode(modeKey) {
+        AudioManager.chomp();
+        selectedMode = modeKey;
+        document.getElementById('selected-mode-label').textContent = MODE_NAMES[modeKey];
+
+        document.querySelectorAll('#mode-selector-grid button').forEach(btn => {
+          btn.classList.toggle('arcade-btn-active', btn.dataset.mode === modeKey);
+        });
+      }
+
+      function quickStart() {
+        AudioManager.chomp();
+        launchLevel(currentLevelId);
+      }
+
+      function launchLevel(levelId) {
+        if (document.activeElement && typeof document.activeElement.blur === 'function') {
+          document.activeElement.blur();
+        }
+        currentLevelId = levelId;
+        showScreen('game');
+        GameEngine.startLevel(levelId, selectedMode);
+      }
+
+      function playNextLevel() {
+        const nextId = currentLevelId < QuestionEngine.LEVELS_CATALOG.length ? currentLevelId + 1 : 1;
+        launchLevel(nextId);
+      }
+
+      function replayLevel() {
+        launchLevel(currentLevelId);
+      }
+
+      function toggleCRT() {
+        crtEnabled = !crtEnabled;
+        document.getElementById('crt-layer').classList.toggle('hidden', !crtEnabled);
+        document.getElementById('btn-crt').textContent = `CRT: ${crtEnabled ? 'ON' : 'OFF'}`;
+      }
+
+      function renderLevelGrid() {
+        const gridEl = document.getElementById('levels-grid');
+        const stats = ProgressManager.getStats();
+        gridEl.innerHTML = '';
+
+        let totalStars = 0;
+        QuestionEngine.LEVELS_CATALOG.forEach(lvl => {
+          const stars = stats.levelStars[lvl.id] || 0;
+          totalStars += stars;
+          // Allow playing any level in selected grade or unlocked progression
+          const unlocked = lvl.id <= Math.max(stats.unlockedLevel, GRADE_FIRST_LEVEL[selectedGrade] + 2);
+          const starStr = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+
+          const card = document.createElement('button');
+          card.className = `arcade-btn p-3 rounded-xl text-left flex flex-col justify-between gap-1.5 ${unlocked ? '' : 'opacity-50 cursor-not-allowed'}`;
+          card.disabled = !unlocked;
+          card.innerHTML = `
+            <div class="flex items-center justify-between w-full">
+              <span class="font-pixel text-[10px] text-[#38F2FF]">STAGE ${String(lvl.id).padStart(2, '0')}</span>
+              <span class="font-pixel text-[9px] px-1.5 py-0.5 rounded bg-[#070B19] text-[#FFE600]">${GRADE_NAMES[lvl.grade]}</span>
+            </div>
+            <div class="font-pixel text-xs text-white leading-snug mt-0.5">${lvl.topic}</div>
+            <div class="font-vt text-base text-gray-300">${lvl.title} · ${lvl.difficulty}</div>
+            <div class="flex items-center justify-between w-full pt-1 border-t border-[#1E6BFF]/40 text-sm">
+              <span>${unlocked ? starStr : '🔒 LOCKED'}</span>
+              <span class="font-pixel text-[9px] text-[#2EFF7B]">${unlocked ? 'PLAY ▶' : ''}</span>
+            </div>
+          `;
+          if (unlocked) {
+            card.onclick = () => {
+              AudioManager.chomp();
+              launchLevel(lvl.id);
+            };
+          }
+          gridEl.appendChild(card);
+        });
+
+        document.getElementById('levels-star-summary').textContent = `⭐ ${totalStars} / ${QuestionEngine.LEVELS_CATALOG.length * 3}`;
+      }
+
+      function showResultScreen(data) {
+        showScreen('result');
+        const badge = document.getElementById('result-badge');
+        const title = document.getElementById('result-title');
+        const nextBtn = document.getElementById('btn-next-level');
+
+        if (data.victory) {
+          badge.textContent = `STAGE ${String(data.level.id).padStart(2, '0')} · ${data.level.topic.toUpperCase()}`;
+          badge.className = 'font-pixel text-xs px-4 py-1.5 rounded-full bg-[#2EFF7B]/20 border border-[#2EFF7B] text-[#2EFF7B]';
+          title.textContent = 'STAGE COMPLETE!';
+          nextBtn.classList.remove('hidden');
+          document.getElementById('result-feedback').textContent =
+            data.stars === 3
+              ? 'Flawless Arcade Master! 3 Stars earned!'
+              : 'Great calculation and maze navigation! Try for 3 Stars next!';
+        } else {
+          badge.textContent = 'OUT OF LIVES';
+          badge.className = 'font-pixel text-xs px-4 py-1.5 rounded-full bg-[#FF2E93]/20 border border-[#FF2E93] text-[#FF2E93]';
+          title.textContent = 'GAME OVER';
+          nextBtn.classList.add('hidden');
+          document.getElementById('result-feedback').textContent =
+            'Watch out for patrol bugs and double-check your mental math before chomping!';
+        }
+
+        document.getElementById('result-stars').innerHTML =
+          '<span>⭐</span>'.repeat(data.stars) + '<span class="opacity-30">⭐</span>'.repeat(3 - data.stars);
+        document.getElementById('res-score').textContent = data.score;
+        document.getElementById('res-accuracy').textContent = `${data.accuracy}%`;
+        document.getElementById('res-time').textContent = `${data.timeTaken}s`;
+        document.getElementById('res-streak').textContent = `x${data.maxStreak}`;
+      }
+
+      function renderProgressDashboard() {
+        const stats = ProgressManager.getStats();
+        const overallAcc = stats.totalAttempts > 0 ? Math.round((stats.totalSolved / stats.totalAttempts) * 100) : 0;
+        const clearedCount = Object.keys(stats.levelStars).length;
+
+        document.getElementById('prog-highscore').textContent = stats.highScore;
+        document.getElementById('prog-solved').textContent = stats.totalSolved;
+        document.getElementById('prog-accuracy').textContent = `${overallAcc}%`;
+        document.getElementById('prog-levels').textContent = `${clearedCount} / ${QuestionEngine.LEVELS_CATALOG.length}`;
+
+        const listEl = document.getElementById('prog-topics-list');
+        listEl.innerHTML = '';
+
+        QuestionEngine.LEVELS_CATALOG.forEach(lvl => {
+          const tStat = stats.topicStats[lvl.topic] || { solved: 0, attempts: 0 };
+          const pct = tStat.attempts > 0 ? Math.round((tStat.solved / tStat.attempts) * 100) : 0;
+          const stars = stats.levelStars[lvl.id] || 0;
+
+          listEl.innerHTML += `
+            <div class="bg-[#0D142B] border border-[#1E6BFF] rounded-lg p-2.5">
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-pixel text-[10px] text-white">${lvl.topic}</span>
+                <span class="font-pixel text-[10px] text-[#FFE600]">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>
+              </div>
+              <div class="w-full h-3 bg-[#070B19] rounded-full overflow-hidden border border-[#38F2FF]/40">
+                <div class="h-full bg-gradient-to-r from-[#1E6BFF] to-[#2EFF7B]" style="width: ${pct}%"></div>
+              </div>
+              <div class="flex justify-between font-vt text-sm text-gray-300 mt-1">
+                <span>Solved: ${tStat.solved} / ${tStat.attempts}</span>
+                <span>Accuracy: ${pct}%</span>
+              </div>
+            </div>
+          `;
+        });
+      }
+
+      return {
+        showScreen,
+        selectGrade,
+        selectMode,
+        quickStart,
+        launchLevel,
+        playNextLevel,
+        replayLevel,
+        toggleCRT,
+        renderLevelGrid,
+        showResultScreen,
+        renderProgressDashboard
+      };
+    })();
+
+
+    /**
+     * =========================================================================
+     * MODULE 7: UNIFIED KEYBOARD, VIRTUAL D-PAD & TOUCH SWIPE INPUT CONTROLLER
+     * =========================================================================
+     */
+    const InputController = (() => {
+      const heldStack = []; // Tracks order of currently held directions (most recent wins)
+
+      const DIR_VECTORS = {
+        up: { dx: 0, dy: -1 },
+        down: { dx: 0, dy: 1 },
+        left: { dx: -1, dy: 0 },
+        right: { dx: 1, dy: 0 }
+      };
+
+      const KEY_TO_DIR = {
+        arrowup: 'up',
+        w: 'up',
+        arrowdown: 'down',
+        s: 'down',
+        arrowleft: 'left',
+        a: 'left',
+        arrowright: 'right',
+        d: 'right'
+      };
+
+      function syncDPadVisuals() {
+        const dpad = document.getElementById('arcade-dpad');
+        if (!dpad) return;
+        dpad.querySelectorAll('button[data-dir]').forEach(btn => {
+          const isPressed = heldStack.includes(btn.dataset.dir);
+          btn.classList.toggle('arcade-btn-active', isPressed);
+        });
+      }
+
+      function engageDirection(dirName) {
+        const vec = DIR_VECTORS[dirName];
+        if (!vec) return;
+        const existingIdx = heldStack.indexOf(dirName);
+        if (existingIdx !== -1) heldStack.splice(existingIdx, 1);
+        heldStack.push(dirName);
+        GameEngine.bufferDirection(vec.dx, vec.dy);
+        syncDPadVisuals();
+      }
+
+      function disengageDirection(dirName) {
+        const vec = DIR_VECTORS[dirName];
+        const idx = heldStack.indexOf(dirName);
+        if (idx !== -1) heldStack.splice(idx, 1);
+        syncDPadVisuals();
+
+        if (heldStack.length > 0) {
+          const topDir = heldStack[heldStack.length - 1];
+          const topVec = DIR_VECTORS[topDir];
+          GameEngine.bufferDirection(topVec.dx, topVec.dy);
+        } else if (vec) {
+          GameEngine.clearBufferedDirectionIfNotHeld(vec.dx, vec.dy);
+        }
+      }
+
+      function getHeldDirection() {
+        if (heldStack.length === 0) return null;
+        return DIR_VECTORS[heldStack[heldStack.length - 1]] || null;
+      }
+
+      function pressVirtualDir(dirName, dx, dy, event) {
+        if (event) event.preventDefault();
+        if (document.activeElement && typeof document.activeElement.blur === 'function') {
+          document.activeElement.blur();
+        }
+        engageDirection(dirName);
+      }
+
+      function releaseVirtualDir(dirName) {
+        disengageDirection(dirName);
+      }
+
+      window.addEventListener('keydown', (e) => {
+        const key = e.key.toLowerCase();
+        const gameScreenVisible = !document.getElementById('screen-game').classList.contains('hidden');
+
+        if (gameScreenVisible && ['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) {
+          e.preventDefault();
+        }
+
+        if (KEY_TO_DIR[key]) {
+          if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
+            document.activeElement.blur();
+          }
+          if (!e.repeat) {
+            engageDirection(KEY_TO_DIR[key]);
+          } else {
+            const vec = DIR_VECTORS[KEY_TO_DIR[key]];
+            GameEngine.bufferDirection(vec.dx, vec.dy);
+          }
+        } else if (key === 'p' || key === 'escape') {
+          if (gameScreenVisible) GameEngine.togglePause();
+        }
+      }, { passive: false });
+
+      window.addEventListener('keyup', (e) => {
+        const key = e.key.toLowerCase();
+        if (KEY_TO_DIR[key]) {
+          disengageDirection(KEY_TO_DIR[key]);
+        }
+      });
+
+      window.addEventListener('blur', () => {
+        heldStack.length = 0;
+        syncDPadVisuals();
+      });
+
+      return { getHeldDirection, pressVirtualDir, releaseVirtualDir };
+    })();
+
+    // Touch Swipe Support on Maze Canvas
+    let touchStartX = 0;
+    let touchStartY = 0;
+    const canvasWrap = document.getElementById('canvas-wrapper');
+    canvasWrap.addEventListener('touchstart', (e) => {
+      if (e.touches.length > 0) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    canvasWrap.addEventListener('touchend', (e) => {
+      if (e.changedTouches.length > 0) {
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) > 18) {
+          if (Math.abs(dx) > Math.abs(dy)) {
+            GameEngine.bufferDirection(dx > 0 ? 1 : -1, 0);
+          } else {
+            GameEngine.bufferDirection(0, dy > 0 ? 1 : -1);
+          }
+        }
+      }
+    }, { passive: true });
+  </script>
+</body>
+</html>

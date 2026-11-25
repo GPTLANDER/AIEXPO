@@ -1,0 +1,1773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>PERCENT EATER 3D - WebGL Neon Math Battle</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts for retro arcade and clean UI -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,700;0,800;1,700&family=Orbitron:wght@600;800;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <!-- Three.js ES Module Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+  <style>
+    * {
+      user-select: none;
+      -webkit-user-select: none;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #030712;
+      color: #f3f4f6;
+      font-family: 'Chakra Petch', sans-serif;
+      overflow: hidden;
+      touch-action: none;
+    }
+    .font-orbitron {
+      font-family: 'Orbitron', monospace;
+    }
+    .neon-text-blue {
+      text-shadow: 0 0 10px rgba(0, 217, 255, 0.8), 0 0 20px rgba(0, 162, 255, 0.6), 0 0 40px rgba(0, 115, 255, 0.4);
+    }
+    .neon-text-orange {
+      text-shadow: 0 0 10px rgba(255, 115, 0, 0.9), 0 0 25px rgba(255, 60, 0, 0.7), 0 0 45px rgba(230, 40, 0, 0.5);
+    }
+    .neon-text-gold {
+      text-shadow: 0 0 10px rgba(255, 225, 0, 0.9), 0 0 25px rgba(255, 180, 0, 0.8);
+    }
+    .neon-box-blue {
+      box-shadow: 0 0 15px rgba(0, 217, 255, 0.35), inset 0 0 15px rgba(0, 217, 255, 0.15);
+      border-color: #00d9ff;
+    }
+    .neon-box-orange {
+      box-shadow: 0 0 15px rgba(255, 115, 0, 0.35), inset 0 0 15px rgba(255, 115, 0, 0.15);
+      border-color: #ff7300;
+    }
+    /* Glow pulse animation for buttons */
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); filter: brightness(1); }
+      50% { transform: scale(1.02); filter: brightness(1.25); }
+    }
+    .pulse-btn:hover {
+      animation: pulseGlow 1.2s infinite ease-in-out;
+    }
+    /* Custom scrollbar just in case */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1f2937;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="relative w-screen h-screen flex flex-col justify-center items-center bg-[#020510]">
+
+  <!-- Screen Shake Container for 3D WebGL Arena -->
+  <div id="gameViewport" class="relative w-full h-full flex items-center justify-center z-10 overflow-hidden">
+    
+    <!-- FULLSCREEN 3D WEBGL MOUNT -->
+    <div id="webglContainer" class="absolute inset-0 w-full h-full"></div>
+
+    <!-- IN-GAME HUD OVERLAY (Visible during active battle) -->
+    <div id="gameHUD" class="absolute top-0 left-0 right-0 p-4 pointer-events-none hidden flex justify-between items-start z-20">
+      
+      <!-- Player 1: EVEN EATER (Electric Blue) -->
+      <div class="flex items-center gap-3 md:gap-4 bg-gray-900/80 backdrop-blur-md px-4 md:px-5 py-2.5 md:py-3 rounded-2xl border-2 border-cyan-400/80 shadow-[0_0_20px_rgba(0,217,255,0.4)] pointer-events-auto">
+        <div class="w-11 h-11 md:w-12 md:h-12 rounded-xl bg-cyan-500/20 border border-cyan-400 flex flex-col items-center justify-center font-orbitron font-extrabold text-cyan-300 text-base md:text-lg">
+          <span>P1</span>
+          <span class="text-[8px] md:text-[9px] -mt-1 text-cyan-400/80">ARROWS</span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-orbitron font-bold tracking-wider text-cyan-300 text-xs md:text-sm">EVEN EATER</span>
+            <span class="hidden sm:inline-block px-2 py-0.5 rounded text-[10px] bg-cyan-500/20 text-cyan-200 border border-cyan-500/40">DIV BY 2</span>
+          </div>
+          <div class="flex items-baseline gap-3 mt-0.5">
+            <span id="p1Score" class="font-orbitron text-2xl md:text-3xl font-black text-cyan-400 neon-text-blue">0</span>
+            <span id="p1StreakBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-cyan-500/30 text-cyan-300 border border-cyan-400 font-bold hidden">STREAK: 0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center Match Timer & Camera/Controls -->
+      <div class="flex flex-col items-center pointer-events-auto">
+        <div class="bg-gray-950/90 backdrop-blur-md px-4 md:px-6 py-2 rounded-2xl border border-cyan-500/40 shadow-xl flex items-center gap-3 md:gap-4">
+          <div class="text-center">
+            <div class="text-[9px] md:text-[10px] tracking-widest text-gray-400 font-bold uppercase">Time Left</div>
+            <div id="hudTimer" class="font-orbitron font-black text-2xl md:text-3xl text-yellow-400 tracking-wider">90</div>
+          </div>
+          <button id="hudCamBtn" class="px-2.5 py-2 rounded-xl bg-cyan-950/80 hover:bg-cyan-900 active:scale-95 text-cyan-300 text-xs font-orbitron font-bold transition-all border border-cyan-500/50" title="Switch 3D Camera Angle (C)">
+            🎥 3D
+          </button>
+          <button id="hudPauseBtn" class="p-2 rounded-xl bg-gray-800 hover:bg-gray-700 active:scale-95 text-gray-300 transition-all border border-gray-600" title="Pause Game (ESC or P)">
+            <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+          </button>
+          <button id="hudAudioBtn" class="p-2 rounded-xl bg-gray-800 hover:bg-gray-700 active:scale-95 text-gray-300 transition-all border border-gray-600" title="Toggle Sound">
+            <span id="hudAudioIcon" class="text-sm">🔊</span>
+          </button>
+        </div>
+        <div id="arenaAlert" class="mt-2 text-xs font-bold font-orbitron tracking-wide text-yellow-300 opacity-0 transition-opacity uppercase px-3 py-1 rounded bg-black/75 border border-yellow-500/50">
+          GOLDEN PERC DROPPED!
+        </div>
+      </div>
+
+      <!-- Player 2: ODD EATER (Neon Orange) -->
+      <div class="flex items-center gap-3 md:gap-4 bg-gray-900/80 backdrop-blur-md px-4 md:px-5 py-2.5 md:py-3 rounded-2xl border-2 border-orange-500/80 shadow-[0_0_20px_rgba(255,115,0,0.4)] pointer-events-auto">
+        <div class="text-right">
+          <div class="flex items-center justify-end gap-2">
+            <span class="hidden sm:inline-block px-2 py-0.5 rounded text-[10px] bg-orange-500/20 text-orange-200 border border-orange-500/40">NOT DIV BY 2</span>
+            <span class="font-orbitron font-bold tracking-wider text-orange-400 text-xs md:text-sm">ODD EATER</span>
+          </div>
+          <div class="flex items-baseline justify-end gap-3 mt-0.5">
+            <span id="p2StreakBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-orange-500/30 text-orange-300 border border-orange-400 font-bold hidden">STREAK: 0</span>
+            <span id="p2Score" class="font-orbitron text-2xl md:text-3xl font-black text-orange-400 neon-text-orange">0</span>
+          </div>
+        </div>
+        <div class="w-11 h-11 md:w-12 md:h-12 rounded-xl bg-orange-500/20 border border-orange-400 flex flex-col items-center justify-center font-orbitron font-extrabold text-orange-300 text-base md:text-lg">
+          <span>P2</span>
+          <span class="text-[8px] md:text-[9px] -mt-1 text-orange-400/80">WASD</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- TOUCH CONTROLS OVERLAY (For Mobile / Tablet touch support) -->
+    <div id="touchControls" class="absolute inset-0 pointer-events-none hidden z-30 flex justify-between items-end p-6">
+      <!-- Player 2 Touch D-Pad (WASD / Left) -->
+      <div class="pointer-events-auto bg-black/40 backdrop-blur-md p-3 rounded-2xl border border-orange-500/40 flex flex-col items-center">
+        <span class="text-[10px] text-orange-300 font-bold mb-1">P2 (ODD)</span>
+        <button id="btnW" class="w-12 h-12 m-1 bg-orange-600/60 active:bg-orange-500 rounded-lg text-white font-bold text-lg border border-orange-400">W</button>
+        <div class="flex">
+          <button id="btnA" class="w-12 h-12 m-1 bg-orange-600/60 active:bg-orange-500 rounded-lg text-white font-bold text-lg border border-orange-400">A</button>
+          <button id="btnS" class="w-12 h-12 m-1 bg-orange-600/60 active:bg-orange-500 rounded-lg text-white font-bold text-lg border border-orange-400">S</button>
+          <button id="btnD" class="w-12 h-12 m-1 bg-orange-600/60 active:bg-orange-500 rounded-lg text-white font-bold text-lg border border-orange-400">D</button>
+        </div>
+      </div>
+      <!-- Player 1 Touch D-Pad (Arrows / Right) -->
+      <div class="pointer-events-auto bg-black/40 backdrop-blur-md p-3 rounded-2xl border border-cyan-500/40 flex flex-col items-center">
+        <span class="text-[10px] text-cyan-300 font-bold mb-1">P1 (EVEN)</span>
+        <button id="btnUp" class="w-12 h-12 m-1 bg-cyan-600/60 active:bg-cyan-500 rounded-lg text-white font-bold text-lg border border-cyan-400">▲</button>
+        <div class="flex">
+          <button id="btnLeft" class="w-12 h-12 m-1 bg-cyan-600/60 active:bg-cyan-500 rounded-lg text-white font-bold text-lg border border-cyan-400">◀</button>
+          <button id="btnDown" class="w-12 h-12 m-1 bg-cyan-600/60 active:bg-cyan-500 rounded-lg text-white font-bold text-lg border border-cyan-400">▼</button>
+          <button id="btnRight" class="w-12 h-12 m-1 bg-cyan-600/60 active:bg-cyan-500 rounded-lg text-white font-bold text-lg border border-cyan-400">▶</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- UI OVERLAYS & MODALS -->
+
+    <!-- 1. WELCOME SCREEN -->
+    <div id="screenWelcome" class="absolute inset-0 bg-[#020510]/85 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center z-40 transition-opacity">
+      <div class="max-w-3xl flex flex-col items-center">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/50 text-cyan-300 text-xs font-bold tracking-widest uppercase mb-3">
+          ⚡ WebGL 3D • 2-Player Local Arcade Math Battle ⚡
+        </div>
+        <h1 class="font-orbitron text-5xl md:text-7xl font-black tracking-tight text-white mb-2 drop-shadow-[0_0_25px_rgba(0,217,255,0.4)]">
+          PERCENT <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-emerald-300 to-orange-400">EATER 3D</span>
+        </h1>
+        <p class="text-gray-200 text-base md:text-lg max-w-xl font-medium mb-8">
+          Slither across the glowing 3D cyber grid! Devour percentage orbs matching your parity rule, rack up streak bonuses, and dominate the arena!
+        </p>
+
+        <!-- Player Setup Visual Badges -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-2xl mb-8">
+          <!-- P1 Even -->
+          <div class="bg-gray-900/90 border-2 border-cyan-400/80 rounded-2xl p-5 text-left neon-box-blue relative overflow-hidden">
+            <div class="absolute -right-4 -bottom-4 w-20 h-20 bg-cyan-500/10 rounded-full blur-xl"></div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="font-orbitron font-extrabold text-cyan-400 text-lg">PLAYER 1: EVEN</span>
+              <span class="px-2 py-0.5 bg-cyan-500/20 text-cyan-300 text-xs font-bold rounded">ARROW KEYS</span>
+            </div>
+            <div class="text-xs text-gray-300 space-y-1">
+              <p>🎯 <strong class="text-cyan-300">Target:</strong> Even percentages (ends in 0, 2, 4, 6, 8)</p>
+              <p>✨ <strong class="text-white">Examples:</strong> <span class="text-cyan-300 font-bold">10%, 24%, 48%, 62%, 100%</span></p>
+              <p>🚫 <strong class="text-red-400">Wrong:</strong> Eating odd numbers causes -5 pts</p>
+            </div>
+          </div>
+
+          <!-- P2 Odd -->
+          <div class="bg-gray-900/90 border-2 border-orange-500/80 rounded-2xl p-5 text-left neon-box-orange relative overflow-hidden">
+            <div class="absolute -right-4 -bottom-4 w-20 h-20 bg-orange-500/10 rounded-full blur-xl"></div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="font-orbitron font-extrabold text-orange-400 text-lg">PLAYER 2: ODD</span>
+              <span class="px-2 py-0.5 bg-orange-500/20 text-orange-300 text-xs font-bold rounded">W A S D</span>
+            </div>
+            <div class="text-xs text-gray-300 space-y-1">
+              <p>🎯 <strong class="text-orange-300">Target:</strong> Odd percentages (ends in 1, 3, 5, 7, 9)</p>
+              <p>✨ <strong class="text-white">Examples:</strong> <span class="text-orange-300 font-bold">11%, 37%, 53%, 71%, 99%</span></p>
+              <p>🚫 <strong class="text-red-400">Wrong:</strong> Eating even numbers causes -5 pts</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Start / Setup Buttons -->
+        <div class="flex flex-col sm:flex-row gap-4 w-full max-w-md">
+          <button id="btnGoToSetup" class="flex-1 py-4 px-8 rounded-xl font-orbitron font-extrabold text-lg text-black bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 active:scale-95 shadow-[0_0_30px_rgba(0,217,255,0.6)] pulse-btn transition-all">
+            CONFIG & PLAY
+          </button>
+          <button id="btnQuickPlay" class="py-4 px-6 rounded-xl font-orbitron font-bold text-sm text-cyan-300 bg-gray-900/90 hover:bg-gray-800 border border-cyan-400/50 hover:border-cyan-300 transition-all">
+            QUICK START (90s)
+          </button>
+        </div>
+
+        <div class="mt-6 flex flex-wrap justify-center items-center gap-4 text-xs text-gray-300">
+          <span>🎮 Single Keyboard 2-Player</span>
+          <span>•</span>
+          <span>🎥 Toggleable 3D Camera (C)</span>
+          <span>•</span>
+          <span>🌟 Golden Orbs (+25)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. GAME SETUP MODAL -->
+    <div id="screenSetup" class="absolute inset-0 bg-[#020510]/85 backdrop-blur-md flex flex-col items-center justify-center p-6 hidden z-40">
+      <div class="bg-gray-950/95 border border-cyan-500/40 rounded-3xl p-6 md:p-8 max-w-xl w-full shadow-[0_0_50px_rgba(0,0,0,0.8)]">
+        <h2 class="font-orbitron text-3xl font-black text-center text-white mb-6">
+          3D BATTLE <span class="text-cyan-400">SETTINGS</span>
+        </h2>
+
+        <!-- Match Duration Selection -->
+        <div class="mb-5">
+          <label class="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2">Round Duration</label>
+          <div class="grid grid-cols-3 gap-3">
+            <button class="duration-opt py-3 rounded-xl border border-gray-700 bg-gray-900 font-orbitron text-sm font-bold text-gray-300 hover:border-cyan-400 transition" data-duration="60">
+              60s<br><span class="text-[10px] text-gray-400 font-normal">Quick</span>
+            </button>
+            <button class="duration-opt py-3 rounded-xl border-2 border-cyan-400 bg-cyan-500/20 font-orbitron text-sm font-bold text-cyan-300 transition" data-duration="90">
+              90s<br><span class="text-[10px] text-cyan-200 font-normal">Standard</span>
+            </button>
+            <button class="duration-opt py-3 rounded-xl border border-gray-700 bg-gray-900 font-orbitron text-sm font-bold text-gray-300 hover:border-cyan-400 transition" data-duration="120">
+              120s<br><span class="text-[10px] text-gray-400 font-normal">Marathon</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Difficulty Selection -->
+        <div class="mb-5">
+          <label class="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2">Difficulty / Target Age</label>
+          <div class="grid grid-cols-3 gap-3">
+            <button class="diff-opt py-3 px-2 rounded-xl border border-gray-700 bg-gray-900 font-orbitron text-xs font-bold text-gray-300 hover:border-emerald-400 transition" data-diff="beginner">
+              BEGINNER<br><span class="text-[9px] text-gray-400 font-normal">Ages 8-10 (Gentle)</span>
+            </button>
+            <button class="diff-opt py-3 px-2 rounded-xl border-2 border-emerald-400 bg-emerald-500/20 font-orbitron text-xs font-bold text-emerald-300 transition" data-diff="intermediate">
+              INTERMEDIATE<br><span class="text-[9px] text-emerald-200 font-normal">Ages 11-12 (Classic)</span>
+            </button>
+            <button class="diff-opt py-3 px-2 rounded-xl border border-gray-700 bg-gray-900 font-orbitron text-xs font-bold text-gray-300 hover:border-emerald-400 transition" data-diff="advanced">
+              ADVANCED<br><span class="text-[9px] text-gray-400 font-normal">Ages 13-14 (Speedy)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Boundary Rule -->
+        <div class="mb-6">
+          <label class="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2">Arena Boundary</label>
+          <div class="grid grid-cols-2 gap-3">
+            <button class="bound-opt py-2.5 rounded-xl border-2 border-cyan-400 bg-cyan-500/20 font-bold text-sm text-cyan-300 transition" data-bound="wrap">
+              🌌 Wrap-Around Portals
+            </button>
+            <button class="bound-opt py-2.5 rounded-xl border border-gray-700 bg-gray-900 font-bold text-sm text-gray-300 hover:border-cyan-400 transition" data-bound="bounce">
+              ⚡ Solid Energy Rails (-2 pts)
+            </button>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex gap-4">
+          <button id="btnCancelSetup" class="flex-1 py-3 rounded-xl border border-gray-700 bg-gray-900 font-orbitron font-bold text-gray-300 hover:bg-gray-800 transition">
+            BACK
+          </button>
+          <button id="btnStartGame" class="flex-2 py-3 px-8 rounded-xl font-orbitron font-extrabold text-black bg-gradient-to-r from-cyan-400 to-emerald-400 hover:brightness-110 active:scale-95 shadow-lg transition">
+            ENTER 3D ARENA
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. COUNTDOWN SCREEN OVERLAY -->
+    <div id="screenCountdown" class="absolute inset-0 bg-black/50 backdrop-blur-xs flex flex-col items-center justify-center hidden z-50 pointer-events-none">
+      <div id="countdownNumber" class="font-orbitron text-8xl md:text-9xl font-black text-yellow-300 neon-text-gold scale-125 transition-all duration-300">
+        3
+      </div>
+      <div id="countdownSub" class="text-gray-100 font-orbitron tracking-widest text-lg mt-4 uppercase drop-shadow">
+        GET READY!
+      </div>
+    </div>
+
+    <!-- 4. PAUSE MODAL -->
+    <div id="screenPause" class="absolute inset-0 bg-black/75 backdrop-blur-md flex flex-col items-center justify-center p-6 hidden z-50">
+      <div class="bg-gray-950 border border-yellow-500/60 rounded-3xl p-8 max-w-sm w-full text-center shadow-[0_0_40px_rgba(255,200,0,0.3)]">
+        <h3 class="font-orbitron text-4xl font-black text-yellow-400 mb-2">PAUSED</h3>
+        <p class="text-sm text-gray-400 mb-6">Take a breath, crunch the digits.</p>
+        <div class="flex flex-col gap-3">
+          <button id="btnResume" class="py-3 rounded-xl font-orbitron font-bold bg-yellow-400 text-black hover:bg-yellow-300 active:scale-95 transition">
+            RESUME (ESC)
+          </button>
+          <button id="btnRestart" class="py-3 rounded-xl font-orbitron font-bold bg-gray-900 border border-gray-700 text-white hover:bg-gray-800 transition">
+            RESTART ROUND
+          </button>
+          <button id="btnExitToMenu" class="py-3 rounded-xl font-orbitron font-bold bg-red-950/60 border border-red-500/50 text-red-300 hover:bg-red-900/60 transition">
+            QUIT TO MENU
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. RESULTS & VICTORY SCREEN -->
+    <div id="screenResults" class="absolute inset-0 bg-[#020510]/85 backdrop-blur-md flex flex-col items-center justify-center p-4 md:p-8 hidden z-50 overflow-y-auto">
+      <div class="max-w-2xl w-full bg-gray-950/95 border-2 border-cyan-400/50 rounded-3xl p-6 md:p-8 shadow-[0_0_60px_rgba(0,217,255,0.3)] text-center relative">
+        
+        <div id="winnerBanner" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full font-orbitron font-black text-sm tracking-widest uppercase mb-2">
+          MATCH CONCLUDED
+        </div>
+
+        <h2 id="winnerText" class="font-orbitron text-4xl md:text-5xl font-black mb-6 tracking-tight">
+          PLAYER 1 WINS!
+        </h2>
+
+        <!-- Scoreboard Comparison Grid -->
+        <div class="grid grid-cols-2 gap-4 mb-6">
+          <!-- P1 Box -->
+          <div class="bg-cyan-950/30 border-2 border-cyan-400/80 rounded-2xl p-4 text-left">
+            <div class="flex justify-between items-center mb-2">
+              <span class="font-orbitron font-bold text-cyan-300 text-sm">P1: EVEN</span>
+              <span id="resP1Trophy" class="text-xl">🏆</span>
+            </div>
+            <div class="font-orbitron text-4xl font-black text-cyan-400 neon-text-blue mb-3" id="resP1Score">0</div>
+            <div class="text-xs text-gray-300 space-y-1">
+              <div class="flex justify-between"><span>Correct Eaten:</span><strong id="resP1Correct" class="text-white">0</strong></div>
+              <div class="flex justify-between"><span>Mistakes:</span><strong id="resP1Wrong" class="text-red-400">0</strong></div>
+              <div class="flex justify-between"><span>Max Streak:</span><strong id="resP1Streak" class="text-yellow-300">0</strong></div>
+              <div class="flex justify-between"><span>Accuracy:</span><strong id="resP1Acc" class="text-cyan-300">100%</strong></div>
+              <div class="flex justify-between" id="p1FlawlessRow"><span class="text-emerald-400">Flawless Bonus:</span><strong class="text-emerald-300" id="resP1Bonus">+0</strong></div>
+            </div>
+          </div>
+
+          <!-- P2 Box -->
+          <div class="bg-orange-950/30 border-2 border-orange-500/80 rounded-2xl p-4 text-left">
+            <div class="flex justify-between items-center mb-2">
+              <span class="font-orbitron font-bold text-orange-300 text-sm">P2: ODD</span>
+              <span id="resP2Trophy" class="text-xl">🥈</span>
+            </div>
+            <div class="font-orbitron text-4xl font-black text-orange-400 neon-text-orange mb-3" id="resP2Score">0</div>
+            <div class="text-xs text-gray-300 space-y-1">
+              <div class="flex justify-between"><span>Correct Eaten:</span><strong id="resP2Correct" class="text-white">0</strong></div>
+              <div class="flex justify-between"><span>Mistakes:</span><strong id="resP2Wrong" class="text-red-400">0</strong></div>
+              <div class="flex justify-between"><span>Max Streak:</span><strong id="resP2Streak" class="text-yellow-300">0</strong></div>
+              <div class="flex justify-between"><span>Accuracy:</span><strong id="resP2Acc" class="text-orange-300">100%</strong></div>
+              <div class="flex justify-between" id="p2FlawlessRow"><span class="text-emerald-400">Flawless Bonus:</span><strong class="text-emerald-300" id="resP2Bonus">+0</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="tiebreakReason" class="text-xs text-yellow-300/90 font-medium mb-6"></div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-col sm:flex-row gap-3">
+          <button id="btnRematch" class="flex-1 py-3.5 px-6 rounded-xl font-orbitron font-extrabold text-black bg-gradient-to-r from-cyan-400 to-emerald-400 hover:brightness-110 active:scale-95 shadow-lg transition">
+            REMATCH ⚔️
+          </button>
+          <button id="btnResultsMenu" class="py-3.5 px-6 rounded-xl font-orbitron font-bold text-gray-300 bg-gray-900 border border-gray-700 hover:bg-gray-800 transition">
+            MAIN MENU
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- THREE.JS 3D WEBGL GAME ENGINE -->
+  <script type="module">
+    import * as THREE from 'three';
+
+    /* ==========================================================================
+       WEB AUDIO SYNTHESIZER (No external sound URLs required)
+       ========================================================================== */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) this.ctx = new AudioContext();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+
+      playCorrect(isGold = false) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = isGold ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(isGold ? 587.33 : 440, now);
+        osc.frequency.exponentialRampToValueAtTime(isGold ? 1174.66 : 880, now + 0.12);
+
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + (isGold ? 0.35 : 0.18));
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + (isGold ? 0.35 : 0.18));
+      }
+
+      playWrong() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.linearRampToValueAtTime(90, now + 0.22);
+
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.22);
+      }
+
+      playStreak() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+          gain.gain.setValueAtTime(0.15, now + idx * 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.15);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.06);
+          osc.stop(now + idx * 0.06 + 0.15);
+        });
+      }
+
+      playBeep(isHigh = false) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(isHigh ? 880 : 440, now);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      }
+
+      playGameOver() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const chord = [440, 554.37, 659.25, 880];
+        chord.forEach(freq => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.8);
+        });
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    /* ==========================================================================
+       3D ARENA CONFIGURATION & DIFFICULTY PROFILES
+       ========================================================================== */
+    const ARENA_HALF_W = 28; // 56 units wide (-28 to +28)
+    const ARENA_HALF_D = 19; // 38 units deep (-19 to +19)
+
+    const CONFIG = {
+      roundDuration: 90,
+      difficulty: 'intermediate',
+      boundaryMode: 'wrap', // 'wrap' or 'bounce'
+      maxOrbs: 9,
+      snakeSpeed: 0.24,
+      segmentRadius: 0.72,
+      orbRadius: 1.25,
+      segmentSpacing: 5,
+      cameraMode: 'angled' // 'angled' (Perspective 3D) or 'top' (Tactical Overhead)
+    };
+
+    const DIFF_PROFILES = {
+      beginner: {
+        speed: 0.19,
+        orbRadius: 1.4,
+        maxOrbs: 8,
+        spawnRate: 1800
+      },
+      intermediate: {
+        speed: 0.24,
+        orbRadius: 1.25,
+        maxOrbs: 9,
+        spawnRate: 1500
+      },
+      advanced: {
+        speed: 0.31,
+        orbRadius: 1.1,
+        maxOrbs: 11,
+        spawnRate: 1200
+      }
+    };
+
+    /* ==========================================================================
+       DOM REFERENCES
+       ========================================================================== */
+    const webglContainer = document.getElementById('webglContainer');
+    const screenWelcome = document.getElementById('screenWelcome');
+    const screenSetup = document.getElementById('screenSetup');
+    const screenCountdown = document.getElementById('screenCountdown');
+    const countdownNumber = document.getElementById('countdownNumber');
+    const countdownSub = document.getElementById('countdownSub');
+    const screenPause = document.getElementById('screenPause');
+    const screenResults = document.getElementById('screenResults');
+    const gameHUD = document.getElementById('gameHUD');
+    const touchControls = document.getElementById('touchControls');
+
+    const hudTimer = document.getElementById('hudTimer');
+    const hudCamBtn = document.getElementById('hudCamBtn');
+    const hudPauseBtn = document.getElementById('hudPauseBtn');
+    const hudAudioBtn = document.getElementById('hudAudioBtn');
+    const hudAudioIcon = document.getElementById('hudAudioIcon');
+    const arenaAlert = document.getElementById('arenaAlert');
+    const p1ScoreEl = document.getElementById('p1Score');
+    const p2ScoreEl = document.getElementById('p2Score');
+    const p1StreakBadge = document.getElementById('p1StreakBadge');
+    const p2StreakBadge = document.getElementById('p2StreakBadge');
+
+    /* ==========================================================================
+       THREE.JS SCENE, CAMERA, RENDERER & CYBER ENVIRONMENT
+       ========================================================================== */
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x020512);
+    scene.fog = new THREE.FogExp2(0x020617, 0.011);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 250);
+    const camTargetPos = new THREE.Vector3(0, 32, 34);
+    const camTargetLook = new THREE.Vector3(0, 0, 2);
+    camera.position.copy(camTargetPos);
+    camera.lookAt(camTargetLook);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.25;
+    webglContainer.appendChild(renderer.domElement);
+
+    // Scene Lighting
+    const ambientLight = new THREE.AmbientLight(0x1e293b, 1.4);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0x38bdf8, 1.5);
+    dirLight.position.set(15, 35, 20);
+    scene.add(dirLight);
+
+    const rimLight = new THREE.DirectionalLight(0xf97316, 0.9);
+    rimLight.position.set(-20, 25, -25);
+    scene.add(rimLight);
+
+    // Build 3D Cyber Grid Floor & Horizon Glow
+    function buildCyberArena() {
+      // Dark Reflective Floor Plane
+      const floorGeo = new THREE.PlaneGeometry(ARENA_HALF_W * 2, ARENA_HALF_D * 2);
+      const floorMat = new THREE.MeshStandardMaterial({
+        color: 0x040b1e,
+        roughness: 0.25,
+        metalness: 0.75
+      });
+      const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+      floorMesh.rotation.x = -Math.PI / 2;
+      floorMesh.position.y = -0.02;
+      scene.add(floorMesh);
+
+      // Extended Outer Infinite Grid Floor for Horizon Depth
+      const outerGrid = new THREE.GridHelper(220, 55, 0x00d9ff, 0x08203e);
+      outerGrid.position.y = -0.04;
+      outerGrid.material.transparent = true;
+      outerGrid.material.opacity = 0.35;
+      scene.add(outerGrid);
+
+      // Playable Arena Sharp Neon Grid
+      const arenaGridGroup = new THREE.Group();
+      const lineMat = new THREE.LineBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.28 });
+      const step = 2.8;
+      for (let x = -ARENA_HALF_W; x <= ARENA_HALF_W + 0.01; x += step) {
+        const pts = [new THREE.Vector3(x, 0.01, -ARENA_HALF_D), new THREE.Vector3(x, 0.01, ARENA_HALF_D)];
+        arenaGridGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
+      }
+      for (let z = -ARENA_HALF_D; z <= ARENA_HALF_D + 0.01; z += step) {
+        const pts = [new THREE.Vector3(-ARENA_HALF_W, 0.01, z), new THREE.Vector3(ARENA_HALF_W, 0.01, z)];
+        arenaGridGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
+      }
+      scene.add(arenaGridGroup);
+
+      // Glowing Energy Border Rails around the Playable Arena
+      const railMat = new THREE.MeshStandardMaterial({
+        color: 0x00f3ff,
+        emissive: 0x00c8ff,
+        emissiveIntensity: 1.4,
+        roughness: 0.2
+      });
+
+      const northSouthGeo = new THREE.BoxGeometry(ARENA_HALF_W * 2 + 0.6, 0.35, 0.35);
+      const eastWestGeo = new THREE.BoxGeometry(0.35, 0.35, ARENA_HALF_D * 2 + 0.6);
+
+      const northRail = new THREE.Mesh(northSouthGeo, railMat);
+      northRail.position.set(0, 0.18, -ARENA_HALF_D);
+      const southRail = new THREE.Mesh(northSouthGeo, railMat);
+      southRail.position.set(0, 0.18, ARENA_HALF_D);
+      const westRail = new THREE.Mesh(eastWestGeo, railMat);
+      westRail.position.set(-ARENA_HALF_W, 0.18, 0);
+      const eastRail = new THREE.Mesh(eastWestGeo, railMat);
+      eastRail.position.set(ARENA_HALF_W, 0.18, 0);
+
+      scene.add(northRail, southRail, westRail, eastRail);
+
+      // Distant Cyber Horizon Glow Bar & Floating Constellation Nodes (matching reference image)
+      const horizonGeo = new THREE.PlaneGeometry(180, 1.4);
+      const horizonMat = new THREE.MeshBasicMaterial({
+        color: 0x00f3ff,
+        transparent: true,
+        opacity: 0.75,
+        side: THREE.DoubleSide
+      });
+      const horizonBeam = new THREE.Mesh(horizonGeo, horizonMat);
+      horizonBeam.position.set(0, 3.5, -62);
+      scene.add(horizonBeam);
+
+      // Constellation wireframe lines in the sky backdrop
+      const skyGroup = new THREE.Group();
+      const nodePositions = [];
+      for (let i = 0; i < 32; i++) {
+        nodePositions.push(new THREE.Vector3(
+          (Math.random() - 0.5) * 140,
+          5 + Math.random() * 22,
+          -45 - Math.random() * 25
+        ));
+      }
+      const nodeGeo = new THREE.SphereGeometry(0.28, 8, 8);
+      const nodeMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+      nodePositions.forEach(pos => {
+        const dot = new THREE.Mesh(nodeGeo, nodeMat);
+        dot.position.copy(pos);
+        skyGroup.add(dot);
+      });
+      const webLineMat = new THREE.LineBasicMaterial({ color: 0x0284c7, transparent: true, opacity: 0.32 });
+      for (let i = 0; i < nodePositions.length; i++) {
+        for (let j = i + 1; j < nodePositions.length; j++) {
+          if (nodePositions[i].distanceTo(nodePositions[j]) < 24) {
+            const lineGeo = new THREE.BufferGeometry().setFromPoints([nodePositions[i], nodePositions[j]]);
+            skyGroup.add(new THREE.Line(lineGeo, webLineMat));
+          }
+        }
+      }
+      scene.add(skyGroup);
+    }
+
+    buildCyberArena();
+
+    /* ==========================================================================
+       DYNAMIC CANVAS TEXTURE GENERATORS FOR 3D LABELS & SPRITES
+       ========================================================================== */
+    function createPercentageTexture(value, parity, isGold) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const g = c.getContext('2d');
+
+      // Outer glowing badge ring
+      g.save();
+      g.beginPath();
+      g.arc(128, 128, 110, 0, Math.PI * 2);
+      g.fillStyle = isGold ? 'rgba(66, 42, 4, 0.85)' : (parity === 'EVEN' ? 'rgba(4, 35, 56, 0.82)' : 'rgba(56, 20, 4, 0.82)');
+      g.fill();
+      g.lineWidth = 10;
+      g.strokeStyle = isGold ? '#fde047' : (parity === 'EVEN' ? '#00f3ff' : '#ff7b00');
+      g.stroke();
+
+      // Percentage Text
+      g.font = '900 84px Orbitron, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.shadowColor = isGold ? '#facc15' : (parity === 'EVEN' ? '#00f3ff' : '#ff6b00');
+      g.shadowBlur = 18;
+      g.fillStyle = '#ffffff';
+      g.fillText(`${value}%`, 128, 134);
+      g.restore();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function createPopupTexture(text, colorHex) {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 128;
+      const g = c.getContext('2d');
+      g.font = '900 48px Orbitron, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.shadowColor = '#000000';
+      g.shadowBlur = 10;
+      g.lineWidth = 6;
+      g.strokeStyle = '#020617';
+      g.strokeText(text, 256, 64);
+      g.fillStyle = colorHex;
+      g.fillText(text, 256, 64);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    /* ==========================================================================
+       3D ARTICULATED SNAKE CLASS
+       ========================================================================== */
+    class Snake3D {
+      constructor(id, name, parity, primaryHex, emissiveHex, startX, startZ, startAngle, yOffset) {
+        this.id = id;
+        this.name = name;
+        this.parity = parity;
+        this.primaryHex = primaryHex;
+        this.emissiveHex = emissiveHex;
+        this.startX = startX;
+        this.startZ = startZ;
+        this.startAngle = startAngle;
+        this.yOffset = yOffset; // Slight vertical separation when snakes cross paths!
+
+        this.group = new THREE.Group();
+        scene.add(this.group);
+
+        // Materials
+        this.bodyMat = new THREE.MeshStandardMaterial({
+          color: primaryHex,
+          emissive: emissiveHex,
+          emissiveIntensity: 0.75,
+          roughness: 0.25,
+          metalness: 0.2
+        });
+
+        this.stripeMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          emissive: primaryHex,
+          emissiveIntensity: 0.9,
+          roughness: 0.2
+        });
+
+        // Build Expressive 3D Head with Upper Cranium, Animated Lower Jaw & Eyes
+        this.headGroup = new THREE.Group();
+        this.group.add(this.headGroup);
+
+        const craniumGeo = new THREE.SphereGeometry(CONFIG.segmentRadius * 1.32, 20, 16);
+        craniumGeo.scale(1.25, 0.9, 1.05);
+        this.craniumMesh = new THREE.Mesh(craniumGeo, this.bodyMat);
+        this.craniumMesh.position.y = 0.15;
+        this.headGroup.add(this.craniumMesh);
+
+        // Animated Lower Jaw (Chomps open near/eating orbs)
+        const jawGeo = new THREE.SphereGeometry(CONFIG.segmentRadius * 1.1, 16, 12);
+        jawGeo.scale(1.15, 0.55, 0.95);
+        this.jawMesh = new THREE.Mesh(jawGeo, this.bodyMat);
+        this.jawMesh.position.set(0.1, -0.22, 0);
+        this.headGroup.add(this.jawMesh);
+
+        // Expressive White Eyes + Dark Pupils
+        const eyeGeo = new THREE.SphereGeometry(0.32, 14, 14);
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        const pupilGeo = new THREE.SphereGeometry(0.16, 10, 10);
+        const pupilMat = new THREE.MeshBasicMaterial({ color: 0x050814 });
+
+        [-1, 1].forEach(side => {
+          const eye = new THREE.Mesh(eyeGeo, eyeMat);
+          eye.position.set(0.45, 0.52, side * 0.58);
+          const pupil = new THREE.Mesh(pupilGeo, pupilMat);
+          pupil.position.set(0.22, 0.05, side * 0.06);
+          eye.add(pupil);
+          this.headGroup.add(eye);
+        });
+
+        // Dynamic Point Light carried by Snake Head
+        this.pointLight = new THREE.PointLight(primaryHex, 3.2, 14);
+        this.pointLight.position.set(0, 1.8, 0);
+        this.headGroup.add(this.pointLight);
+
+        // Pool of 3D Body Segment Spheres
+        this.maxSegments = 48;
+        this.segmentMeshes = [];
+        const segGeo = new THREE.SphereGeometry(CONFIG.segmentRadius, 16, 14);
+        for (let i = 0; i < this.maxSegments; i++) {
+          const mesh = new THREE.Mesh(segGeo, i % 3 === 0 ? this.stripeMat : this.bodyMat);
+          mesh.visible = false;
+          this.group.add(mesh);
+          this.segmentMeshes.push(mesh);
+        }
+
+        this.inputQueue = [];
+        this.reset();
+      }
+
+      reset() {
+        this.score = 0;
+        this.streak = 0;
+        this.maxStreak = 0;
+        this.correctCount = 0;
+        this.wrongCount = 0;
+        this.goldenCount = 0;
+        this.mouthTimer = 0;
+        this.inputQueue = [];
+
+        this.x = this.startX;
+        this.z = this.startZ;
+        this.angle = this.startAngle;
+        this.targetAngle = this.startAngle;
+        this.speed = CONFIG.snakeSpeed;
+        this.length = 14;
+
+        this.history = [];
+        const totalHist = (this.maxSegments + 4) * CONFIG.segmentSpacing;
+        for (let i = 0; i < totalHist; i++) {
+          this.history.push({
+            x: this.x - Math.cos(this.angle) * (i * this.speed),
+            z: this.z - Math.sin(this.angle) * (i * this.speed)
+          });
+        }
+        this.syncMeshes(0);
+      }
+
+      queueDirection(newAngle) {
+        const lastPlanned = this.inputQueue.length > 0
+          ? this.inputQueue[this.inputQueue.length - 1]
+          : this.targetAngle;
+
+        // Prevent 180-degree instant reversal
+        let diff = Math.abs(lastPlanned - newAngle) % (Math.PI * 2);
+        if (diff > Math.PI) diff = Math.PI * 2 - diff;
+        if (Math.abs(diff - Math.PI) > 0.15 && Math.abs(diff) > 0.05) {
+          if (this.inputQueue.length < 2) {
+            this.inputQueue.push(newAngle);
+          }
+        }
+      }
+
+      update(elapsedTime, nearbyOrbs) {
+        if (this.inputQueue.length > 0) {
+          this.targetAngle = this.inputQueue.shift();
+        }
+
+        // Smooth angular turn interpolation
+        let diff = this.targetAngle - this.angle;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        this.angle += diff * 0.24;
+
+        // Advance position in XZ plane
+        this.x += Math.cos(this.angle) * this.speed;
+        this.z += Math.sin(this.angle) * this.speed;
+
+        // Arena Boundary Handling
+        if (CONFIG.boundaryMode === 'wrap') {
+          if (this.x < -ARENA_HALF_W) this.x += ARENA_HALF_W * 2;
+          if (this.x > ARENA_HALF_W) this.x -= ARENA_HALF_W * 2;
+          if (this.z < -ARENA_HALF_D) this.z += ARENA_HALF_D * 2;
+          if (this.z > ARENA_HALF_D) this.z -= ARENA_HALF_D * 2;
+        } else {
+          let bounced = false;
+          const pad = CONFIG.segmentRadius;
+          if (this.x < -ARENA_HALF_W + pad) {
+            this.x = -ARENA_HALF_W + pad;
+            this.angle = Math.PI - this.angle;
+            bounced = true;
+          } else if (this.x > ARENA_HALF_W - pad) {
+            this.x = ARENA_HALF_W - pad;
+            this.angle = Math.PI - this.angle;
+            bounced = true;
+          }
+          if (this.z < -ARENA_HALF_D + pad) {
+            this.z = -ARENA_HALF_D + pad;
+            this.angle = -this.angle;
+            bounced = true;
+          } else if (this.z > ARENA_HALF_D - pad) {
+            this.z = ARENA_HALF_D - pad;
+            this.angle = -this.angle;
+            bounced = true;
+          }
+          if (bounced) {
+            this.targetAngle = this.angle;
+            this.inputQueue = [];
+            this.score = Math.max(0, this.score - 2);
+            triggerCameraShake(0.45);
+            spawnFloatingPopup3D(this.x, 2.2, this.z, '-2 WALL', '#ef4444');
+            updateHUD();
+          }
+        }
+
+        // Self-collision check (skip first few neck segments)
+        for (let i = 7; i < this.length; i++) {
+          const idx = i * CONFIG.segmentSpacing;
+          if (idx < this.history.length) {
+            const pt = this.history[idx];
+            if (Math.hypot(this.x - pt.x, this.z - pt.z) < CONFIG.segmentRadius * 1.15) {
+              // Trim tail & deduct 3 pts so kids stay in the competitive 2P round
+              this.length = Math.max(8, i - 1);
+              this.score = Math.max(0, this.score - 3);
+              this.streak = 0;
+              sound.playWrong();
+              triggerCameraShake(0.4);
+              spawnFloatingPopup3D(this.x, 2.5, this.z, '-3 SELF BITE!', '#f87171');
+              updateHUD();
+              break;
+            }
+          }
+        }
+
+        // Record history
+        this.history.unshift({ x: this.x, z: this.z });
+        const maxHist = (this.maxSegments + 4) * CONFIG.segmentSpacing;
+        if (this.history.length > maxHist) this.history.pop();
+
+        // Anticipatory mouth open when close to an orb
+        let closeToOrb = false;
+        for (const orb of nearbyOrbs) {
+          if (Math.hypot(this.x - orb.x, this.z - orb.z) < 4.5) {
+            closeToOrb = true;
+            break;
+          }
+        }
+        if (closeToOrb) this.mouthTimer = Math.max(this.mouthTimer, 6);
+        if (this.mouthTimer > 0) this.mouthTimer--;
+
+        this.syncMeshes(elapsedTime);
+      }
+
+      syncMeshes(elapsedTime) {
+        const baseHeight = CONFIG.segmentRadius + this.yOffset;
+        const slitherBob = Math.sin(elapsedTime * 8) * 0.08;
+
+        // Head Position & Orientation
+        this.headGroup.position.set(this.x, baseHeight + slitherBob, this.z);
+        this.headGroup.rotation.y = -this.angle;
+
+        // Animate jaw chomping
+        const jawOpenAngle = this.mouthTimer > 0 ? 0.45 : 0.04;
+        this.jawMesh.rotation.z = -jawOpenAngle;
+        this.craniumMesh.rotation.z = jawOpenAngle * 0.45;
+
+        // Body Segments
+        for (let i = 0; i < this.maxSegments; i++) {
+          const mesh = this.segmentMeshes[i];
+          if (i < this.length) {
+            const histIdx = (i + 1) * CONFIG.segmentSpacing;
+            const pt = this.history[Math.min(histIdx, this.history.length - 1)];
+            const taper = 1 - (i / this.length) * 0.42;
+            const waveY = Math.sin(elapsedTime * 8 - i * 0.55) * 0.1;
+
+            mesh.visible = true;
+            mesh.scale.setScalar(taper);
+            mesh.position.set(pt.x, baseHeight * taper + waveY, pt.z);
+          } else {
+            mesh.visible = false;
+          }
+        }
+      }
+    }
+
+    /* ==========================================================================
+       3D FLOATING PERCENTAGE ORB CLASS
+       ========================================================================== */
+    class PercentageOrb3D {
+      constructor(x, z, value, isGold = false) {
+        this.x = x;
+        this.z = z;
+        this.value = value;
+        this.isGold = isGold;
+        this.parity = (value % 2 === 0) ? 'EVEN' : 'ODD';
+        this.radius = CONFIG.orbRadius;
+        this.phase = Math.random() * Math.PI * 2;
+
+        this.group = new THREE.Group();
+        this.group.position.set(x, 1.5, z);
+
+        // Glowing 3D Sphere Core
+        const sphereGeo = new THREE.SphereGeometry(this.radius, 24, 24);
+        const colorHex = isGold ? 0xffd700 : (this.parity === 'EVEN' ? 0x00e5ff : 0xff6b00);
+        const emissiveHex = isGold ? 0xf59e0b : (this.parity === 'EVEN' ? 0x0284c7 : 0xea580c);
+
+        const sphereMat = new THREE.MeshStandardMaterial({
+          color: colorHex,
+          emissive: emissiveHex,
+          emissiveIntensity: isGold ? 1.2 : 0.85,
+          roughness: 0.15,
+          metalness: 0.1,
+          transparent: true,
+          opacity: 0.92
+        });
+        this.sphereMesh = new THREE.Mesh(sphereGeo, sphereMat);
+        this.group.add(this.sphereMesh);
+
+        // Orbiting Neon Ring (Extra prominent on Golden Orbs)
+        const ringGeo = new THREE.TorusGeometry(this.radius * 1.32, isGold ? 0.1 : 0.05, 10, 32);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: isGold ? 0xfef08a : colorHex,
+          transparent: true,
+          opacity: isGold ? 0.9 : 0.55
+        });
+        this.ringMesh = new THREE.Mesh(ringGeo, ringMat);
+        this.ringMesh.rotation.x = Math.PI / 2.4;
+        this.group.add(this.ringMesh);
+
+        // Billboarded Crisp Percentage Badge Sprite above/on Orb
+        const badgeTex = createPercentageTexture(value, this.parity, isGold);
+        const spriteMat = new THREE.SpriteMaterial({ map: badgeTex, transparent: true, depthTest: false });
+        this.labelSprite = new THREE.Sprite(spriteMat);
+        this.labelSprite.scale.set(2.8, 2.8, 1);
+        this.labelSprite.position.set(0, this.radius + 1.15, 0);
+        this.group.add(this.labelSprite);
+
+        // Golden Point Light
+        if (isGold) {
+          const goldLight = new THREE.PointLight(0xffd700, 3.5, 14);
+          this.group.add(goldLight);
+        }
+
+        scene.add(this.group);
+      }
+
+      update(elapsedTime) {
+        const hoverY = 1.45 + Math.sin(elapsedTime * 3.5 + this.phase) * 0.28;
+        this.group.position.y = hoverY;
+        this.sphereMesh.rotation.y = elapsedTime * 1.5;
+        this.ringMesh.rotation.z = elapsedTime * (this.isGold ? 2.8 : 1.2);
+        this.ringMesh.rotation.y = Math.sin(elapsedTime * 2 + this.phase) * 0.4;
+      }
+
+      dispose() {
+        scene.remove(this.group);
+        this.sphereMesh.geometry.dispose();
+        this.sphereMesh.material.dispose();
+        this.ringMesh.geometry.dispose();
+        this.ringMesh.material.dispose();
+        this.labelSprite.material.map.dispose();
+        this.labelSprite.material.dispose();
+      }
+    }
+
+    /* ==========================================================================
+       3D PARTICLE BURSTS & FLOATING SCORE POPUPS
+       ========================================================================== */
+    let particles3D = [];
+    let popups3D = [];
+
+    const sharedParticleGeo = new THREE.SphereGeometry(0.22, 8, 8);
+
+    function spawnBurst3D(x, y, z, colorHex, count = 16) {
+      for (let i = 0; i < count; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 1 });
+        const mesh = new THREE.Mesh(sharedParticleGeo, mat);
+        mesh.position.set(x, y, z);
+
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.random() * Math.PI * 0.7;
+        const spd = 0.14 + Math.random() * 0.28;
+
+        scene.add(mesh);
+        particles3D.push({
+          mesh,
+          vx: Math.sin(phi) * Math.cos(theta) * spd,
+          vy: Math.cos(phi) * spd + 0.1,
+          vz: Math.sin(phi) * Math.sin(theta) * spd,
+          life: 1.0
+        });
+      }
+    }
+
+    function spawnFloatingPopup3D(x, y, z, text, colorHex) {
+      const tex = createPopupTexture(text, colorHex);
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      const sprite = new THREE.Sprite(mat);
+      sprite.position.set(x, y, z);
+      sprite.scale.set(6.5, 1.625, 1);
+      scene.add(sprite);
+      popups3D.push({ sprite, life: 1.0 });
+    }
+
+    function updateEffects3D() {
+      for (let i = particles3D.length - 1; i >= 0; i--) {
+        const p = particles3D[i];
+        p.mesh.position.x += p.vx;
+        p.mesh.position.y += p.vy;
+        p.mesh.position.z += p.vz;
+        p.vy -= 0.012; // subtle gravity
+        p.life -= 0.032;
+        p.mesh.material.opacity = Math.max(0, p.life);
+        p.mesh.scale.setScalar(Math.max(0.01, p.life));
+
+        if (p.life <= 0) {
+          scene.remove(p.mesh);
+          p.mesh.material.dispose();
+          particles3D.splice(i, 1);
+        }
+      }
+
+      for (let i = popups3D.length - 1; i >= 0; i--) {
+        const pop = popups3D[i];
+        pop.sprite.position.y += 0.065;
+        pop.life -= 0.022;
+        pop.sprite.material.opacity = Math.max(0, pop.life);
+        if (pop.life <= 0) {
+          scene.remove(pop.sprite);
+          pop.sprite.material.map.dispose();
+          pop.sprite.material.dispose();
+          popups3D.splice(i, 1);
+        }
+      }
+    }
+
+    /* ==========================================================================
+       GAME STATE & ENTITIES INITIALIZATION
+       ========================================================================== */
+    let gameState = 'WELCOME'; // WELCOME, SETUP, COUNTDOWN, PLAYING, PAUSED, RESULTS
+    let matchTimeLeft = 90;
+    let matchInterval = null;
+    let spawnTimer = null;
+    let countdownTimer = null;
+    let cameraShake = 0;
+
+    // Instantiate Player 1 (Blue, Even) and Player 2 (Orange, Odd) with slight Y-offset so crossing is clean
+    const player1 = new Snake3D(1, 'EVEN EATER', 'EVEN', 0x00f3ff, 0x0284c7, -14, 0, 0, 0.08);
+    const player2 = new Snake3D(2, 'ODD EATER', 'ODD', 0xff6b00, 0xc2410c, 14, 0, Math.PI, 0.0);
+
+    let orbs = [];
+
+    function triggerCameraShake(intensity = 0.5) {
+      cameraShake = intensity;
+    }
+
+    function toggleCameraMode() {
+      CONFIG.cameraMode = CONFIG.cameraMode === 'angled' ? 'top' : 'angled';
+      if (CONFIG.cameraMode === 'angled') {
+        camTargetPos.set(0, 32, 34);
+        camTargetLook.set(0, 0, 2);
+        hudCamBtn.textContent = '🎥 3D';
+      } else {
+        camTargetPos.set(0, 48, 0.1);
+        camTargetLook.set(0, 0, 0);
+        hudCamBtn.textContent = '🗺️ TOP';
+      }
+    }
+
+    function updateCamera(elapsedTime) {
+      // Smoothly lerp camera to selected viewpoint
+      camera.position.lerp(camTargetPos, 0.08);
+
+      // Gentle breathing motion during menu
+      if (gameState === 'WELCOME' || gameState === 'SETUP') {
+        camera.position.x = Math.sin(elapsedTime * 0.35) * 6;
+      }
+
+      if (cameraShake > 0.01) {
+        camera.position.x += (Math.random() - 0.5) * cameraShake;
+        camera.position.y += (Math.random() - 0.5) * cameraShake;
+        cameraShake *= 0.85;
+      }
+      camera.lookAt(camTargetLook);
+    }
+
+    /* ==========================================================================
+       PERCENTAGE GENERATION & ORB SPAWNING
+       ========================================================================== */
+    function generatePercentageValue() {
+      const diff = CONFIG.difficulty;
+      if (diff === 'beginner') {
+        const pool = [10, 15, 20, 24, 25, 30, 35, 40, 48, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100];
+        return pool[Math.floor(Math.random() * pool.length)];
+      } else if (diff === 'intermediate') {
+        return Math.floor(Math.random() * 99) + 1;
+      } else {
+        const trickyOdds = [13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 51, 53, 57, 59, 61, 67, 71, 73, 79, 83, 89, 91, 97];
+        if (Math.random() < 0.4) {
+          return trickyOdds[Math.floor(Math.random() * trickyOdds.length)];
+        }
+        return Math.floor(Math.random() * 100) + 1;
+      }
+    }
+
+    function spawnOrb(forceGold = false) {
+      if (orbs.length >= CONFIG.maxOrbs && !forceGold) return;
+
+      const margin = 3.5;
+      let x = 0, z = 0, safe = false, tries = 0;
+
+      while (!safe && tries < 25) {
+        x = (Math.random() * 2 - 1) * (ARENA_HALF_W - margin);
+        z = (Math.random() * 2 - 1) * (ARENA_HALF_D - margin);
+        safe = true;
+
+        if (Math.hypot(player1.x - x, player1.z - z) < 5.0 || Math.hypot(player2.x - x, player2.z - z) < 5.0) {
+          safe = false;
+        }
+        for (const orb of orbs) {
+          if (Math.hypot(orb.x - x, orb.z - z) < CONFIG.orbRadius * 3.0) {
+            safe = false;
+            break;
+          }
+        }
+        tries++;
+      }
+
+      const val = generatePercentageValue();
+      const isGold = forceGold || (Math.random() < 0.12);
+
+      if (isGold && gameState === 'PLAYING') {
+        showArenaNotification('🌟 RARE GOLDEN ORB (+25 PTS)!');
+      }
+
+      orbs.push(new PercentageOrb3D(x, z, val, isGold));
+    }
+
+    function clearAllOrbs() {
+      orbs.forEach(o => o.dispose());
+      orbs = [];
+    }
+
+    function showArenaNotification(msg) {
+      arenaAlert.textContent = msg;
+      arenaAlert.style.opacity = '1';
+      setTimeout(() => { arenaAlert.style.opacity = '0'; }, 2400);
+    }
+
+    /* ==========================================================================
+       3D COLLISION & SCORING ENGINE
+       ========================================================================== */
+    function checkOrbCollisions() {
+      [player1, player2].forEach(snake => {
+        for (let i = orbs.length - 1; i >= 0; i--) {
+          const orb = orbs[i];
+          const dist = Math.hypot(snake.x - orb.x, snake.z - orb.z);
+          const eatDist = CONFIG.segmentRadius * 1.3 + orb.radius;
+
+          if (dist < eatDist) {
+            snake.mouthTimer = 14;
+            const isCorrect = (snake.parity === orb.parity);
+
+            if (isCorrect) {
+              let gain = 10;
+              snake.correctCount++;
+              snake.streak++;
+              if (snake.streak > snake.maxStreak) snake.maxStreak = snake.streak;
+
+              let streakBonusText = '';
+              if (snake.streak === 3) {
+                gain += 5;
+                streakBonusText = ' (+5 STREAK!)';
+                sound.playStreak();
+              } else if (snake.streak === 5) {
+                gain += 10;
+                streakBonusText = ' (+10 ON FIRE!)';
+                sound.playStreak();
+              } else if (snake.streak === 10) {
+                gain += 25;
+                streakBonusText = ' (+25 UNSTOPPABLE!)';
+                sound.playStreak();
+              }
+
+              if (orb.isGold) {
+                gain += 25;
+                snake.goldenCount++;
+                spawnFloatingPopup3D(orb.x, 3.8, orb.z, '🌟 GOLDEN +25!', '#fde047');
+              }
+
+              snake.score += gain;
+              snake.length = Math.min(snake.maxSegments, snake.length + 1);
+              sound.playCorrect(orb.isGold);
+
+              spawnFloatingPopup3D(
+                orb.x, 2.4, orb.z,
+                `+${gain}${streakBonusText}`,
+                snake.id === 1 ? '#00f3ff' : '#ff7b00'
+              );
+              spawnBurst3D(orb.x, 1.5, orb.z, orb.isGold ? 0xffd700 : snake.primaryHex, orb.isGold ? 24 : 14);
+
+            } else {
+              snake.wrongCount++;
+              snake.streak = 0;
+              snake.score = Math.max(0, snake.score - 5);
+              sound.playWrong();
+              triggerCameraShake(0.6);
+
+              spawnFloatingPopup3D(orb.x, 2.4, orb.z, '-5 WRONG PARITY!', '#ef4444');
+              spawnBurst3D(orb.x, 1.5, orb.z, 0xef4444, 16);
+            }
+
+            orb.dispose();
+            orbs.splice(i, 1);
+            updateHUD();
+            setTimeout(() => {
+              if (gameState === 'PLAYING') spawnOrb();
+            }, 350);
+          }
+        }
+      });
+    }
+
+    function updateHUD() {
+      p1ScoreEl.textContent = player1.score;
+      p2ScoreEl.textContent = player2.score;
+
+      if (player1.streak >= 2) {
+        p1StreakBadge.textContent = `STREAK: ${player1.streak}🔥`;
+        p1StreakBadge.classList.remove('hidden');
+      } else {
+        p1StreakBadge.classList.add('hidden');
+      }
+
+      if (player2.streak >= 2) {
+        p2StreakBadge.textContent = `STREAK: ${player2.streak}🔥`;
+        p2StreakBadge.classList.remove('hidden');
+      } else {
+        p2StreakBadge.classList.add('hidden');
+      }
+    }
+
+    /* ==========================================================================
+       MATCH LIFECYCLE (COUNTDOWN, START, PAUSE, END)
+       ========================================================================== */
+    function startCountdown(onComplete) {
+      gameState = 'COUNTDOWN';
+      screenWelcome.classList.add('hidden');
+      screenSetup.classList.add('hidden');
+      screenPause.classList.add('hidden');
+      screenResults.classList.add('hidden');
+      screenCountdown.classList.remove('hidden');
+      gameHUD.classList.remove('hidden');
+
+      let count = 3;
+      countdownNumber.textContent = count;
+      countdownNumber.className = 'font-orbitron text-8xl md:text-9xl font-black text-yellow-300 neon-text-gold scale-125 transition-all duration-300';
+      countdownSub.textContent = 'GET READY!';
+      sound.playBeep(false);
+
+      if (countdownTimer) clearInterval(countdownTimer);
+      countdownTimer = setInterval(() => {
+        count--;
+        if (count > 0) {
+          countdownNumber.textContent = count;
+          sound.playBeep(false);
+          countdownNumber.style.transform = 'scale(1.3)';
+          setTimeout(() => { countdownNumber.style.transform = 'scale(1)'; }, 150);
+        } else if (count === 0) {
+          countdownNumber.textContent = 'GO!';
+          countdownNumber.className = 'font-orbitron text-8xl md:text-9xl font-black text-emerald-400 neon-text-blue scale-125 transition-all';
+          countdownSub.textContent = 'EAT YOUR PERCENTAGES!';
+          sound.playBeep(true);
+        } else {
+          clearInterval(countdownTimer);
+          screenCountdown.classList.add('hidden');
+          gameState = 'PLAYING';
+          if (onComplete) onComplete();
+        }
+      }, 900);
+    }
+
+    function startMatch() {
+      const profile = DIFF_PROFILES[CONFIG.difficulty];
+      CONFIG.snakeSpeed = profile.speed;
+      CONFIG.orbRadius = profile.orbRadius;
+      CONFIG.maxOrbs = profile.maxOrbs;
+
+      player1.reset();
+      player2.reset();
+      player1.speed = CONFIG.snakeSpeed;
+      player2.speed = CONFIG.snakeSpeed;
+
+      clearAllOrbs();
+      matchTimeLeft = CONFIG.roundDuration;
+      hudTimer.textContent = matchTimeLeft;
+      hudTimer.classList.remove('text-red-500', 'animate-pulse');
+      updateHUD();
+
+      for (let i = 0; i < CONFIG.maxOrbs; i++) {
+        spawnOrb(i === 0);
+      }
+
+      startCountdown(() => {
+        if (matchInterval) clearInterval(matchInterval);
+        matchInterval = setInterval(() => {
+          if (gameState === 'PLAYING') {
+            matchTimeLeft--;
+            hudTimer.textContent = matchTimeLeft;
+
+            if (matchTimeLeft <= 10) {
+              hudTimer.classList.add('text-red-500', 'animate-pulse');
+              sound.playBeep(false);
+            } else {
+              hudTimer.classList.remove('text-red-500', 'animate-pulse');
+            }
+
+            if (matchTimeLeft <= 0) {
+              endMatch();
+            }
+          }
+        }, 1000);
+
+        if (spawnTimer) clearInterval(spawnTimer);
+        spawnTimer = setInterval(() => {
+          if (gameState === 'PLAYING') {
+            spawnOrb();
+          }
+        }, profile.spawnRate);
+      });
+    }
+
+    function endMatch() {
+      gameState = 'RESULTS';
+      clearInterval(matchInterval);
+      clearInterval(spawnTimer);
+      clearAllOrbs();
+      sound.playGameOver();
+
+      // Flawless Round Bonus (+50 for 0 mistakes and >= 1 eaten)
+      let p1Bonus = 0;
+      let p2Bonus = 0;
+      if (player1.wrongCount === 0 && player1.correctCount > 0) {
+        p1Bonus = 50;
+        player1.score += p1Bonus;
+      }
+      if (player2.wrongCount === 0 && player2.correctCount > 0) {
+        p2Bonus = 50;
+        player2.score += p2Bonus;
+      }
+
+      gameHUD.classList.add('hidden');
+      screenResults.classList.remove('hidden');
+
+      document.getElementById('resP1Score').textContent = player1.score;
+      document.getElementById('resP1Correct').textContent = player1.correctCount;
+      document.getElementById('resP1Wrong').textContent = player1.wrongCount;
+      document.getElementById('resP1Streak').textContent = player1.maxStreak;
+      const p1Total = player1.correctCount + player1.wrongCount;
+      document.getElementById('resP1Acc').textContent = p1Total > 0 ? `${Math.round((player1.correctCount / p1Total) * 100)}%` : '0%';
+      document.getElementById('resP1Bonus').textContent = `+${p1Bonus} PTS`;
+
+      document.getElementById('resP2Score').textContent = player2.score;
+      document.getElementById('resP2Correct').textContent = player2.correctCount;
+      document.getElementById('resP2Wrong').textContent = player2.wrongCount;
+      document.getElementById('resP2Streak').textContent = player2.maxStreak;
+      const p2Total = player2.correctCount + player2.wrongCount;
+      document.getElementById('resP2Acc').textContent = p2Total > 0 ? `${Math.round((player2.correctCount / p2Total) * 100)}%` : '0%';
+      document.getElementById('resP2Bonus').textContent = `+${p2Bonus} PTS`;
+
+      const winnerBanner = document.getElementById('winnerBanner');
+      const winnerText = document.getElementById('winnerText');
+      const tiebreakEl = document.getElementById('tiebreakReason');
+      tiebreakEl.textContent = '';
+
+      if (player1.score > player2.score) {
+        winnerBanner.className = 'inline-flex items-center gap-2 px-4 py-1 rounded-full font-orbitron font-black text-xs uppercase mb-2 bg-cyan-500/20 text-cyan-300 border border-cyan-400';
+        winnerBanner.textContent = 'VICTORY FOR PLAYER 1';
+        winnerText.textContent = 'EVEN EATER DOMINATES!';
+        winnerText.className = 'font-orbitron text-4xl md:text-5xl font-black mb-6 text-cyan-400 neon-text-blue';
+        document.getElementById('resP1Trophy').textContent = '🏆';
+        document.getElementById('resP2Trophy').textContent = '🥈';
+        spawnBurst3D(0, 3, 0, 0x00f3ff, 50);
+      } else if (player2.score > player1.score) {
+        winnerBanner.className = 'inline-flex items-center gap-2 px-4 py-1 rounded-full font-orbitron font-black text-xs uppercase mb-2 bg-orange-500/20 text-orange-300 border border-orange-400';
+        winnerBanner.textContent = 'VICTORY FOR PLAYER 2';
+        winnerText.textContent = 'ODD EATER DOMINATES!';
+        winnerText.className = 'font-orbitron text-4xl md:text-5xl font-black mb-6 text-orange-400 neon-text-orange';
+        document.getElementById('resP1Trophy').textContent = '🥈';
+        document.getElementById('resP2Trophy').textContent = '🏆';
+        spawnBurst3D(0, 3, 0, 0xff6b00, 50);
+      } else {
+        if (player1.correctCount > player2.correctCount) {
+          winnerText.textContent = 'P1 WINS BY TIEBREAKER!';
+          winnerText.className = 'font-orbitron text-3xl md:text-4xl font-black mb-6 text-cyan-400';
+          tiebreakEl.textContent = `Equal scores (${player1.score})! Player 1 collected more correct percentages (${player1.correctCount} vs ${player2.correctCount}).`;
+        } else if (player2.correctCount > player1.correctCount) {
+          winnerText.textContent = 'P2 WINS BY TIEBREAKER!';
+          winnerText.className = 'font-orbitron text-3xl md:text-4xl font-black mb-6 text-orange-400';
+          tiebreakEl.textContent = `Equal scores (${player2.score})! Player 2 collected more correct percentages (${player2.correctCount} vs ${player1.correctCount}).`;
+        } else {
+          winnerBanner.className = 'inline-flex items-center gap-2 px-4 py-1 rounded-full font-orbitron font-black text-xs uppercase mb-2 bg-yellow-500/20 text-yellow-300 border border-yellow-400';
+          winnerBanner.textContent = 'EPIC DEAD HEAT';
+          winnerText.textContent = "IT'S A DRAW!";
+          winnerText.className = 'font-orbitron text-4xl md:text-5xl font-black mb-6 text-yellow-400 neon-text-gold';
+          tiebreakEl.textContent = 'Both players achieved identical scores and correct collections!';
+          document.getElementById('resP1Trophy').textContent = '🤝';
+          document.getElementById('resP2Trophy').textContent = '🤝';
+        }
+      }
+    }
+
+    function togglePause() {
+      if (gameState === 'PLAYING') {
+        gameState = 'PAUSED';
+        screenPause.classList.remove('hidden');
+      } else if (gameState === 'PAUSED') {
+        gameState = 'PLAYING';
+        screenPause.classList.add('hidden');
+      }
+    }
+
+    /* ==========================================================================
+       INPUT LISTENERS (KEYBOARD & TOUCH)
+       ========================================================================== */
+    window.addEventListener('keydown', (e) => {
+      sound.init();
+
+      if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+        if (gameState === 'PLAYING' || gameState === 'PAUSED') {
+          togglePause();
+          return;
+        }
+      }
+
+      if (e.key === 'c' || e.key === 'C') {
+        toggleCameraMode();
+        return;
+      }
+
+      if (gameState !== 'PLAYING') return;
+
+      // Player 1 (EVEN): Arrow Keys (XZ plane: -Z is North/Up, +Z is South/Down)
+      switch (e.key) {
+        case 'ArrowUp':
+          player1.queueDirection(-Math.PI / 2);
+          e.preventDefault();
+          break;
+        case 'ArrowDown':
+          player1.queueDirection(Math.PI / 2);
+          e.preventDefault();
+          break;
+        case 'ArrowLeft':
+          player1.queueDirection(Math.PI);
+          e.preventDefault();
+          break;
+        case 'ArrowRight':
+          player1.queueDirection(0);
+          e.preventDefault();
+          break;
+      }
+
+      // Player 2 (ODD): WASD Keys
+      switch (e.key.toLowerCase()) {
+        case 'w':
+          player2.queueDirection(-Math.PI / 2);
+          break;
+        case 's':
+          player2.queueDirection(Math.PI / 2);
+          break;
+        case 'a':
+          player2.queueDirection(Math.PI);
+          break;
+        case 'd':
+          player2.queueDirection(0);
+          break;
+      }
+    });
+
+    function bindTouchButton(id, player, angle) {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      const handler = (e) => {
+        e.preventDefault();
+        sound.init();
+        if (gameState === 'PLAYING') player.queueDirection(angle);
+      };
+      btn.addEventListener('touchstart', handler);
+      btn.addEventListener('mousedown', handler);
+    }
+
+    bindTouchButton('btnUp', player1, -Math.PI / 2);
+    bindTouchButton('btnDown', player1, Math.PI / 2);
+    bindTouchButton('btnLeft', player1, Math.PI);
+    bindTouchButton('btnRight', player1, 0);
+
+    bindTouchButton('btnW', player2, -Math.PI / 2);
+    bindTouchButton('btnS', player2, Math.PI / 2);
+    bindTouchButton('btnA', player2, Math.PI);
+    bindTouchButton('btnD', player2, 0);
+
+    // UI Button Handlers
+    document.getElementById('btnQuickPlay').addEventListener('click', () => {
+      sound.init();
+      CONFIG.roundDuration = 90;
+      startMatch();
+    });
+
+    document.getElementById('btnGoToSetup').addEventListener('click', () => {
+      sound.init();
+      screenWelcome.classList.add('hidden');
+      screenSetup.classList.remove('hidden');
+    });
+
+    document.getElementById('btnCancelSetup').addEventListener('click', () => {
+      screenSetup.classList.add('hidden');
+      screenWelcome.classList.remove('hidden');
+    });
+
+    document.getElementById('btnStartGame').addEventListener('click', () => {
+      screenSetup.classList.add('hidden');
+      startMatch();
+    });
+
+    document.getElementById('btnResume').addEventListener('click', togglePause);
+    document.getElementById('btnRestart').addEventListener('click', () => {
+      screenPause.classList.add('hidden');
+      startMatch();
+    });
+    document.getElementById('btnExitToMenu').addEventListener('click', () => {
+      clearInterval(matchInterval);
+      clearInterval(spawnTimer);
+      screenPause.classList.add('hidden');
+      gameHUD.classList.add('hidden');
+      screenWelcome.classList.remove('hidden');
+      gameState = 'WELCOME';
+    });
+
+    document.getElementById('btnRematch').addEventListener('click', () => {
+      screenResults.classList.add('hidden');
+      startMatch();
+    });
+
+    document.getElementById('btnResultsMenu').addEventListener('click', () => {
+      screenResults.classList.add('hidden');
+      screenWelcome.classList.remove('hidden');
+      gameState = 'WELCOME';
+    });
+
+    hudCamBtn.addEventListener('click', toggleCameraMode);
+    hudPauseBtn.addEventListener('click', togglePause);
+    hudAudioBtn.addEventListener('click', () => {
+      const isMuted = sound.toggleMute();
+      hudAudioIcon.textContent = isMuted ? '🔇' : '🔊';
+    });
+
+    // Setup Options
+    document.querySelectorAll('.duration-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.duration-opt').forEach(b => {
+          b.className = 'duration-opt py-3 rounded-xl border border-gray-700 bg-gray-900 font-orbitron text-sm font-bold text-gray-300 hover:border-cyan-400 transition';
+        });
+        btn.className = 'duration-opt py-3 rounded-xl border-2 border-cyan-400 bg-cyan-500/20 font-orbitron text-sm font-bold text-cyan-300 transition';
+        CONFIG.roundDuration = parseInt(btn.dataset.duration);
+      });
+    });
+
+    document.querySelectorAll('.diff-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.diff-opt').forEach(b => {
+          b.className = 'diff-opt py-3 px-2 rounded-xl border border-gray-700 bg-gray-900 font-orbitron text-xs font-bold text-gray-300 hover:border-emerald-400 transition';
+        });
+        btn.className = 'diff-opt py-3 px-2 rounded-xl border-2 border-emerald-400 bg-emerald-500/20 font-orbitron text-xs font-bold text-emerald-300 transition';
+        CONFIG.difficulty = btn.dataset.diff;
+      });
+    });
+
+    document.querySelectorAll('.bound-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.bound-opt').forEach(b => {
+          b.className = 'bound-opt py-2.5 rounded-xl border border-gray-700 bg-gray-900 font-bold text-sm text-gray-300 hover:border-cyan-400 transition';
+        });
+        btn.className = 'bound-opt py-2.5 rounded-xl border-2 border-cyan-400 bg-cyan-500/20 font-bold text-sm text-cyan-300 transition';
+        CONFIG.boundaryMode = btn.dataset.bound;
+      });
+    });
+
+    /* ==========================================================================
+       RESIZE & MAIN WEBGL RENDER LOOP
+       ========================================================================== */
+    function handleResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+
+      if (window.innerWidth < 900) {
+        touchControls.classList.remove('hidden');
+      } else {
+        touchControls.classList.add('hidden');
+      }
+    }
+
+    window.addEventListener('resize', handleResize);
+
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const elapsedTime = clock.getElapsedTime();
+
+      updateCamera(elapsedTime);
+
+      if (gameState === 'PLAYING') {
+        player1.update(elapsedTime, orbs);
+        player2.update(elapsedTime, orbs);
+        checkOrbCollisions();
+      } else if (gameState === 'WELCOME' || gameState === 'SETUP') {
+        // Gentle idle slither animation behind welcome modal
+        player1.syncMeshes(elapsedTime);
+        player2.syncMeshes(elapsedTime);
+      }
+
+      orbs.forEach(orb => orb.update(elapsedTime));
+      updateEffects3D();
+
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      handleResize();
+      for (let i = 0; i < 7; i++) {
+        spawnOrb(i === 0);
+      }
+      animate();
+    };
+  </script>
+</body>
+</html>

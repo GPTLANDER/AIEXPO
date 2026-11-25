@@ -1,0 +1,2902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MR. COCO — 3D Fraction Puzzle Adventure</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Playful Cartoon Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-deep: #0e0b24;
+      --purple-glow: #9b6bff;
+      --orange-magic: #ff9436;
+      --teal-magic: #2ee6d6;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-deep);
+      font-family: 'Nunito', sans-serif;
+      color: #fff;
+      touch-action: none;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Pixar/DreamWorks Chunky Glossy UI Elements */
+    .logo-title {
+      font-family: 'Fredoka', sans-serif;
+      background: linear-gradient(180deg, #fff6d6 0%, #ffbe55 55%, #ff7b29 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 5px 0 #4a1e6b) drop-shadow(0 10px 22px rgba(155, 107, 255, 0.55));
+      letter-spacing: 0.03em;
+    }
+
+    .glass-panel {
+      background: linear-gradient(160deg, rgba(35, 24, 74, 0.86) 0%, rgba(19, 14, 46, 0.92) 100%);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 2px solid rgba(183, 148, 255, 0.35);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48), inset 0 2px 0 rgba(255, 255, 255, 0.16);
+    }
+
+    .btn-magic {
+      position: relative;
+      font-family: 'Fredoka', sans-serif;
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.16s ease, box-shadow 0.16s ease;
+      cursor: pointer;
+    }
+    .btn-magic:hover {
+      transform: translateY(-2px) scale(1.03);
+      filter: brightness(1.08);
+    }
+    .btn-magic:active {
+      transform: translateY(2px) scale(0.97);
+    }
+
+    .btn-orange {
+      background: linear-gradient(180deg, #ffbd59 0%, #ff822e 55%, #e85d1a 100%);
+      border: 2px solid #ffe4a8;
+      box-shadow: 0 5px 0 #8a2e08, 0 10px 20px rgba(255, 130, 46, 0.4);
+      color: #fff;
+      text-shadow: 0 2px 3px rgba(90, 25, 0, 0.5);
+    }
+
+    .btn-purple {
+      background: linear-gradient(180deg, #a77bff 0%, #7442e8 55%, #5125b8 100%);
+      border: 2px solid #d7c4ff;
+      box-shadow: 0 5px 0 #311275, 0 10px 20px rgba(116, 66, 232, 0.4);
+      color: #fff;
+      text-shadow: 0 2px 3px rgba(25, 5, 65, 0.5);
+    }
+
+    .btn-teal {
+      background: linear-gradient(180deg, #5ef2e6 0%, #19bfb7 55%, #0e8b8c 100%);
+      border: 2px solid #b5fff8;
+      box-shadow: 0 5px 0 #074f52, 0 10px 20px rgba(25, 191, 183, 0.38);
+      color: #062b30;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .btn-dark {
+      background: linear-gradient(180deg, rgba(64, 48, 120, 0.92) 0%, rgba(36, 26, 74, 0.95) 100%);
+      border: 2px solid rgba(186, 158, 255, 0.4);
+      box-shadow: 0 4px 0 rgba(14, 9, 34, 0.9);
+      color: #f3ecff;
+    }
+
+    /* Speech Bubble Animation */
+    .speech-bubble {
+      position: relative;
+      background: linear-gradient(180deg, #ffffff 0%, #f3ecff 100%);
+      color: #24164d;
+      border: 3px solid #9b6bff;
+      box-shadow: 0 10px 26px rgba(16, 8, 42, 0.5), 0 0 18px rgba(155, 107, 255, 0.35);
+      animation: bubblePop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .speech-bubble::after {
+      content: '';
+      position: absolute;
+      left: 26px;
+      bottom: -13px;
+      width: 20px;
+      height: 20px;
+      background: #f3ecff;
+      border-right: 3px solid #9b6bff;
+      border-bottom: 3px solid #9b6bff;
+      transform: rotate(45deg);
+      border-bottom-right-radius: 4px;
+    }
+
+    @keyframes bubblePop {
+      0% { opacity: 0; transform: scale(0.75) translateY(10px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .animate-float {
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+
+    @keyframes starPop {
+      0% { transform: scale(0) rotate(-35deg); opacity: 0; }
+      70% { transform: scale(1.25) rotate(10deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .star-pop {
+      animation: starPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes shakeError {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    .shake-error {
+      animation: shakeError 0.42s ease-in-out;
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #ffcf70, #ff8829);
+      border: 2px solid #fff;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Custom Scrollbar for Modals */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(155, 107, 255, 0.55);
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Live 3D WebGL Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- ========================================================= -->
+  <!-- UI LAYER (Pointer events pass through to 3D where empty)  -->
+  <!-- ========================================================= -->
+  <div id="ui-root" class="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between">
+
+    <!-- ==================== MAIN MENU OVERLAY ==================== -->
+    <div id="screen-menu" class="pointer-events-auto fixed inset-0 flex flex-col items-center justify-between p-4 sm:p-6 bg-gradient-to-b from-[#0b0720]/55 via-transparent to-[#0b0720]/85 transition-opacity duration-300">
+      <!-- Top Row: Title & Sound Button -->
+      <div class="w-full max-w-5xl flex items-start justify-between">
+        <div class="glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-2 text-xs sm:text-sm font-bold text-purple-200">
+          <span class="text-amber-300 text-base">★</span>
+          <span id="menu-stars-total">0 / 30</span>
+          <span class="opacity-40">|</span>
+          <span class="text-teal-300">Best: <span id="menu-high-score">0</span></span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="btn-howto" class="btn-magic btn-dark rounded-2xl px-3.5 py-2 text-xs sm:text-sm font-bold flex items-center gap-1.5">
+            <span>❓</span> <span class="hidden sm:inline">How to Play</span>
+          </button>
+          <button id="btn-settings-menu" class="btn-magic btn-dark rounded-2xl px-3.5 py-2 text-xs sm:text-sm font-bold flex items-center gap-1.5">
+            <span>🔊</span> <span class="hidden sm:inline">Sound</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Center Logo (leaves space in middle for floating 3D Mr. Coco!) -->
+      <div class="flex flex-col items-center text-center mt-1 sm:mt-0 pointer-events-none">
+        <div class="inline-block px-3 py-0.5 rounded-full bg-purple-900/75 border border-purple-400/40 text-[11px] sm:text-xs font-extrabold tracking-widest uppercase text-teal-300 mb-1">
+          3D WebGL Fraction Adventure
+        </div>
+        <h1 class="logo-title text-5xl sm:text-7xl md:text-8xl font-bold leading-none select-none">
+          MR. COCO
+        </h1>
+        <p class="mt-1.5 text-xs sm:text-base font-bold text-amber-100/95 drop-shadow max-w-md px-3">
+          "Make it whole... or Mr. Coco will haunt your homework!"
+        </p>
+      </div>
+
+      <!-- Bottom Mode Selection Cards -->
+      <div class="w-full max-w-4xl grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-1 sm:mb-3">
+        <!-- Mode 1: Coco's Fraction Lab -->
+        <button id="btn-mode-lab" class="btn-magic glass-panel rounded-3xl p-4 text-left flex sm:flex-col items-center sm:items-start gap-3 sm:gap-2 hover:border-orange-300/70 group">
+          <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-2xl sm:text-3xl shadow-lg shrink-0 group-hover:scale-110 transition-transform">
+            🎃
+          </div>
+          <div class="flex-1">
+            <div class="flex items-center justify-between">
+              <h3 class="text-lg sm:text-xl font-bold text-amber-200">Fraction Lab</h3>
+              <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-orange-500/30 text-orange-200 border border-orange-400/40">10 Levels</span>
+            </div>
+            <p class="text-xs text-purple-100/80 mt-0.5 leading-snug">Combine magical pumpkin wedges & bars to make ONE WHOLE!</p>
+          </div>
+        </button>
+
+        <!-- Mode 2: Speed Challenge -->
+        <button id="btn-mode-speed" class="btn-magic glass-panel rounded-3xl p-4 text-left flex sm:flex-col items-center sm:items-start gap-3 sm:gap-2 hover:border-teal-300/70 group">
+          <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-teal-300 to-cyan-600 flex items-center justify-center text-2xl sm:text-3xl shadow-lg shrink-0 group-hover:scale-110 transition-transform">
+            ⚡
+          </div>
+          <div class="flex-1">
+            <div class="flex items-center justify-between">
+              <h3 class="text-lg sm:text-xl font-bold text-teal-200">Speed Challenge</h3>
+              <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-teal-500/30 text-teal-200 border border-teal-400/40">60 Sec</span>
+            </div>
+            <p class="text-xs text-purple-100/80 mt-0.5 leading-snug">Race the haunted clock, build streaks & multiply your score!</p>
+          </div>
+        </button>
+
+        <!-- Mode 3: Boss Battle -->
+        <button id="btn-mode-boss" class="btn-magic glass-panel rounded-3xl p-4 text-left flex sm:flex-col items-center sm:items-start gap-3 sm:gap-2 hover:border-purple-300/70 group">
+          <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-purple-400 to-fuchsia-700 flex items-center justify-center text-2xl sm:text-3xl shadow-lg shrink-0 group-hover:scale-110 transition-transform">
+            👑
+          </div>
+          <div class="flex-1">
+            <div class="flex items-center justify-between">
+              <h3 class="text-lg sm:text-xl font-bold text-purple-200">Boss Battle</h3>
+              <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-fuchsia-500/30 text-fuchsia-200 border border-fuchsia-400/40">3 Shields</span>
+            </div>
+            <p class="text-xs text-purple-100/80 mt-0.5 leading-snug">Break Baron Von Fraction's magic shields & make him dance!</p>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== GAMEPLAY HUD ==================== -->
+    <div id="screen-hud" class="hidden fixed inset-0 flex flex-col justify-between p-3 sm:p-5 pointer-events-none">
+
+      <!-- TOP HUD BAR -->
+      <div class="w-full max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
+        <!-- Left: Back + Mode/Level Pill -->
+        <div class="flex items-center gap-2">
+          <button id="btn-back-menu" class="btn-magic btn-dark rounded-2xl w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center text-lg" title="Back to Menu">
+            ⬅
+          </button>
+          <div class="glass-panel rounded-2xl px-3.5 py-1.5 sm:py-2 flex items-center gap-2.5">
+            <div>
+              <div id="hud-mode-label" class="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-teal-300 leading-none">Fraction Lab</div>
+              <div id="hud-level-title" class="font-display text-sm sm:text-lg font-bold text-white leading-tight">Level 01</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Center: Target & Live Equation Pill -->
+        <div id="equation-pill" class="glass-panel rounded-2xl px-4 py-1.5 sm:py-2 flex items-center gap-3 order-3 sm:order-2 w-full sm:w-auto justify-center">
+          <div class="flex items-center gap-1.5">
+            <span class="text-[11px] sm:text-xs uppercase font-extrabold text-purple-200/80">Target:</span>
+            <span class="px-2 py-0.5 rounded-lg bg-amber-500/25 border border-amber-400/50 font-display text-sm sm:text-base font-bold text-amber-300">1 WHOLE</span>
+          </div>
+          <div class="h-5 w-px bg-purple-400/30"></div>
+          <div class="flex items-center gap-2">
+            <span id="hud-equation-text" class="font-display text-sm sm:text-lg font-bold text-teal-200 tracking-wide">0</span>
+            <!-- Progress Bar -->
+            <div class="w-20 sm:w-28 h-3 rounded-full bg-black/45 border border-purple-400/40 overflow-hidden p-0.5">
+              <div id="hud-progress-fill" class="h-full rounded-full bg-gradient-to-r from-teal-400 via-amber-300 to-orange-400 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Score, Combo, Timer, Sound -->
+        <div class="flex items-center gap-2 order-2 sm:order-3">
+          <!-- Boss Shields indicator (Boss mode only) -->
+          <div id="hud-boss-box" class="hidden glass-panel rounded-2xl px-3 py-1.5 flex items-center gap-1.5 border-fuchsia-400/50">
+            <span class="text-xs font-extrabold text-fuchsia-200 hidden md:inline">SHIELDS:</span>
+            <span id="hud-boss-shields" class="text-base sm:text-lg tracking-wider">🛡️🛡️🛡️</span>
+          </div>
+
+          <!-- Timer (Speed mode or Elapsed) -->
+          <div id="hud-timer-box" class="glass-panel rounded-2xl px-3 py-1.5 flex items-center gap-1.5">
+            <span class="text-sm">⏱️</span>
+            <span id="hud-timer" class="font-display text-sm sm:text-base font-bold text-amber-200">00:00</span>
+          </div>
+
+          <!-- Score & Combo -->
+          <div class="glass-panel rounded-2xl px-3 py-1.5 flex items-center gap-2">
+            <span class="text-amber-300 text-sm">✨</span>
+            <span id="hud-score" class="font-display text-sm sm:text-base font-bold text-white">0</span>
+            <span id="hud-combo" class="hidden px-1.5 py-0.5 rounded-md bg-orange-500 text-[11px] font-black text-white">x2</span>
+          </div>
+
+          <button id="btn-mute-hud" class="btn-magic btn-dark rounded-2xl w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center text-base" title="Mute / Unmute">
+            🔊
+          </button>
+        </div>
+      </div>
+
+      <!-- MIDDLE LEFT: MR. COCO DYNAMIC DIALOGUE BUBBLE -->
+      <div class="w-full max-w-6xl mx-auto flex-1 relative pointer-events-none">
+        <div id="coco-dialogue-wrap" class="absolute left-1 sm:left-4 top-3 sm:top-8 max-w-[235px] sm:max-w-xs transition-all duration-300 opacity-0 scale-95">
+          <div class="speech-bubble rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3">
+            <div class="text-[10px] font-black uppercase tracking-wider text-purple-600 mb-0.5 flex items-center gap-1">
+              <span>👻 Mr. Coco</span>
+            </div>
+            <p id="coco-dialogue-text" class="text-xs sm:text-sm font-extrabold leading-snug text-[#25164d]">
+              Boooooo! Drag or tap pieces to make ONE WHOLE!
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM ACTION BAR -->
+      <div class="w-full max-w-4xl mx-auto flex items-center justify-between sm:justify-center gap-2.5 sm:gap-4 pointer-events-auto pb-1">
+        <button id="btn-hint" class="btn-magic btn-purple rounded-2xl px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-bold flex items-center gap-2">
+          <span>💡</span> <span>Hint</span>
+        </button>
+
+        <div class="hidden sm:flex glass-panel rounded-2xl px-4 py-2 text-xs font-bold text-purple-100/90 items-center gap-2">
+          <span>✨ Drag or tap floating pieces into the glowing circle!</span>
+        </div>
+
+        <button id="btn-clear" class="btn-magic btn-dark rounded-2xl px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-bold flex items-center gap-2">
+          <span>🔄</span> <span>Clear</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== LEVEL SELECT MODAL ==================== -->
+    <div id="modal-levels" class="hidden pointer-events-auto fixed inset-0 z-30 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="glass-panel rounded-3xl w-full max-w-2xl p-5 sm:p-6 flex flex-col max-h-[88vh]">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-bold text-amber-200">🎃 Coco's Fraction Lab</h2>
+            <p class="text-xs sm:text-sm text-purple-200/80">Choose a magical puzzle level to play!</p>
+          </div>
+          <button id="btn-close-levels" class="btn-magic btn-dark rounded-2xl w-10 h-10 flex items-center justify-center font-bold">✕</button>
+        </div>
+
+        <div id="level-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-3 overflow-y-auto custom-scroll p-1">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== HOW TO PLAY MODAL ==================== -->
+    <div id="modal-howto" class="hidden pointer-events-auto fixed inset-0 z-30 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="glass-panel rounded-3xl w-full max-w-lg p-5 sm:p-6">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-2xl font-bold text-teal-200">✨ How to Play</h2>
+          <button id="btn-close-howto" class="btn-magic btn-dark rounded-2xl w-9 h-9 flex items-center justify-center font-bold">✕</button>
+        </div>
+        <div class="space-y-3 text-sm text-purple-100/90 leading-relaxed">
+          <div class="flex items-start gap-3 bg-white/5 rounded-2xl p-3 border border-white/10">
+            <span class="text-2xl">🖐️</span>
+            <div><strong class="text-amber-200">Drag or Tap Pieces:</strong> Drag floating fraction pieces onto the glowing magic circle — or simply <strong>tap/click</strong> a piece to swoop it in or out!</div>
+          </div>
+          <div class="flex items-start gap-3 bg-white/5 rounded-2xl p-3 border border-white/10">
+            <span class="text-2xl">🎃</span>
+            <div><strong class="text-teal-200">Make ONE WHOLE (1):</strong> Combine fractions that add up to <strong>1</strong> — like <code>1/2 + 1/4 + 1/4 = 1</code> or <code>1/2 + 1/3 + 1/6 = 1</code>! Any mathematically valid combination works!</div>
+          </div>
+          <div class="flex items-start gap-3 bg-white/5 rounded-2xl p-3 border border-white/10">
+            <span class="text-2xl">👻</span>
+            <div><strong class="text-purple-200">Ask Mr. Coco for Hints:</strong> Stuck? Tap <strong>Hint</strong> and Mr. Coco will point to a glowing piece you need. Drag the background slightly to tilt the 3D camera!</div>
+          </div>
+        </div>
+        <button id="btn-howto-ok" class="mt-5 w-full btn-magic btn-orange rounded-2xl py-3 text-base font-bold">Got It! Let's Play!</button>
+      </div>
+    </div>
+
+    <!-- ==================== SETTINGS MODAL ==================== -->
+    <div id="modal-settings" class="hidden pointer-events-auto fixed inset-0 z-30 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="glass-panel rounded-3xl w-full max-w-md p-5 sm:p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-2xl font-bold text-purple-200">🔊 Spooky Sound Settings</h2>
+          <button id="btn-close-settings" class="btn-magic btn-dark rounded-2xl w-9 h-9 flex items-center justify-center font-bold">✕</button>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <div class="flex justify-between text-sm font-bold mb-1.5">
+              <span>🎵 Haunted Ambience</span>
+              <span id="val-music" class="text-teal-300">55%</span>
+            </div>
+            <input id="slider-music" type="range" min="0" max="100" value="55" class="w-full" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-sm font-bold mb-1.5">
+              <span>✨ Magic SFX & Ghost Chirps</span>
+              <span id="val-sfx" class="text-amber-300">80%</span>
+            </div>
+            <input id="slider-sfx" type="range" min="0" max="100" value="80" class="w-full" />
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-white/10">
+            <span class="text-sm font-bold">Mute All Audio</span>
+            <button id="btn-toggle-mute-settings" class="btn-magic btn-purple rounded-xl px-4 py-1.5 text-xs font-bold">Sound ON</button>
+          </div>
+        </div>
+
+        <button id="btn-settings-done" class="mt-5 w-full btn-magic btn-teal rounded-2xl py-2.5 text-base font-bold">Done</button>
+      </div>
+    </div>
+
+    <!-- ==================== VICTORY / RESULT MODAL ==================== -->
+    <div id="modal-result" class="hidden pointer-events-auto fixed inset-0 z-30 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="glass-panel rounded-3xl w-full max-w-md p-6 text-center relative overflow-hidden">
+        <div id="result-badge" class="inline-block px-3 py-1 rounded-full bg-amber-500/25 border border-amber-400/50 text-xs font-extrabold uppercase tracking-wider text-amber-200 mb-2">
+          Level Complete!
+        </div>
+        <h2 id="result-title" class="text-3xl sm:text-4xl font-bold text-white mb-1">BOOO-tiful!</h2>
+        <p id="result-subtitle" class="text-sm text-purple-200/90 mb-4">You restored the magical pumpkin!</p>
+
+        <!-- Stars Display -->
+        <div id="result-stars" class="flex items-center justify-center gap-3 text-4xl sm:text-5xl mb-5">
+          <span>⭐</span><span>⭐</span><span>⭐</span>
+        </div>
+
+        <!-- Score Breakdown -->
+        <div class="bg-black/30 rounded-2xl p-3.5 mb-5 border border-white/10 space-y-1.5 text-sm">
+          <div class="flex justify-between">
+            <span class="text-purple-200/80">Puzzle Score</span>
+            <span id="res-base-score" class="font-bold text-white">+100</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-purple-200/80">Speed & No-Hint Bonus</span>
+            <span id="res-bonus-score" class="font-bold text-teal-300">+75</span>
+          </div>
+          <div class="flex justify-between pt-1.5 border-t border-white/10 text-base font-extrabold">
+            <span class="text-amber-200">Total Score</span>
+            <span id="res-total-score" class="text-amber-300">175</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <button id="btn-result-replay" class="btn-magic btn-dark flex-1 rounded-2xl py-3 text-sm sm:text-base font-bold">
+            🔄 Replay
+          </button>
+          <button id="btn-result-next" class="btn-magic btn-orange flex-1 rounded-2xl py-3 text-sm sm:text-base font-bold">
+            Next Level ➡
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- JAVASCRIPT ENGINE: Math, Web Audio, Three.js Pixar Scene & Game Loop      -->
+  <!-- ========================================================================= -->
+  <script>
+  (function () {
+    'use strict';
+
+    /* =========================================================================
+       1. EXACT RATIONAL FRACTION ENGINE
+       Validates ANY mathematically equivalent combination equal to 1 Whole.
+    ========================================================================= */
+    const FractionMath = {
+      gcd(a, b) {
+        a = Math.abs(Math.round(a));
+        b = Math.abs(Math.round(b));
+        while (b !== 0) {
+          const t = b;
+          b = a % b;
+          a = t;
+        }
+        return a || 1;
+      },
+
+      simplify(numerator, denominator) {
+        if (numerator === 0) return { numerator: 0, denominator: 1 };
+        const d = this.gcd(numerator, denominator);
+        return { numerator: numerator / d, denominator: denominator / d };
+      },
+
+      addFractions(fractions) {
+        let num = 0;
+        let den = 1;
+        for (const f of fractions) {
+          num = num * f.denominator + f.numerator * den;
+          den = den * f.denominator;
+          const s = this.simplify(num, den);
+          num = s.numerator;
+          den = s.denominator;
+        }
+        return { numerator: num, denominator: den };
+      },
+
+      subtract(a, b) {
+        const num = a.numerator * b.denominator - b.numerator * a.denominator;
+        const den = a.denominator * b.denominator;
+        return this.simplify(num, den);
+      },
+
+      isWhole(fractions) {
+        if (!fractions.length) return false;
+        const sum = this.addFractions(fractions);
+        return sum.numerator === sum.denominator && sum.numerator > 0;
+      },
+
+      isOverOne(fractions) {
+        if (!fractions.length) return false;
+        const sum = this.addFractions(fractions);
+        return sum.numerator > sum.denominator;
+      },
+
+      toFloat(f) {
+        return f.numerator / f.denominator;
+      },
+
+      format(f) {
+        if (f.numerator === 0) return '0';
+        if (f.denominator === 1) return `${f.numerator}`;
+        return `${f.numerator}/${f.denominator}`;
+      },
+
+      /**
+       * Finds an available piece that can help complete 1 whole from current placed pieces.
+       * Uses exact subset-sum backtracking.
+       */
+      findHintPiece(placedPieces, availablePieces) {
+        const current = this.addFractions(placedPieces);
+        if (current.numerator >= current.denominator) return null;
+        const needed = this.subtract({ numerator: 1, denominator: 1 }, current);
+
+        const n = availablePieces.length;
+        function search(idx, remNum, remDen) {
+          if (remNum === 0) return [];
+          if (remNum < 0 || idx >= n) return null;
+
+          // Try including availablePieces[idx]
+          const p = availablePieces[idx];
+          const nextNum = remNum * p.denominator - p.numerator * remDen;
+          const nextDen = remDen * p.denominator;
+          if (nextNum >= 0) {
+            const simp = FractionMath.simplify(nextNum, nextDen);
+            const res = search(idx + 1, simp.numerator, simp.denominator);
+            if (res !== null) return [p, ...res];
+          }
+          // Try skipping
+          return search(idx + 1, remNum, remDen);
+        }
+
+        const solution = search(0, needed.numerator, needed.denominator);
+        return solution && solution.length > 0 ? solution[0] : null;
+      }
+    };
+
+    /* =========================================================================
+       2. WEB AUDIO API SPOOKY SOUND DESIGN (Zero External Audio Files)
+    ========================================================================= */
+    class AudioManager {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.musicGain = null;
+        this.sfxGain = null;
+        this.muted = false;
+        this.musicVol = 0.55;
+        this.sfxVol = 0.80;
+        this.ambientStarted = false;
+        this.chimeTimer = null;
+      }
+
+      init() {
+        if (this.ctx) {
+          if (this.ctx.state === 'suspended') this.ctx.resume();
+          return;
+        }
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+          this.masterGain = this.ctx.createGain();
+          this.musicGain = this.ctx.createGain();
+          this.sfxGain = this.ctx.createGain();
+
+          this.musicGain.connect(this.masterGain);
+          this.sfxGain.connect(this.masterGain);
+          this.masterGain.connect(this.ctx.destination);
+
+          this.applyVolumes();
+          this.startAmbience();
+        } catch (e) {
+          console.warn('Web Audio unavailable:', e);
+        }
+      }
+
+      applyVolumes() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 1, now, 0.04);
+        this.musicGain.gain.setTargetAtTime(this.musicVol * 0.35, now, 0.05);
+        this.sfxGain.gain.setTargetAtTime(this.sfxVol * 0.65, now, 0.05);
+      }
+
+      setMusicVolume(v) {
+        this.musicVol = v;
+        this.applyVolumes();
+      }
+
+      setSfxVolume(v) {
+        this.sfxVol = v;
+        this.applyVolumes();
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        this.applyVolumes();
+        return this.muted;
+      }
+
+      startAmbience() {
+        if (this.ambientStarted || !this.ctx) return;
+        this.ambientStarted = true;
+
+        // Soft spooky-magical harmonic pad (D minor / mystical add9)
+        const freqs = [146.83, 220.0, 261.63, 329.63]; // D3, A3, C4, E4
+        freqs.forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const filter = this.ctx.createBiquadFilter();
+
+          osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+          osc.frequency.value = f;
+          filter.type = 'lowpass';
+          filter.frequency.value = 420;
+          gain.gain.value = 0.045;
+
+          // Gentle LFO breathing
+          const lfo = this.ctx.createOscillator();
+          const lfoGain = this.ctx.createGain();
+          lfo.frequency.value = 0.12 + idx * 0.04;
+          lfoGain.gain.value = 0.018;
+          lfo.connect(lfoGain);
+          lfoGain.connect(gain.gain);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.musicGain);
+
+          osc.start();
+          lfo.start();
+        });
+
+        // Occasional mystical celesta twinkle notes
+        const twinkleNotes = [587.33, 659.25, 698.46, 880.0, 1046.5, 1174.66];
+        this.chimeTimer = setInterval(() => {
+          if (!this.ctx || this.ctx.state !== 'running' || this.muted) return;
+          if (Math.random() > 0.65) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = twinkleNotes[Math.floor(Math.random() * twinkleNotes.length)];
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.exponentialRampToValueAtTime(0.08, now + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 1.4);
+          osc.connect(g);
+          g.connect(this.musicGain);
+          osc.start(now);
+          osc.stop(now + 1.45);
+        }, 2200);
+      }
+
+      playButtonClick() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(780, now + 0.06);
+        g.gain.setValueAtTime(0.22, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.connect(g);
+        g.connect(this.sfxGain);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      }
+
+      playPickup() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(680, now + 0.11);
+        g.gain.setValueAtTime(0.32, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        osc.connect(g);
+        g.connect(this.sfxGain);
+        osc.start(now);
+        osc.stop(now + 0.14);
+      }
+
+      playDrop() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        // Hollow wooden plop
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(290, now);
+        osc.frequency.exponentialRampToValueAtTime(160, now + 0.12);
+        g.gain.setValueAtTime(0.38, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.connect(g);
+        g.connect(this.sfxGain);
+        osc.start(now);
+        osc.stop(now + 0.15);
+
+        // Tiny magical ping
+        const ping = this.ctx.createOscillator();
+        const pg = this.ctx.createGain();
+        ping.type = 'sine';
+        ping.frequency.setValueAtTime(980, now + 0.02);
+        pg.gain.setValueAtTime(0.12, now + 0.02);
+        pg.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        ping.connect(pg);
+        pg.connect(this.sfxGain);
+        ping.start(now + 0.02);
+        ping.stop(now + 0.23);
+      }
+
+      playWrong() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        // Funny spooky descending wobble
+        const osc = this.ctx.createOscillator();
+        const lfo = this.ctx.createOscillator();
+        const lfoGain = this.ctx.createGain();
+        const g = this.ctx.createGain();
+
+        osc.type = 'sawtooth';
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 650;
+
+        osc.frequency.setValueAtTime(360, now);
+        osc.frequency.exponentialRampToValueAtTime(140, now + 0.45);
+
+        lfo.frequency.value = 18;
+        lfoGain.gain.value = 28;
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+
+        g.gain.setValueAtTime(0.28, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+
+        osc.connect(filter);
+        filter.connect(g);
+        g.connect(this.sfxGain);
+
+        osc.start(now);
+        lfo.start(now);
+        osc.stop(now + 0.5);
+        lfo.stop(now + 0.5);
+      }
+
+      playWholeComplete() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        // Magical ascending sparkle arpeggio
+        const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98];
+        notes.forEach((freq, i) => {
+          const t = now + i * 0.075;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = i % 2 === 0 ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(0.28, t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+          osc.connect(g);
+          g.connect(this.sfxGain);
+          osc.start(t);
+          osc.stop(t + 0.68);
+        });
+      }
+
+      playBossShieldBreak() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        // Dramatic crystal shatter + low boom
+        const boom = this.ctx.createOscillator();
+        const bg = this.ctx.createGain();
+        boom.type = 'sine';
+        boom.frequency.setValueAtTime(140, now);
+        boom.frequency.exponentialRampToValueAtTime(38, now + 0.4);
+        bg.gain.setValueAtTime(0.5, now);
+        bg.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        boom.connect(bg);
+        bg.connect(this.sfxGain);
+        boom.start(now);
+        boom.stop(now + 0.46);
+
+        [1400, 1850, 2200, 1650].forEach((f, idx) => {
+          const t = now + idx * 0.04;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(f, t);
+          osc.frequency.exponentialRampToValueAtTime(f * 0.6, t + 0.16);
+          g.gain.setValueAtTime(0.11, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+          osc.connect(g);
+          g.connect(this.sfxGain);
+          osc.start(t);
+          osc.stop(t + 0.2);
+        });
+      }
+
+      playGhostChirp() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        // Cute cartoon ghost "Ooo-boo!" synth chirp
+        const osc = this.ctx.createOscillator();
+        const lfo = this.ctx.createOscillator();
+        const lfoG = this.ctx.createGain();
+        const g = this.ctx.createGain();
+
+        osc.type = 'sine';
+        const base = 460 + Math.random() * 140;
+        osc.frequency.setValueAtTime(base, now);
+        osc.frequency.exponentialRampToValueAtTime(base * 1.38, now + 0.11);
+        osc.frequency.exponentialRampToValueAtTime(base * 0.92, now + 0.24);
+
+        lfo.frequency.value = 14;
+        lfoG.gain.value = 16;
+        lfo.connect(lfoG);
+        lfoG.connect(osc.frequency);
+
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.22, now + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+
+        osc.connect(g);
+        g.connect(this.sfxGain);
+        osc.start(now);
+        lfo.start(now);
+        osc.stop(now + 0.3);
+        lfo.stop(now + 0.3);
+      }
+    }
+
+    const audio = new AudioManager();
+
+    /* =========================================================================
+       3. LEVEL DEFINITIONS & PERSISTENCE
+    ========================================================================= */
+    const LAB_LEVELS = [
+      {
+        id: 1,
+        title: 'Two Halves Make Whole',
+        shape: 'circle',
+        pieces: [{ n: 1, d: 2 }, { n: 1, d: 2 }],
+        intro: "Boooooo! I'm Mr. Coco! My magical pumpkin split in half. Put the two 1/2 pieces together!"
+      },
+      {
+        id: 2,
+        title: 'Four Quarter Slices',
+        shape: 'circle',
+        pieces: [{ n: 1, d: 4 }, { n: 1, d: 4 }, { n: 1, d: 4 }, { n: 1, d: 4 }],
+        intro: "Ooh! Four spooky quarters! Combine all four 1/4 pieces to make ONE WHOLE!"
+      },
+      {
+        id: 3,
+        title: 'Half & Quarters Mix',
+        shape: 'circle',
+        pieces: [{ n: 1, d: 2 }, { n: 1, d: 4 }, { n: 1, d: 4 }, { n: 1, d: 4 }],
+        intro: "Careful, little human! There's an extra piece floating around. Make exactly 1 WHOLE!"
+      },
+      {
+        id: 4,
+        title: 'Enchanted Third Bars',
+        shape: 'bar',
+        pieces: [{ n: 1, d: 3 }, { n: 1, d: 3 }, { n: 1, d: 3 }, { n: 1, d: 3 }],
+        intro: "Time for magical Fraction Bars! Line up thirds to fill the whole glowing bar!"
+      },
+      {
+        id: 5,
+        title: 'Eighths, Quarters & Half',
+        shape: 'circle',
+        pieces: [{ n: 1, d: 2 }, { n: 1, d: 4 }, { n: 1, d: 8 }, { n: 1, d: 8 }, { n: 1, d: 4 }],
+        intro: "Ooh, tiny 1/8 slices! Remember: two 1/8s make 1/4!"
+      },
+      {
+        id: 6,
+        title: 'Magic Equivalent Trio',
+        shape: 'circle',
+        pieces: [{ n: 1, d: 2 }, { n: 1, d: 3 }, { n: 1, d: 6 }, { n: 1, d: 6 }],
+        intro: "Wizard challenge! Can 1/2, 1/3, and 1/6 team up to make ONE WHOLE?"
+      },
+      {
+        id: 7,
+        title: 'Potion Bar Alchemy',
+        shape: 'bar',
+        pieces: [{ n: 1, d: 4 }, { n: 1, d: 4 }, { n: 1, d: 6 }, { n: 1, d: 6 }, { n: 1, d: 6 }, { n: 1, d: 3 }],
+        intro: "Mix quarters and sixths in the magic trough! Multiple answers can work!"
+      },
+      {
+        id: 8,
+        title: 'Spiderweb Eighths',
+        shape: 'circle',
+        pieces: [{ n: 1, d: 2 }, { n: 1, d: 8 }, { n: 1, d: 8 }, { n: 1, d: 8 }, { n: 1, d: 8 }, { n: 1, d: 4 }],
+        intro: "So many sparkly eighths! Find a combo that adds up to 1!"
+      },
+      {
+        id: 9,
+        title: 'Haunted Bar Balance',
+        shape: 'bar',
+        pieces: [{ n: 1, d: 3 }, { n: 1, d: 6 }, { n: 1, d: 4 }, { n: 1, d: 4 }, { n: 1, d: 6 }, { n: 1, d: 2 }],
+        intro: "Ooh! 1/3 + 1/6 equals 1/2... what else do you need to reach ONE WHOLE?"
+      },
+      {
+        id: 10,
+        title: 'Grand Phantom Master',
+        shape: 'circle',
+        pieces: [{ n: 1, d: 2 }, { n: 1, d: 3 }, { n: 1, d: 4 }, { n: 1, d: 4 }, { n: 1, d: 6 }, { n: 1, d: 8 }, { n: 1, d: 8 }],
+        intro: "The Master Mix! There are MULTIPLE ways to make 1 WHOLE. Show me your fraction superpower!"
+      }
+    ];
+
+    const SPEED_RECIPES = [
+      { shape: 'circle', pieces: [{ n: 1, d: 2 }, { n: 1, d: 2 }, { n: 1, d: 4 }] },
+      { shape: 'circle', pieces: [{ n: 1, d: 2 }, { n: 1, d: 4 }, { n: 1, d: 4 }, { n: 1, d: 8 }] },
+      { shape: 'bar',    pieces: [{ n: 1, d: 3 }, { n: 1, d: 3 }, { n: 1, d: 3 }, { n: 1, d: 6 }] },
+      { shape: 'circle', pieces: [{ n: 1, d: 2 }, { n: 1, d: 3 }, { n: 1, d: 6 }, { n: 1, d: 4 }] },
+      { shape: 'bar',    pieces: [{ n: 1, d: 4 }, { n: 1, d: 4 }, { n: 1, d: 2 }, { n: 1, d: 3 }] },
+      { shape: 'circle', pieces: [{ n: 1, d: 4 }, { n: 1, d: 4 }, { n: 1, d: 4 }, { n: 1, d: 4 }, { n: 1, d: 2 }] },
+      { shape: 'circle', pieces: [{ n: 1, d: 2 }, { n: 1, d: 4 }, { n: 1, d: 8 }, { n: 1, d: 8 }, { n: 1, d: 6 }] },
+      { shape: 'bar',    pieces: [{ n: 1, d: 2 }, { n: 1, d: 6 }, { n: 1, d: 6 }, { n: 1, d: 6 }, { n: 1, d: 4 }] }
+    ];
+
+    const BOSS_ROUNDS = [
+      {
+        shape: 'circle',
+        pieces: [{ n: 1, d: 2 }, { n: 1, d: 4 }, { n: 1, d: 4 }, { n: 1, d: 3 }],
+        intro: "Uh-oh! It's Baron Von Fraction! Complete 1 WHOLE to shatter his first magic shield!"
+      },
+      {
+        shape: 'bar',
+        pieces: [{ n: 1, d: 2 }, { n: 1, d: 3 }, { n: 1, d: 6 }, { n: 1, d: 4 }, { n: 1, d: 6 }],
+        intro: "Boom! One shield down! Now blast his second shield with Fraction Bars!"
+      },
+      {
+        shape: 'circle',
+        pieces: [{ n: 1, d: 2 }, { n: 1, d: 4 }, { n: 1, d: 8 }, { n: 1, d: 8 }, { n: 1, d: 3 }, { n: 1, d: 6 }],
+        intro: "Final shield! Make ONE WHOLE to turn Baron Von Fraction into a dancing party ghost!"
+      }
+    ];
+
+    // Color coding by denominator (Pixar vibrant magical palette)
+    const DENOM_COLORS = {
+      2: { main: 0xff8c2e, emissive: 0x441900, hex: '#ff8c2e', rim: '#ffe0a3' }, // Pumpkin Orange
+      3: { main: 0x26d9c8, emissive: 0x053a38, hex: '#26d9c8', rim: '#b8fff7' }, // Mystical Teal
+      4: { main: 0xffc636, emissive: 0x452b00, hex: '#ffc636', rim: '#fff2b3' }, // Magical Gold
+      6: { main: 0xa466ff, emissive: 0x280d54, hex: '#a466ff', rim: '#e4d1ff' }, // Royal Violet
+      8: { main: 0xff5e9c, emissive: 0x450b24, hex: '#ff5e9c', rim: '#ffcce0' }  // Fairy Magenta
+    };
+
+    const STORAGE_KEY = 'mr_coco_fraction_save_v1';
+    let saveData = {
+      unlockedLevel: 1,
+      levelStars: {},
+      highScore: 0,
+      speedHighScore: 0
+    };
+
+    function loadSave() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          saveData = Object.assign(saveData, parsed);
+        }
+      } catch (e) {}
+    }
+
+    function persistSave() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+      } catch (e) {}
+    }
+
+    loadSave();
+
+    /* =========================================================================
+       4. PROCEDURAL CANVAS TEXTURES (No external image URLs!)
+    ========================================================================= */
+    function createCircleGlowTexture(colorInner, colorOuter) {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+      g.addColorStop(0, colorInner);
+      g.addColorStop(0.45, colorOuter);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createWoodTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#4a2b46';
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Stylized Pixar painterly wood planks
+      for (let i = 0; i < 6; i++) {
+        const y = i * 86;
+        const grad = ctx.createLinearGradient(0, y, 0, y + 84);
+        grad.addColorStop(0, i % 2 === 0 ? '#5c364f' : '#522f48');
+        grad.addColorStop(1, '#3d2138');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, y, 512, 82);
+
+        // Subtle grain lines
+        ctx.strokeStyle = 'rgba(255, 200, 160, 0.08)';
+        ctx.lineWidth = 2;
+        for (let k = 0; k < 5; k++) {
+          ctx.beginPath();
+          ctx.moveTo(0, y + 12 + k * 14);
+          ctx.bezierCurveTo(170, y + 8 + k * 14, 340, y + 18 + k * 14, 512, y + 12 + k * 14);
+          ctx.stroke();
+        }
+        // Plank groove
+        ctx.fillStyle = 'rgba(18, 8, 28, 0.55)';
+        ctx.fillRect(0, y + 82, 512, 4);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function createMagicCircleTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 512, 512);
+
+      const cx = 256, cy = 256;
+      // Soft radial aura
+      const aura = ctx.createRadialGradient(cx, cy, 30, cx, cy, 248);
+      aura.addColorStop(0, 'rgba(255, 200, 100, 0.28)');
+      aura.addColorStop(0.58, 'rgba(155, 107, 255, 0.22)');
+      aura.addColorStop(0.85, 'rgba(46, 230, 214, 0.35)');
+      aura.addColorStop(1, 'rgba(46, 230, 214, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 248, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Concentric glowing rings
+      ctx.strokeStyle = '#ffdf85';
+      ctx.lineWidth = 6;
+      ctx.shadowColor = '#ff9d2e';
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 224, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#6cf7ec';
+      ctx.lineWidth = 4;
+      ctx.shadowColor = '#2ee6d6';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 186, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 108, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Cute magical rune stars around the ring
+      ctx.fillStyle = '#fff3c4';
+      ctx.font = 'bold 26px Fredoka, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const symbols = ['✦', '☾', '★', '✧', '☀', '✦', '☾', '★', '✧', '☀', '✦', '★'];
+      symbols.forEach((sym, i) => {
+        const ang = (i / symbols.length) * Math.PI * 2;
+        const rx = cx + Math.cos(ang) * 205;
+        const ry = cy + Math.sin(ang) * 205;
+        ctx.fillText(sym, rx, ry);
+      });
+
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createFractionLabelTexture(n, d, bgColorHex, rimHex) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 256, 256);
+
+      // Cute circular badge
+      ctx.fillStyle = 'rgba(26, 15, 56, 0.86)';
+      ctx.beginPath();
+      ctx.arc(128, 128, 96, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = rimHex || '#ffffff';
+      ctx.stroke();
+
+      // Fraction Numerator
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 72px Fredoka, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(n), 128, 84);
+
+      // Vinculum (fraction bar)
+      ctx.fillStyle = bgColorHex || '#ffbe55';
+      ctx.beginPath();
+      ctx.roundRect(76, 122, 104, 12, 6);
+      ctx.fill();
+
+      // Fraction Denominator
+      ctx.fillStyle = '#fff3d6';
+      ctx.fillText(String(d), 128, 174);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    /* =========================================================================
+       5. THREE.JS SCENE, PIXAR LIGHTING & HAUNTED LABORATORY
+    ========================================================================= */
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x110c2b);
+    scene.fog = new THREE.FogExp2(0x140e33, 0.032);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    container.appendChild(renderer.domElement);
+
+    // Camera state for smooth cinematic transitions & subtle parallax orbit
+    const camState = {
+      targetPos: new THREE.Vector3(0, 4.2, 10.5),
+      targetLook: new THREE.Vector3(0, 1.3, 0),
+      currentLook: new THREE.Vector3(0, 1.3, 0),
+      orbitOffsetX: 0,
+      orbitOffsetY: 0,
+      isOrbiting: false,
+      lastPointerX: 0,
+      lastPointerY: 0
+    };
+
+    // --- Pixar-Style 3-Point + Rim + Candle Lighting ---
+    const hemiLight = new THREE.HemisphereLight(0x8fa8ff, 0x3b1f4f, 0.85);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xffd2a6, 1.25);
+    keyLight.position.set(5, 10, 7);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 1024;
+    keyLight.shadow.mapSize.height = 1024;
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 28;
+    keyLight.shadow.camera.left = -8;
+    keyLight.shadow.camera.right = 8;
+    keyLight.shadow.camera.top = 8;
+    keyLight.shadow.camera.bottom = -8;
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
+
+    const moonRimLight = new THREE.DirectionalLight(0x52c8ff, 0.95);
+    moonRimLight.position.set(-6, 7, -8);
+    scene.add(moonRimLight);
+
+    const magicTableLight = new THREE.PointLight(0x9b6bff, 1.8, 12);
+    magicTableLight.position.set(1.2, 1.4, 1.2);
+    scene.add(magicTableLight);
+
+    // --- Haunted Laboratory Environment ---
+    const envGroup = new THREE.Group();
+    scene.add(envGroup);
+
+    // Wizard Wooden Table (Foreground)
+    const woodTex = createWoodTexture();
+    const tableTopGeo = new THREE.BoxGeometry(11.5, 0.65, 6.2);
+    const tableMat = new THREE.MeshStandardMaterial({
+      map: woodTex,
+      roughness: 0.62,
+      metalness: 0.08
+    });
+    const tableTop = new THREE.Mesh(tableTopGeo, tableMat);
+    tableTop.position.set(0, -0.35, 0.8);
+    tableTop.receiveShadow = true;
+    envGroup.add(tableTop);
+
+    // Table legs
+    const legGeo = new THREE.CylinderGeometry(0.28, 0.22, 3.2, 12);
+    [[-4.8, -2.1, -1.6], [4.8, -2.1, -1.6], [-4.8, -2.1, 3.1], [4.8, -2.1, 3.1]].forEach(p => {
+      const leg = new THREE.Mesh(legGeo, tableMat);
+      leg.position.set(p[0], p[1], p[2]);
+      envGroup.add(leg);
+    });
+
+    // Back Wall & Gothic Arched Windows
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x1e1545, roughness: 0.88 });
+    const backWall = new THREE.Mesh(new THREE.PlaneGeometry(34, 18), wallMat);
+    backWall.position.set(0, 5.5, -7.5);
+    envGroup.add(backWall);
+
+    // Stylized Gothic Moonlit Windows
+    const windowMat = new THREE.MeshBasicMaterial({ color: 0x2a458c });
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x2c1a47, roughness: 0.7 });
+    [-6.2, 0, 6.2].forEach((wx, idx) => {
+      const winGroup = new THREE.Group();
+      winGroup.position.set(wx, 4.6, -7.35);
+
+      const paneRect = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 4.6), windowMat);
+      winGroup.add(paneRect);
+      const paneArch = new THREE.Mesh(new THREE.CircleGeometry(1.55, 24, 0, Math.PI), windowMat);
+      paneArch.position.y = 2.3;
+      winGroup.add(paneArch);
+
+      // Moon in right window
+      if (idx === 2) {
+        const moon = new THREE.Mesh(
+          new THREE.CircleGeometry(0.75, 24),
+          new THREE.MeshBasicMaterial({ color: 0xfff3cc })
+        );
+        moon.position.set(0.25, 1.4, 0.03);
+        winGroup.add(moon);
+      }
+
+      // Window mullions (crossbars)
+      const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.16, 6.2, 0.14), frameMat);
+      vBar.position.set(0, 0.7, 0.06);
+      winGroup.add(vBar);
+      const hBar1 = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.16, 0.14), frameMat);
+      hBar1.position.set(0, 0.2, 0.06);
+      winGroup.add(hBar1);
+      const hBar2 = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.16, 0.14), frameMat);
+      hBar2.position.set(0, 2.2, 0.06);
+      winGroup.add(hBar2);
+
+      envGroup.add(winGroup);
+    });
+
+    // Stylized Glowing Candles on Table Corners
+    const candleFlames = [];
+    function createCandle(x, y, z, height) {
+      const g = new THREE.Group();
+      g.position.set(x, y, z);
+
+      const wax = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.22, 0.25, height, 14),
+        new THREE.MeshStandardMaterial({ color: 0xfff1d6, roughness: 0.45 })
+      );
+      wax.position.y = height / 2;
+      wax.castShadow = true;
+      g.add(wax);
+
+      // Flame teardrop
+      const flame = new THREE.Mesh(
+        new THREE.SphereGeometry(0.13, 12, 12),
+        new THREE.MeshBasicMaterial({ color: 0xffd24d })
+      );
+      flame.scale.set(0.75, 1.45, 0.75);
+      flame.position.y = height + 0.22;
+      g.add(flame);
+
+      // Flame glow halo
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: createCircleGlowTexture('rgba(255,220,110,0.9)', 'rgba(255,120,30,0.25)'),
+        blending: THREE.AdditiveBlending,
+        transparent: true,
+        depthWrite: false
+      }));
+      halo.scale.set(1.1, 1.1, 1);
+      halo.position.y = height + 0.25;
+      g.add(halo);
+
+      const light = new THREE.PointLight(0xff9d3b, 0.9, 6);
+      light.position.y = height + 0.35;
+      g.add(light);
+
+      candleFlames.push({ flame, halo, light, baseY: height + 0.22, phase: Math.random() * 10 });
+      envGroup.add(g);
+    }
+
+    createCandle(-4.6, -0.02, -0.9, 1.05);
+    createCandle(-4.1, -0.02, -1.35, 0.65);
+    createCandle(4.7, -0.02, -0.9, 0.95);
+    createCandle(4.3, -0.02, 2.3, 0.55);
+
+    // Stylized Glowing Potion Bottles
+    function createPotionBottle(x, y, z, colorHex) {
+      const g = new THREE.Group();
+      g.position.set(x, y, z);
+
+      const bulb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.36, 18, 16),
+        new THREE.MeshStandardMaterial({
+          color: colorHex,
+          emissive: colorHex,
+          emissiveIntensity: 0.45,
+          roughness: 0.15,
+          metalness: 0.1
+        })
+      );
+      bulb.position.y = 0.34;
+      g.add(bulb);
+
+      const neck = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.13, 0.16, 0.32, 12),
+        new THREE.MeshStandardMaterial({ color: 0xcbe8ff, roughness: 0.1, transparent: true, opacity: 0.65 })
+      );
+      neck.position.y = 0.74;
+      g.add(neck);
+
+      const cork = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.09, 0.16, 10),
+        new THREE.MeshStandardMaterial({ color: 0xa86f44, roughness: 0.8 })
+      );
+      cork.position.y = 0.94;
+      g.add(cork);
+
+      envGroup.add(g);
+    }
+
+    createPotionBottle(-4.5, -0.02, 1.5, 0xb642ff);
+    createPotionBottle(4.5, -0.02, 0.6, 0x26e6c8);
+    createPotionBottle(4.85, -0.02, 1.35, 0xff6b42);
+
+    // Spellbooks stack on right corner
+    [
+      { y: 0.12, c: 0x7c2d6e, r: 0.08 },
+      { y: 0.34, c: 0x2c4b8f, r: -0.14 }
+    ].forEach(b => {
+      const book = new THREE.Mesh(
+        new THREE.BoxGeometry(1.15, 0.22, 0.85),
+        new THREE.MeshStandardMaterial({ color: b.c, roughness: 0.6 })
+      );
+      book.position.set(4.5, b.y, -1.6);
+      book.rotation.y = b.r;
+      envGroup.add(book);
+    });
+
+    // --- Glowing Assembly Summoning Circle (Target Zone) ---
+    const ASSEMBLY_CENTER = new THREE.Vector3(1.15, 0.03, 0.55);
+    const CIRCLE_RADIUS = 1.55;
+    const BAR_WHOLE_WIDTH = 3.9;
+
+    const magicCircleGroup = new THREE.Group();
+    magicCircleGroup.position.copy(ASSEMBLY_CENTER);
+    scene.add(magicCircleGroup);
+
+    const magicCircleTex = createMagicCircleTexture();
+    const magicCircleDisc = new THREE.Mesh(
+      new THREE.PlaneGeometry(CIRCLE_RADIUS * 2.55, CIRCLE_RADIUS * 2.55),
+      new THREE.MeshBasicMaterial({
+        map: magicCircleTex,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    magicCircleDisc.rotation.x = -Math.PI / 2;
+    magicCircleGroup.add(magicCircleDisc);
+
+    // Bar Mode Glowing Target Trough (shown only in Bar levels)
+    const barTroughGroup = new THREE.Group();
+    barTroughGroup.position.set(ASSEMBLY_CENTER.x, 0.04, ASSEMBLY_CENTER.z);
+    barTroughGroup.visible = false;
+    scene.add(barTroughGroup);
+
+    const troughBase = new THREE.Mesh(
+      new THREE.BoxGeometry(BAR_WHOLE_WIDTH + 0.24, 0.08, 1.25),
+      new THREE.MeshStandardMaterial({
+        color: 0x271957,
+        emissive: 0x5b32b8,
+        emissiveIntensity: 0.55,
+        roughness: 0.3
+      })
+    );
+    barTroughGroup.add(troughBase);
+
+    // Glowing outline frame for bar trough
+    const troughEdges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(BAR_WHOLE_WIDTH + 0.08, 0.14, 1.05)),
+      new THREE.LineBasicMaterial({ color: 0x5ef2e6 })
+    );
+    troughEdges.position.y = 0.06;
+    barTroughGroup.add(troughEdges);
+
+    // --- Floating Magical Firefly Particles ---
+    const particleCount = 75;
+    const particleGeo = new THREE.BufferGeometry();
+    const particlePositions = new Float32Array(particleCount * 3);
+    const particleSeeds = [];
+    for (let i = 0; i < particleCount; i++) {
+      particlePositions[i * 3] = (Math.random() - 0.5) * 16;
+      particlePositions[i * 3 + 1] = Math.random() * 8;
+      particlePositions[i * 3 + 2] = (Math.random() - 0.5) * 12;
+      particleSeeds.push({ speed: 0.25 + Math.random() * 0.45, phase: Math.random() * Math.PI * 2 });
+    }
+    particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+    const particleMat = new THREE.PointsMaterial({
+      size: 0.26,
+      map: createCircleGlowTexture('rgba(255,245,190,1)', 'rgba(130,220,255,0.35)'),
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const ambientParticles = new THREE.Points(particleGeo, particleMat);
+    scene.add(ambientParticles);
+
+    // --- Burst Particle Pool (for Whole Completion & Boss Shield Shatter) ---
+    const burstParticles = [];
+    const burstGeo = new THREE.SphereGeometry(0.11, 8, 8);
+    function spawnParticleBurst(origin, colorList, count = 28) {
+      for (let i = 0; i < count; i++) {
+        const mat = new THREE.MeshBasicMaterial({
+          color: colorList[i % colorList.length],
+          transparent: true,
+          opacity: 1
+        });
+        const m = new THREE.Mesh(burstGeo, mat);
+        m.position.copy(origin);
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1.6 + Math.random() * 3.6;
+        const vel = new THREE.Vector3(
+          Math.cos(angle) * speed,
+          2.0 + Math.random() * 3.8,
+          Math.sin(angle) * speed
+        );
+        scene.add(m);
+        burstParticles.push({ mesh: m, vel, life: 1.0 });
+      }
+    }
+
+    /* =========================================================================
+       6. PIXAR / DREAMWORKS 3D CHARACTER: MR. COCO
+    ========================================================================= */
+    class MrCocoCharacter {
+      constructor() {
+        this.group = new THREE.Group();
+        this.bodyPivot = new THREE.Group();
+        this.group.add(this.bodyPivot);
+
+        this.state = 'idle'; // idle | greeting | hint | wrong | correct | celebrate
+        this.stateTimer = 0;
+        this.blinkTimer = 2.5;
+        this.basePos = new THREE.Vector3(-2.65, 2.0, 0.2);
+        this.targetPos = this.basePos.clone();
+        this.hintTarget = null;
+
+        this.buildMesh();
+        scene.add(this.group);
+      }
+
+      buildMesh() {
+        // Soft glossy translucent-style lavender ghost material
+        const ghostMat = new THREE.MeshPhysicalMaterial({
+          color: 0xeae2ff,
+          emissive: 0x6b45c7,
+          emissiveIntensity: 0.42,
+          roughness: 0.22,
+          metalness: 0.02,
+          clearcoat: 0.65,
+          clearcoatRoughness: 0.22
+        });
+
+        // Sculpt smooth Pixar ghost silhouette using LatheGeometry + wavy bottom skirt
+        const points = [];
+        for (let i = 0; i <= 24; i++) {
+          const t = i / 24;
+          const y = 1.15 - t * 2.15;
+          let r;
+          if (t < 0.35) {
+            // Smooth rounded head dome
+            r = Math.sin((t / 0.35) * (Math.PI / 2)) * 0.82;
+          } else {
+            // Plump chubby body flaring gently into cute ghost skirt
+            const bt = (t - 0.35) / 0.65;
+            r = 0.82 + Math.sin(bt * Math.PI * 0.75) * 0.24;
+          }
+          points.push(new THREE.Vector2(Math.max(0.001, r), y));
+        }
+
+        const bodyGeo = new THREE.LatheGeometry(points, 36);
+        // Add cute undulating scalloped waves to the bottom rim
+        const pos = bodyGeo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const y = pos.getY(i);
+          if (y < -0.25) {
+            const x = pos.getX(i);
+            const z = pos.getZ(i);
+            const ang = Math.atan2(z, x);
+            const skirtFactor = Math.min(1, (-0.25 - y) / 0.75);
+            const wave = Math.sin(ang * 5) * 0.14 * skirtFactor;
+            pos.setY(i, y + wave);
+            pos.setX(i, x * (1 + Math.cos(ang * 5) * 0.06 * skirtFactor));
+            pos.setZ(i, z * (1 + Math.cos(ang * 5) * 0.06 * skirtFactor));
+          }
+        }
+        bodyGeo.computeVertexNormals();
+
+        this.bodyMesh = new THREE.Mesh(bodyGeo, ghostMat);
+        this.bodyMesh.castShadow = true;
+        this.bodyPivot.add(this.bodyMesh);
+
+        // Soft inner aura glow sprite
+        const aura = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: createCircleGlowTexture('rgba(180,140,255,0.38)', 'rgba(110,60,230,0.0)'),
+          blending: THREE.AdditiveBlending,
+          transparent: true,
+          depthWrite: false
+        }));
+        aura.scale.set(3.4, 3.6, 1);
+        aura.position.y = 0.1;
+        this.bodyPivot.add(aura);
+
+        // --- Expressive Pixar Eyes ---
+        this.eyesGroup = new THREE.Group();
+        this.eyesGroup.position.set(0, 0.36, 0.72);
+        this.bodyPivot.add(this.eyesGroup);
+
+        const socketMat = new THREE.MeshStandardMaterial({ color: 0x1a1036, roughness: 0.2 });
+        const pupilMat = new THREE.MeshBasicMaterial({ color: 0xffcc52 });
+        const catchlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+        this.leftEye = new THREE.Group();
+        this.rightEye = new THREE.Group();
+
+        [-0.27, 0.27].forEach((ex, i) => {
+          const eyeG = i === 0 ? this.leftEye : this.rightEye;
+          eyeG.position.set(ex, 0, 0);
+
+          const socket = new THREE.Mesh(new THREE.SphereGeometry(0.19, 18, 16), socketMat);
+          socket.scale.set(0.88, 1.18, 0.55);
+          eyeG.add(socket);
+
+          const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 14), pupilMat);
+          pupil.scale.set(0.85, 1.12, 0.5);
+          pupil.position.set(0, -0.01, 0.075);
+          eyeG.add(pupil);
+
+          // Big Pixar specular catchlight
+          const sparkle1 = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 10), catchlightMat);
+          sparkle1.position.set(0.045, 0.065, 0.115);
+          eyeG.add(sparkle1);
+
+          const sparkle2 = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), catchlightMat);
+          sparkle2.position.set(-0.04, -0.05, 0.115);
+          eyeG.add(sparkle2);
+
+          this.eyesGroup.add(eyeG);
+        });
+
+        // Rosy Pixar Cheeks
+        const cheekMat = new THREE.MeshBasicMaterial({ color: 0xff7eb6, transparent: true, opacity: 0.6 });
+        [-0.45, 0.45].forEach(cx => {
+          const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 12), cheekMat);
+          cheek.scale.set(1.25, 0.72, 0.35);
+          cheek.position.set(cx, 0.12, 0.72);
+          this.bodyPivot.add(cheek);
+        });
+
+        // Expressive Mouths (Smile vs Surprised "O")
+        this.smileMouth = new THREE.Mesh(
+          new THREE.TorusGeometry(0.15, 0.042, 10, 18, Math.PI),
+          new THREE.MeshBasicMaterial({ color: 0x2a124d })
+        );
+        this.smileMouth.rotation.z = Math.PI;
+        this.smileMouth.position.set(0, 0.07, 0.79);
+        this.bodyPivot.add(this.smileMouth);
+
+        this.shockMouth = new THREE.Mesh(
+          new THREE.SphereGeometry(0.13, 14, 14),
+          new THREE.MeshBasicMaterial({ color: 0x2a124d })
+        );
+        this.shockMouth.scale.set(0.85, 1.2, 0.4);
+        this.shockMouth.position.set(0, 0.02, 0.8);
+        this.shockMouth.visible = false;
+        this.bodyPivot.add(this.shockMouth);
+
+        // Cute Stubby Waving Arms
+        const armGeo = new THREE.SphereGeometry(0.18, 14, 14);
+        armGeo.scale(1.45, 0.82, 0.82);
+
+        this.leftArm = new THREE.Mesh(armGeo, ghostMat);
+        this.leftArm.position.set(-0.88, -0.05, 0.25);
+        this.bodyPivot.add(this.leftArm);
+
+        this.rightArm = new THREE.Mesh(armGeo, ghostMat);
+        this.rightArm.position.set(0.88, -0.05, 0.25);
+        this.bodyPivot.add(this.rightArm);
+      }
+
+      setState(newState, duration = 1.6, hintTarget = null) {
+        this.state = newState;
+        this.stateTimer = duration;
+        this.hintTarget = hintTarget;
+        this.smileMouth.visible = newState !== 'wrong';
+        this.shockMouth.visible = newState === 'wrong';
+      }
+
+      update(dt, elapsed) {
+        // Smooth position lerp
+        this.group.position.lerp(this.targetPos, Math.min(1, dt * 4.5));
+
+        // Subtle blinking
+        this.blinkTimer -= dt;
+        let eyeScaleY = 1;
+        if (this.blinkTimer < 0.12) {
+          eyeScaleY = Math.max(0.08, Math.abs((this.blinkTimer - 0.06) / 0.06));
+        }
+        if (this.blinkTimer <= 0) {
+          this.blinkTimer = 2.6 + Math.random() * 2.8;
+        }
+        this.leftEye.scale.y = eyeScaleY;
+        this.rightEye.scale.y = eyeScaleY;
+
+        // Default idle floating
+        let floatY = Math.sin(elapsed * 2.4) * 0.22;
+        let scaleX = 1, scaleY = 1, scaleZ = 1;
+        let rotY = 0.28 + Math.sin(elapsed * 1.1) * 0.08;
+        let rotZ = Math.sin(elapsed * 1.6) * 0.06;
+        let leftArmZ = 0.35 + Math.sin(elapsed * 3.0) * 0.18;
+        let rightArmZ = -0.35 - Math.sin(elapsed * 3.0 + 0.5) * 0.18;
+
+        if (this.stateTimer > 0) {
+          this.stateTimer -= dt;
+          if (this.stateTimer <= 0 && this.state !== 'celebrate') {
+            this.state = 'idle';
+            this.smileMouth.visible = true;
+            this.shockMouth.visible = false;
+          }
+        }
+
+        if (this.state === 'greeting') {
+          floatY += Math.abs(Math.sin(elapsed * 7)) * 0.25;
+          rightArmZ = -1.0 + Math.sin(elapsed * 14) * 0.45;
+          rotY = 0.15 + Math.sin(elapsed * 5) * 0.25;
+        } else if (this.state === 'wrong') {
+          // Comical squash-and-stretch shock wobble
+          const w = Math.sin(elapsed * 24);
+          scaleX = 1 + w * 0.18;
+          scaleY = 1 - w * 0.16;
+          scaleZ = 1 + w * 0.12;
+          rotZ = w * 0.22;
+          leftArmZ = 1.1;
+          rightArmZ = -1.1;
+        } else if (this.state === 'correct' || this.state === 'celebrate') {
+          // Joyful spooky spin dance
+          const bounce = Math.abs(Math.sin(elapsed * 9));
+          floatY += bounce * 0.52;
+          scaleY = 1 + bounce * 0.14;
+          scaleX = 1 - bounce * 0.08;
+          scaleZ = 1 - bounce * 0.08;
+          rotY = elapsed * 5.2;
+          leftArmZ = 0.9 + Math.sin(elapsed * 14) * 0.4;
+          rightArmZ = -0.9 - Math.sin(elapsed * 14) * 0.4;
+        } else if (this.state === 'hint') {
+          rotY = 0.55;
+          rightArmZ = -0.15 + Math.sin(elapsed * 10) * 0.25;
+          rotZ = -0.14;
+        }
+
+        this.bodyPivot.position.y = floatY;
+        this.bodyPivot.scale.lerp(new THREE.Vector3(scaleX, scaleY, scaleZ), Math.min(1, dt * 12));
+        this.bodyPivot.rotation.y += (rotY - this.bodyPivot.rotation.y) * Math.min(1, dt * 8);
+        this.bodyPivot.rotation.z += (rotZ - this.bodyPivot.rotation.z) * Math.min(1, dt * 8);
+        this.leftArm.rotation.z = leftArmZ;
+        this.rightArm.rotation.z = rightArmZ;
+      }
+    }
+
+    const mrCoco = new MrCocoCharacter();
+
+    /* =========================================================================
+       7. 3D BOSS CHARACTER: BARON VON FRACTION (Mode 3)
+    ========================================================================= */
+    class BossCharacter {
+      constructor() {
+        this.group = new THREE.Group();
+        this.group.position.set(1.15, 3.0, -3.1);
+        this.group.visible = false;
+        this.shields = [];
+        this.activeShieldCount = 3;
+        this.shakeTime = 0;
+        this.defeated = false;
+
+        this.buildMesh();
+        scene.add(this.group);
+      }
+
+      buildMesh() {
+        const bodyMat = new THREE.MeshPhysicalMaterial({
+          color: 0x7b2cbf,
+          emissive: 0x3c096c,
+          emissiveIntensity: 0.55,
+          roughness: 0.28,
+          clearcoat: 0.5
+        });
+
+        this.body = new THREE.Mesh(new THREE.SphereGeometry(1.15, 26, 22), bodyMat);
+        this.body.scale.set(1.05, 1.15, 0.95);
+        this.group.add(this.body);
+
+        // Golden Crown
+        const crownMat = new THREE.MeshStandardMaterial({ color: 0xffca3a, metalness: 0.65, roughness: 0.25, emissive: 0x442600 });
+        const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.42, 0.45, 7), crownMat);
+        crown.position.set(0, 1.38, 0);
+        this.group.add(crown);
+
+        // Mischievous Glowing Eyes & Eyebrows
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x5ef2e6 });
+        [-0.38, 0.38].forEach((ex, i) => {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), eyeMat);
+          eye.position.set(ex, 0.22, 0.98);
+          this.group.add(eye);
+
+          const brow = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.1, 0.1), new THREE.MeshBasicMaterial({ color: 0x1a0836 }));
+          brow.position.set(ex, 0.45, 1.05);
+          brow.rotation.z = i === 0 ? -0.35 : 0.35;
+          this.group.add(brow);
+        });
+
+        // 3 Concentric Translucent Magic Shield Rings
+        const shieldColors = [0x2ee6d6, 0xff5e9c, 0xffc636];
+        shieldColors.forEach((col, idx) => {
+          const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(1.55 + idx * 0.26, 0.065, 12, 42),
+            new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85 })
+          );
+          ring.rotation.x = Math.PI / 3 + idx * 0.4;
+          ring.rotation.y = idx * 0.7;
+          this.group.add(ring);
+          this.shields.push(ring);
+        });
+      }
+
+      reset() {
+        this.group.visible = true;
+        this.defeated = false;
+        this.activeShieldCount = 3;
+        this.group.scale.set(1, 1, 1);
+        this.shields.forEach(s => { s.visible = true; });
+      }
+
+      hide() {
+        this.group.visible = false;
+      }
+
+      breakShield() {
+        if (this.activeShieldCount > 0) {
+          this.activeShieldCount--;
+          const brokenRing = this.shields[this.activeShieldCount];
+          if (brokenRing) brokenRing.visible = false;
+          this.shakeTime = 0.65;
+          spawnParticleBurst(this.group.position.clone(), [0x2ee6d6, 0xff5e9c, 0xffc636, 0xffffff], 36);
+          audio.playBossShieldBreak();
+
+          if (this.activeShieldCount === 0) {
+            this.defeated = true;
+          }
+        }
+      }
+
+      update(dt, elapsed) {
+        if (!this.group.visible) return;
+        this.group.position.y = 3.05 + Math.sin(elapsed * 2.1) * 0.24;
+
+        if (this.shakeTime > 0) {
+          this.shakeTime -= dt;
+          this.group.position.x = 1.15 + Math.sin(elapsed * 45) * 0.28;
+        } else {
+          this.group.position.x = 1.15;
+        }
+
+        // Rotate active shields
+        this.shields.forEach((s, i) => {
+          if (s.visible) {
+            s.rotation.z += dt * (1.2 + i * 0.45);
+            s.rotation.x += dt * 0.55;
+          }
+        });
+
+        // Defeated: transforms into happy dancing mini-ghost!
+        if (this.defeated) {
+          this.group.scale.lerp(new THREE.Vector3(0.55, 0.55, 0.55), dt * 3);
+          this.group.rotation.y += dt * 6;
+          this.group.position.y = 2.6 + Math.abs(Math.sin(elapsed * 8)) * 0.65;
+        } else {
+          this.group.rotation.y = Math.sin(elapsed * 0.9) * 0.22;
+        }
+      }
+    }
+
+    const bossChar = new BossCharacter();
+
+    /* =========================================================================
+       8. 3D MAGICAL WHOLE PUMPKIN (Reward Transformation!)
+    ========================================================================= */
+    const wholePumpkinGroup = new THREE.Group();
+    wholePumpkinGroup.visible = false;
+    scene.add(wholePumpkinGroup);
+
+    (function buildWholePumpkin() {
+      const pumpkinMat = new THREE.MeshPhysicalMaterial({
+        color: 0xff821c,
+        emissive: 0x5c1f00,
+        emissiveIntensity: 0.42,
+        roughness: 0.3,
+        clearcoat: 0.55
+      });
+      // Ribbed Pixar pumpkin lobes
+      for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2;
+        const lobe = new THREE.Mesh(new THREE.SphereGeometry(0.68, 16, 16), pumpkinMat);
+        lobe.scale.set(0.62, 0.92, 0.62);
+        lobe.position.set(Math.cos(ang) * 0.34, 0, Math.sin(ang) * 0.34);
+        wholePumpkinGroup.add(lobe);
+      }
+      // Curly green stem
+      const stem = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.08, 0.14, 0.48, 10),
+        new THREE.MeshStandardMaterial({ color: 0x3eb857, roughness: 0.5 })
+      );
+      stem.position.set(0.05, 0.76, 0);
+      stem.rotation.z = -0.22;
+      wholePumpkinGroup.add(stem);
+
+      // Golden glowing aura
+      const aura = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: createCircleGlowTexture('rgba(255,230,130,0.75)', 'rgba(255,140,30,0.0)'),
+        blending: THREE.AdditiveBlending,
+        transparent: true,
+        depthWrite: false
+      }));
+      aura.scale.set(3.4, 3.4, 1);
+      wholePumpkinGroup.add(aura);
+    })();
+
+    /* =========================================================================
+       9. 3D INTERACTIVE FRACTION PIECES (Circles & Bars)
+    ========================================================================= */
+    let activePieces = [];
+    const piecesGroup = new THREE.Group();
+    scene.add(piecesGroup);
+
+    function createFractionPiece3D(id, n, d, shapeType, trayPos) {
+      const palette = DENOM_COLORS[d] || DENOM_COLORS[4];
+      const group = new THREE.Group();
+      group.position.copy(trayPos);
+
+      const mat = new THREE.MeshPhysicalMaterial({
+        color: palette.main,
+        emissive: palette.emissive,
+        emissiveIntensity: 0.45,
+        roughness: 0.25,
+        metalness: 0.05,
+        clearcoat: 0.55,
+        clearcoatRoughness: 0.2
+      });
+
+      let mainMesh;
+      const fracVal = n / d;
+
+      if (shapeType === 'circle') {
+        // Extruded 3D Pie Wedge
+        const angle = fracVal * Math.PI * 2;
+        const pad = 0.025; // tiny visual gap so wedges read crisply
+        const shape = new THREE.Shape();
+        shape.moveTo(0, 0);
+        shape.absarc(0, 0, CIRCLE_RADIUS, pad, Math.max(pad + 0.05, angle - pad), false);
+        shape.lineTo(0, 0);
+
+        const extrudeGeo = new THREE.ExtrudeGeometry(shape, {
+          depth: 0.32,
+          bevelEnabled: true,
+          bevelThickness: 0.06,
+          bevelSize: 0.04,
+          bevelSegments: 3
+        });
+        // Rotate so flat face points UP (+Y)
+        extrudeGeo.rotateX(-Math.PI / 2);
+        mainMesh = new THREE.Mesh(extrudeGeo, mat);
+        mainMesh.castShadow = true;
+        mainMesh.receiveShadow = true;
+        group.add(mainMesh);
+
+        // Crisp floating fraction badge centered on the wedge
+        const midAngle = angle / 2;
+        const badgeR = CIRCLE_RADIUS * (d >= 6 ? 0.64 : 0.55);
+        const badgeSize = d >= 8 ? 0.56 : 0.68;
+        const labelPlane = new THREE.Mesh(
+          new THREE.PlaneGeometry(badgeSize, badgeSize),
+          new THREE.MeshBasicMaterial({
+            map: createFractionLabelTexture(n, d, palette.hex, palette.rim),
+            transparent: true
+          })
+        );
+        labelPlane.rotation.x = -Math.PI / 2;
+        labelPlane.position.set(Math.cos(midAngle) * badgeR, 0.41, -Math.sin(midAngle) * badgeR);
+        group.add(labelPlane);
+      } else {
+        // Rounded 3D Fraction Bar
+        const barW = Math.max(0.45, fracVal * BAR_WHOLE_WIDTH - 0.06);
+        const barGeo = new THREE.BoxGeometry(barW, 0.38, 0.92);
+        mainMesh = new THREE.Mesh(barGeo, mat);
+        mainMesh.position.y = 0.19;
+        mainMesh.castShadow = true;
+        mainMesh.receiveShadow = true;
+        group.add(mainMesh);
+
+        const badgeSize = Math.min(0.72, barW * 0.85);
+        const labelPlane = new THREE.Mesh(
+          new THREE.PlaneGeometry(badgeSize, badgeSize),
+          new THREE.MeshBasicMaterial({
+            map: createFractionLabelTexture(n, d, palette.hex, palette.rim),
+            transparent: true
+          })
+        );
+        labelPlane.rotation.x = -Math.PI / 2;
+        labelPlane.position.set(0, 0.40, 0);
+        group.add(labelPlane);
+      }
+
+      const pieceObj = {
+        id,
+        numerator: n,
+        denominator: d,
+        shapeType,
+        group,
+        mainMesh,
+        trayPos: trayPos.clone(),
+        targetPos: trayPos.clone(),
+        targetRotY: 0,
+        placed: false,
+        hovered: false,
+        hinted: false,
+        floatPhase: Math.random() * Math.PI * 2
+      };
+
+      // Tag mesh for raycasting
+      group.traverse(child => {
+        child.userData.pieceObj = pieceObj;
+      });
+
+      piecesGroup.add(group);
+      return pieceObj;
+    }
+
+    /**
+     * Arranges all placed pieces neatly inside the assembly circle or bar trough
+     * so the player visually sees how their fractions fill up ONE WHOLE!
+     */
+    function layoutPlacedPieces() {
+      const placed = activePieces.filter(p => p.placed);
+      if (!placed.length) return;
+
+      if (placed[0].shapeType === 'circle') {
+        let cumulativeAngle = 0;
+        placed.forEach(p => {
+          p.targetPos.set(ASSEMBLY_CENTER.x, 0.08, ASSEMBLY_CENTER.z);
+          p.targetRotY = cumulativeAngle;
+          cumulativeAngle += (p.numerator / p.denominator) * Math.PI * 2;
+        });
+      } else {
+        // Align left-to-right inside the bar trough
+        let cursorX = ASSEMBLY_CENTER.x - BAR_WHOLE_WIDTH / 2;
+        placed.forEach(p => {
+          const w = (p.numerator / p.denominator) * BAR_WHOLE_WIDTH;
+          p.targetPos.set(cursorX + w / 2, 0.1, ASSEMBLY_CENTER.z);
+          p.targetRotY = 0;
+          cursorX += w;
+        });
+      }
+    }
+
+    /* =========================================================================
+       10. GAME STATE, DIALOGUE MANAGER & FLOW
+    ========================================================================= */
+    const GameState = {
+      screen: 'menu', // menu | playing
+      mode: 'lab',    // lab | speed | boss
+      levelIndex: 0,
+      bossRound: 0,
+      score: 0,
+      combo: 0,
+      hintsUsed: 0,
+      levelStartTime: 0,
+      speedTimeLeft: 60,
+      speedSolvedCount: 0,
+      isTransitioning: false,
+      lastInteractionTime: performance.now()
+    };
+
+    // DOM References
+    const dom = {
+      screenMenu: document.getElementById('screen-menu'),
+      screenHud: document.getElementById('screen-hud'),
+      menuStarsTotal: document.getElementById('menu-stars-total'),
+      menuHighScore: document.getElementById('menu-high-score'),
+      hudModeLabel: document.getElementById('hud-mode-label'),
+      hudLevelTitle: document.getElementById('hud-level-title'),
+      hudEquationText: document.getElementById('hud-equation-text'),
+      hudProgressFill: document.getElementById('hud-progress-fill'),
+      equationPill: document.getElementById('equation-pill'),
+      hudTimer: document.getElementById('hud-timer'),
+      hudScore: document.getElementById('hud-score'),
+      hudCombo: document.getElementById('hud-combo'),
+      hudBossBox: document.getElementById('hud-boss-box'),
+      hudBossShields: document.getElementById('hud-boss-shields'),
+      dialogueWrap: document.getElementById('coco-dialogue-wrap'),
+      dialogueText: document.getElementById('coco-dialogue-text'),
+      modalLevels: document.getElementById('modal-levels'),
+      levelGrid: document.getElementById('level-grid'),
+      modalHowto: document.getElementById('modal-howto'),
+      modalSettings: document.getElementById('modal-settings'),
+      modalResult: document.getElementById('modal-result'),
+      resultBadge: document.getElementById('result-badge'),
+      resultTitle: document.getElementById('result-title'),
+      resultSubtitle: document.getElementById('result-subtitle'),
+      resultStars: document.getElementById('result-stars'),
+      resBaseScore: document.getElementById('res-base-score'),
+      resBonusScore: document.getElementById('res-bonus-score'),
+      resTotalScore: document.getElementById('res-total-score'),
+      btnResultNext: document.getElementById('btn-result-next'),
+      btnMuteHud: document.getElementById('btn-mute-hud')
+    };
+
+    let dialogueTimeout = null;
+    function showCocoDialogue(text, playChirp = true) {
+      dom.dialogueText.textContent = text;
+      dom.dialogueWrap.classList.remove('opacity-0', 'scale-95');
+      dom.dialogueWrap.classList.add('opacity-100', 'scale-100');
+      if (playChirp) audio.playGhostChirp();
+
+      clearTimeout(dialogueTimeout);
+      dialogueTimeout = setTimeout(() => {
+        // Keep visible softly during gameplay
+      }, 6000);
+    }
+
+    function updateMenuStats() {
+      let totalStars = 0;
+      Object.values(saveData.levelStars).forEach(s => { totalStars += s; });
+      dom.menuStarsTotal.textContent = `${totalStars} / ${LAB_LEVELS.length * 3}`;
+      dom.menuHighScore.textContent = saveData.highScore;
+    }
+
+    function clearCurrentPieces() {
+      activePieces.forEach(p => {
+        piecesGroup.remove(p.group);
+      });
+      activePieces = [];
+      wholePumpkinGroup.visible = false;
+    }
+
+    /**
+     * Spawns a puzzle from a recipe { shape, pieces: [{n, d}, ...] }
+     */
+    function spawnPuzzle(recipe) {
+      clearCurrentPieces();
+      GameState.isTransitioning = false;
+      GameState.hintsUsed = 0;
+      GameState.levelStartTime = performance.now();
+      GameState.lastInteractionTime = performance.now();
+
+      const isBar = recipe.shape === 'bar';
+      magicCircleDisc.visible = !isBar;
+      barTroughGroup.visible = isBar;
+
+      // Shuffle pieces slightly for fun
+      const shuffled = [...recipe.pieces].sort(() => Math.random() - 0.5);
+      const count = shuffled.length;
+
+      // Arrange floating pieces in a neat semicircular/front tray below & around the assembly zone
+      shuffled.forEach((f, idx) => {
+        const spread = Math.min(7.2, count * 1.42);
+        const x = count === 1 ? 0.8 : (idx / (count - 1) - 0.5) * spread + 0.6;
+        const z = 2.75 + (idx % 2 === 0 ? 0.15 : -0.25);
+        const y = 0.25;
+        const p = createFractionPiece3D(`p_${idx}`, f.n, f.d, recipe.shape, new THREE.Vector3(x, y, z));
+        activePieces.push(p);
+      });
+
+      updateEquationHUD();
+    }
+
+    function updateEquationHUD() {
+      const placed = activePieces.filter(p => p.placed);
+      if (!placed.length) {
+        dom.hudEquationText.textContent = '0';
+        dom.hudProgressFill.style.width = '0%';
+        dom.hudProgressFill.className = 'h-full rounded-full bg-gradient-to-r from-teal-400 via-amber-300 to-orange-400 transition-all duration-300';
+        return;
+      }
+
+      const sum = FractionMath.addFractions(placed);
+      const parts = placed.map(p => `${p.numerator}/${p.denominator}`).join(' + ');
+      const sumStr = FractionMath.format(sum);
+      dom.hudEquationText.textContent = placed.length > 1 ? `${parts} = ${sumStr}` : sumStr;
+
+      const pct = Math.min(100, (sum.numerator / sum.denominator) * 100);
+      dom.hudProgressFill.style.width = `${pct}%`;
+
+      if (FractionMath.isOverOne(placed)) {
+        dom.hudProgressFill.className = 'h-full rounded-full bg-gradient-to-r from-rose-500 to-red-600 transition-all duration-300';
+      } else if (FractionMath.isWhole(placed)) {
+        dom.hudProgressFill.className = 'h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-300 transition-all duration-300';
+      } else {
+        dom.hudProgressFill.className = 'h-full rounded-full bg-gradient-to-r from-teal-400 via-amber-300 to-orange-400 transition-all duration-300';
+      }
+    }
+
+    function evaluatePuzzleState() {
+      if (GameState.isTransitioning) return;
+      const placed = activePieces.filter(p => p.placed);
+      updateEquationHUD();
+
+      if (FractionMath.isWhole(placed)) {
+        handleWholeComplete();
+      } else if (FractionMath.isOverOne(placed)) {
+        // Funny overflow feedback
+        audio.playWrong();
+        mrCoco.setState('wrong', 1.4);
+        dom.equationPill.classList.remove('shake-error');
+        void dom.equationPill.offsetWidth;
+        dom.equationPill.classList.add('shake-error');
+        showCocoDialogue("Whoa! That's bigger than 1 WHOLE! Tap a piece in the circle to take it out!", false);
+      }
+    }
+
+    function handleWholeComplete() {
+      GameState.isTransitioning = true;
+      GameState.combo++;
+      audio.playWholeComplete();
+      mrCoco.setState('celebrate', 2.4);
+
+      const elapsedSec = (performance.now() - GameState.levelStartTime) / 1000;
+      const basePts = 100;
+      const speedBonus = elapsedSec < 12 ? 50 : (elapsedSec < 22 ? 25 : 0);
+      const noHintBonus = GameState.hintsUsed === 0 ? 50 : 0;
+      const multiplier = Math.min(4, Math.max(1, GameState.combo));
+      const roundTotal = (basePts + speedBonus + noHintBonus) * (GameState.mode === 'speed' ? multiplier : 1);
+
+      GameState.score += roundTotal;
+      if (GameState.score > saveData.highScore) {
+        saveData.highScore = GameState.score;
+        persistSave();
+      }
+      dom.hudScore.textContent = GameState.score;
+      if (GameState.combo >= 2) {
+        dom.hudCombo.textContent = `x${multiplier}`;
+        dom.hudCombo.classList.remove('hidden');
+      }
+
+      // Magical Transformation: burst particles + show spinning 3D Whole Pumpkin!
+      spawnParticleBurst(
+        new THREE.Vector3(ASSEMBLY_CENTER.x, 0.7, ASSEMBLY_CENTER.z),
+        [0xffbe55, 0x2ee6d6, 0xb57bff, 0xffffff],
+        34
+      );
+      activePieces.filter(p => p.placed).forEach(p => { p.group.visible = false; });
+      wholePumpkinGroup.position.set(ASSEMBLY_CENTER.x, 0.95, ASSEMBLY_CENTER.z);
+      wholePumpkinGroup.scale.set(0.05, 0.05, 0.05);
+      wholePumpkinGroup.visible = true;
+
+      const praiseLines = [
+        "BOOO-tiful! You made ONE WHOLE!",
+        "Whoa! You're a true Fraction Wizard!",
+        "Spook-tacular math magic! My pumpkin is whole again!",
+        "Yippee! Even faster than a flying broom!"
+      ];
+      showCocoDialogue(praiseLines[Math.floor(Math.random() * praiseLines.length)]);
+
+      if (GameState.mode === 'lab') {
+        const stars = GameState.hintsUsed === 0 && elapsedSec < 25 ? 3 : (GameState.hintsUsed <= 1 ? 2 : 1);
+        const lvlId = LAB_LEVELS[GameState.levelIndex].id;
+        saveData.levelStars[lvlId] = Math.max(saveData.levelStars[lvlId] || 0, stars);
+        if (lvlId >= saveData.unlockedLevel && lvlId < LAB_LEVELS.length) {
+          saveData.unlockedLevel = lvlId + 1;
+        }
+        persistSave();
+
+        setTimeout(() => {
+          showResultModal({
+            badge: `Level ${String(lvlId).padStart(2, '0')} Complete!`,
+            title: 'BOOO-tiful!',
+            subtitle: 'You restored the magical pumpkin to ONE WHOLE!',
+            stars,
+            base: basePts,
+            bonus: speedBonus + noHintBonus,
+            total: roundTotal,
+            nextLabel: GameState.levelIndex < LAB_LEVELS.length - 1 ? 'Next Level ➡' : 'Play Again 🎃'
+          });
+        }, 1650);
+      } else if (GameState.mode === 'speed') {
+        GameState.speedSolvedCount++;
+        GameState.speedTimeLeft = Math.min(60, GameState.speedTimeLeft + 3);
+        setTimeout(() => {
+          if (GameState.screen === 'playing' && GameState.mode === 'speed' && GameState.speedTimeLeft > 0) {
+            const nextRecipe = SPEED_RECIPES[Math.floor(Math.random() * SPEED_RECIPES.length)];
+            spawnPuzzle(nextRecipe);
+          }
+        }, 1150);
+      } else if (GameState.mode === 'boss') {
+        bossChar.breakShield();
+        updateBossShieldHUD();
+        GameState.bossRound++;
+
+        if (GameState.bossRound >= BOSS_ROUNDS.length) {
+          showCocoDialogue("Hooray!! You defeated Baron Von Fraction! Look at him dance!");
+          setTimeout(() => {
+            showResultModal({
+              badge: 'Boss Defeated!',
+              title: 'Fraction Hero!',
+              subtitle: 'Baron Von Fraction is now a friendly dancing ghost!',
+              stars: 3,
+              base: GameState.score,
+              bonus: 250,
+              total: GameState.score + 250,
+              nextLabel: 'Back to Menu 👻'
+            });
+          }, 2100);
+        } else {
+          setTimeout(() => {
+            const nextBoss = BOSS_ROUNDS[GameState.bossRound];
+            dom.hudLevelTitle.textContent = `Shield ${3 - GameState.bossRound} of 3`;
+            spawnPuzzle(nextBoss);
+            showCocoDialogue(nextBoss.intro);
+          }, 1650);
+        }
+      }
+    }
+
+    function updateBossShieldHUD() {
+      const count = bossChar.activeShieldCount;
+      dom.hudBossShields.textContent = count > 0 ? '🛡️'.repeat(count) : '💃';
+    }
+
+    function showResultModal({ badge, title, subtitle, stars, base, bonus, total, nextLabel }) {
+      dom.resultBadge.textContent = badge;
+      dom.resultTitle.textContent = title;
+      dom.resultSubtitle.textContent = subtitle;
+      dom.resBaseScore.textContent = `+${base}`;
+      dom.resBonusScore.textContent = `+${bonus}`;
+      dom.resTotalScore.textContent = total;
+      dom.btnResultNext.textContent = nextLabel;
+
+      dom.resultStars.innerHTML = '';
+      for (let i = 0; i < 3; i++) {
+        const span = document.createElement('span');
+        span.textContent = i < stars ? '⭐' : '☆';
+        span.className = i < stars ? 'star-pop inline-block' : 'opacity-30 inline-block';
+        span.style.animationDelay = `${i * 0.14}s`;
+        dom.resultStars.appendChild(span);
+      }
+
+      dom.modalResult.classList.remove('hidden');
+    }
+
+    /* =========================================================================
+       11. MODE LAUNCHERS & CAMERA FRAMING
+    ========================================================================= */
+    function updateCameraFraming() {
+      const aspect = window.innerWidth / window.innerHeight;
+      const isPortrait = aspect < 0.85;
+
+      if (GameState.screen === 'menu') {
+        camState.targetPos.set(0, 2.7, isPortrait ? 9.8 : 7.4);
+        camState.targetLook.set(0, 1.85, 0);
+        mrCoco.targetPos.set(0, 1.95, 0.3);
+      } else {
+        camState.targetPos.set(0, isPortrait ? 6.4 : 4.8, isPortrait ? 11.8 : 8.6);
+        camState.targetLook.set(0.3, 0.65, 0.7);
+        mrCoco.targetPos.set(isPortrait ? -1.85 : -2.85, isPortrait ? 2.4 : 1.95, 0.1);
+      }
+    }
+
+    function enterMenu() {
+      GameState.screen = 'menu';
+      clearCurrentPieces();
+      bossChar.hide();
+      magicCircleDisc.visible = true;
+      barTroughGroup.visible = false;
+
+      dom.screenHud.classList.add('hidden');
+      dom.modalResult.classList.add('hidden');
+      dom.screenMenu.classList.remove('hidden');
+      updateMenuStats();
+      updateCameraFraming();
+      mrCoco.setState('greeting', 1.8);
+    }
+
+    function startLabLevel(index) {
+      audio.init();
+      GameState.screen = 'playing';
+      GameState.mode = 'lab';
+      GameState.levelIndex = index;
+      GameState.score = 0;
+      GameState.combo = 0;
+
+      bossChar.hide();
+      dom.screenMenu.classList.add('hidden');
+      dom.modalLevels.classList.add('hidden');
+      dom.modalResult.classList.add('hidden');
+      dom.screenHud.classList.remove('hidden');
+      dom.hudBossBox.classList.add('hidden');
+      dom.hudCombo.classList.add('hidden');
+
+      const lvl = LAB_LEVELS[index];
+      dom.hudModeLabel.textContent = "Coco's Fraction Lab";
+      dom.hudLevelTitle.textContent = `Level ${String(lvl.id).padStart(2, '0')} • ${lvl.title}`;
+      dom.hudScore.textContent = '0';
+
+      updateCameraFraming();
+      spawnPuzzle(lvl);
+      mrCoco.setState('greeting', 1.6);
+      showCocoDialogue(lvl.intro);
+    }
+
+    function startSpeedChallenge() {
+      audio.init();
+      GameState.screen = 'playing';
+      GameState.mode = 'speed';
+      GameState.score = 0;
+      GameState.combo = 0;
+      GameState.speedTimeLeft = 60;
+      GameState.speedSolvedCount = 0;
+
+      bossChar.hide();
+      dom.screenMenu.classList.add('hidden');
+      dom.modalResult.classList.add('hidden');
+      dom.screenHud.classList.remove('hidden');
+      dom.hudBossBox.classList.add('hidden');
+      dom.hudCombo.classList.add('hidden');
+
+      dom.hudModeLabel.textContent = 'Speed Challenge';
+      dom.hudLevelTitle.textContent = '60s Fraction Blitz';
+      dom.hudScore.textContent = '0';
+
+      updateCameraFraming();
+      spawnPuzzle(SPEED_RECIPES[Math.floor(Math.random() * SPEED_RECIPES.length)]);
+      mrCoco.setState('greeting', 1.2);
+      showCocoDialogue("Zoom! Complete as many WHOLES as you can before time runs out! +3s per solve!");
+    }
+
+    function startBossBattle() {
+      audio.init();
+      GameState.screen = 'playing';
+      GameState.mode = 'boss';
+      GameState.bossRound = 0;
+      GameState.score = 0;
+      GameState.combo = 0;
+
+      bossChar.reset();
+      updateBossShieldHUD();
+      dom.screenMenu.classList.add('hidden');
+      dom.modalResult.classList.add('hidden');
+      dom.screenHud.classList.remove('hidden');
+      dom.hudBossBox.classList.remove('hidden');
+      dom.hudCombo.classList.add('hidden');
+
+      dom.hudModeLabel.textContent = 'Fraction Boss Battle';
+      dom.hudLevelTitle.textContent = 'Baron Von Fraction';
+      dom.hudScore.textContent = '0';
+
+      updateCameraFraming();
+      const r0 = BOSS_ROUNDS[0];
+      spawnPuzzle(r0);
+      mrCoco.setState('wrong', 1.1);
+      showCocoDialogue(r0.intro);
+    }
+
+    function openLevelSelect() {
+      dom.levelGrid.innerHTML = '';
+      LAB_LEVELS.forEach((lvl, idx) => {
+        const unlocked = lvl.id <= saveData.unlockedLevel;
+        const stars = saveData.levelStars[lvl.id] || 0;
+
+        const btn = document.createElement('button');
+        btn.className = `btn-magic rounded-2xl p-3 flex flex-col items-center justify-center gap-1 border-2 ${
+          unlocked
+            ? 'bg-purple-900/65 border-purple-400/50 hover:border-amber-300 text-white'
+            : 'bg-black/35 border-white/10 text-white/35 cursor-not-allowed'
+        }`;
+        btn.innerHTML = `
+          <div class="text-xs font-extrabold uppercase tracking-wider ${unlocked ? 'text-teal-300' : 'text-white/30'}">
+            ${lvl.shape === 'bar' ? '▬ Bar' : '◔ Circle'}
+          </div>
+          <div class="font-display text-2xl font-bold">${unlocked ? lvl.id : '🔒'}</div>
+          <div class="text-xs tracking-widest">${unlocked ? ('⭐'.repeat(stars) + '☆'.repeat(3 - stars)) : 'Locked'}</div>
+        `;
+        if (unlocked) {
+          btn.addEventListener('click', () => {
+            audio.playButtonClick();
+            startLabLevel(idx);
+          });
+        }
+        dom.levelGrid.appendChild(btn);
+      });
+      dom.modalLevels.classList.remove('hidden');
+    }
+
+    /* =========================================================================
+       12. 3D DRAG-AND-DROP + TAP INTERACTION (Mouse & Touch Pointer Events)
+    ========================================================================= */
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.45);
+    const dragIntersect = new THREE.Vector3();
+
+    let draggedPiece = null;
+    let pointerDownPos = { x: 0, y: 0 };
+    let pointerMovedDist = 0;
+
+    function updatePointerNDC(e) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    }
+
+    function hitTestPiece(e) {
+      if (GameState.screen !== 'playing' || GameState.isTransitioning) return null;
+      updatePointerNDC(e);
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObjects(piecesGroup.children, true);
+      for (const h of hits) {
+        if (h.object.userData && h.object.userData.pieceObj && h.object.userData.pieceObj.group.visible) {
+          return h.object.userData.pieceObj;
+        }
+      }
+      return null;
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      audio.init();
+      GameState.lastInteractionTime = performance.now();
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+      pointerMovedDist = 0;
+
+      const hit = hitTestPiece(e);
+      if (hit) {
+        draggedPiece = hit;
+        draggedPiece.hinted = false;
+        audio.playPickup();
+        renderer.domElement.style.cursor = 'grabbing';
+      } else {
+        // Subtle camera orbit on empty space drag
+        camState.isOrbiting = true;
+        camState.lastPointerX = e.clientX;
+        camState.lastPointerY = e.clientY;
+      }
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      const dx = e.clientX - pointerDownPos.x;
+      const dy = e.clientY - pointerDownPos.y;
+      pointerMovedDist = Math.hypot(dx, dy);
+
+      if (draggedPiece) {
+        updatePointerNDC(e);
+        raycaster.setFromCamera(pointerNDC, camera);
+        if (raycaster.ray.intersectPlane(dragPlane, dragIntersect)) {
+          draggedPiece.targetPos.set(
+            THREE.MathUtils.clamp(dragIntersect.x, -4.6, 4.6),
+            0.78,
+            THREE.MathUtils.clamp(dragIntersect.z, -1.6, 3.6)
+          );
+        }
+      } else if (camState.isOrbiting) {
+        const moveX = e.clientX - camState.lastPointerX;
+        const moveY = e.clientY - camState.lastPointerY;
+        camState.lastPointerX = e.clientX;
+        camState.lastPointerY = e.clientY;
+        camState.orbitOffsetX = THREE.MathUtils.clamp(camState.orbitOffsetX - moveX * 0.008, -1.6, 1.6);
+        camState.orbitOffsetY = THREE.MathUtils.clamp(camState.orbitOffsetY + moveY * 0.006, -0.7, 0.9);
+      } else {
+        // Hover highlight
+        const hit = hitTestPiece(e);
+        activePieces.forEach(p => { p.hovered = (p === hit); });
+        renderer.domElement.style.cursor = hit ? 'grab' : 'default';
+      }
+    });
+
+    function handlePointerRelease() {
+      camState.isOrbiting = false;
+      if (!draggedPiece) return;
+
+      const piece = draggedPiece;
+      draggedPiece = null;
+      renderer.domElement.style.cursor = 'default';
+
+      const wasTap = pointerMovedDist < 12;
+      if (wasTap) {
+        // Super-friendly Tap-to-Toggle!
+        piece.placed = !piece.placed;
+      } else {
+        // Check drop distance to assembly zone
+        const distToZone = Math.hypot(
+          piece.targetPos.x - ASSEMBLY_CENTER.x,
+          piece.targetPos.z - ASSEMBLY_CENTER.z
+        );
+        const dropRadius = piece.shapeType === 'bar' ? 2.45 : 2.15;
+        piece.placed = distToZone <= dropRadius;
+      }
+
+      if (!piece.placed) {
+        piece.targetPos.copy(piece.trayPos);
+        piece.targetRotY = 0;
+      }
+
+      audio.playDrop();
+      layoutPlacedPieces();
+      evaluatePuzzleState();
+    }
+
+    window.addEventListener('pointerup', handlePointerRelease);
+    window.addEventListener('pointercancel', handlePointerRelease);
+
+    /* =========================================================================
+       13. UI BUTTON EVENT LISTENERS
+    ========================================================================= */
+    document.getElementById('btn-mode-lab').addEventListener('click', () => {
+      audio.init();
+      audio.playButtonClick();
+      openLevelSelect();
+    });
+    document.getElementById('btn-mode-speed').addEventListener('click', () => {
+      audio.init();
+      audio.playButtonClick();
+      startSpeedChallenge();
+    });
+    document.getElementById('btn-mode-boss').addEventListener('click', () => {
+      audio.init();
+      audio.playButtonClick();
+      startBossBattle();
+    });
+
+    document.getElementById('btn-close-levels').addEventListener('click', () => {
+      audio.playButtonClick();
+      dom.modalLevels.classList.add('hidden');
+    });
+
+    document.getElementById('btn-howto').addEventListener('click', () => {
+      audio.init();
+      audio.playButtonClick();
+      dom.modalHowto.classList.remove('hidden');
+    });
+    document.getElementById('btn-close-howto').addEventListener('click', () => {
+      audio.playButtonClick();
+      dom.modalHowto.classList.add('hidden');
+    });
+    document.getElementById('btn-howto-ok').addEventListener('click', () => {
+      audio.playButtonClick();
+      dom.modalHowto.classList.add('hidden');
+    });
+
+    document.getElementById('btn-settings-menu').addEventListener('click', () => {
+      audio.init();
+      audio.playButtonClick();
+      dom.modalSettings.classList.remove('hidden');
+    });
+    document.getElementById('btn-close-settings').addEventListener('click', () => {
+      audio.playButtonClick();
+      dom.modalSettings.classList.add('hidden');
+    });
+    document.getElementById('btn-settings-done').addEventListener('click', () => {
+      audio.playButtonClick();
+      dom.modalSettings.classList.add('hidden');
+    });
+
+    document.getElementById('slider-music').addEventListener('input', (e) => {
+      const v = Number(e.target.value);
+      document.getElementById('val-music').textContent = `${v}%`;
+      audio.setMusicVolume(v / 100);
+    });
+    document.getElementById('slider-sfx').addEventListener('input', (e) => {
+      const v = Number(e.target.value);
+      document.getElementById('val-sfx').textContent = `${v}%`;
+      audio.setSfxVolume(v / 100);
+    });
+
+    function syncMuteUI() {
+      dom.btnMuteHud.textContent = audio.muted ? '🔇' : '🔊';
+      const setBtn = document.getElementById('btn-toggle-mute-settings');
+      setBtn.textContent = audio.muted ? 'Sound OFF' : 'Sound ON';
+    }
+
+    document.getElementById('btn-toggle-mute-settings').addEventListener('click', () => {
+      audio.init();
+      audio.toggleMute();
+      syncMuteUI();
+    });
+    dom.btnMuteHud.addEventListener('click', () => {
+      audio.init();
+      audio.toggleMute();
+      syncMuteUI();
+    });
+
+    document.getElementById('btn-back-menu').addEventListener('click', () => {
+      audio.playButtonClick();
+      enterMenu();
+    });
+
+    // Clear button: returns all placed pieces to floating tray
+    document.getElementById('btn-clear').addEventListener('click', () => {
+      if (GameState.isTransitioning) return;
+      audio.playButtonClick();
+      activePieces.forEach(p => {
+        p.placed = false;
+        p.hinted = false;
+        p.targetPos.copy(p.trayPos);
+        p.targetRotY = 0;
+      });
+      updateEquationHUD();
+      showCocoDialogue("Poof! Fresh start! Try combining pieces to make 1 WHOLE!", false);
+    });
+
+    // Smart Hint Button: uses exact rational solver
+    document.getElementById('btn-hint').addEventListener('click', () => {
+      if (GameState.isTransitioning) return;
+      audio.playButtonClick();
+      GameState.hintsUsed++;
+      GameState.lastInteractionTime = performance.now();
+
+      const placed = activePieces.filter(p => p.placed);
+      const available = activePieces.filter(p => !p.placed);
+      activePieces.forEach(p => { p.hinted = false; });
+
+      const suggestion = FractionMath.findHintPiece(placed, available);
+      if (suggestion) {
+        suggestion.hinted = true;
+        mrCoco.setState('hint', 2.4, suggestion.group.position);
+        showCocoDialogue(`Psst! Try adding that glowing ${suggestion.numerator}/${suggestion.denominator} piece!`);
+      } else {
+        mrCoco.setState('wrong', 1.4);
+        showCocoDialogue("Hmm! Try taking one piece out of the circle first, then try a new combo!");
+      }
+    });
+
+    // Result Modal Buttons
+    document.getElementById('btn-result-replay').addEventListener('click', () => {
+      audio.playButtonClick();
+      dom.modalResult.classList.add('hidden');
+      if (GameState.mode === 'lab') startLabLevel(GameState.levelIndex);
+      else if (GameState.mode === 'speed') startSpeedChallenge();
+      else startBossBattle();
+    });
+
+    dom.btnResultNext.addEventListener('click', () => {
+      audio.playButtonClick();
+      dom.modalResult.classList.add('hidden');
+      if (GameState.mode === 'lab') {
+        const nextIdx = (GameState.levelIndex + 1) % LAB_LEVELS.length;
+        startLabLevel(nextIdx);
+      } else if (GameState.mode === 'speed') {
+        startSpeedChallenge();
+      } else {
+        enterMenu();
+      }
+    });
+
+    /* =========================================================================
+       14. RESIZE HANDLER & 60 FPS RENDER LOOP
+    ========================================================================= */
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      updateCameraFraming();
+    });
+
+    const clock = new THREE.Clock();
+    let idleNudgeShown = false;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, clock.getDelta());
+      const elapsed = clock.getElapsedTime();
+
+      // 1. Smooth Camera Motion & Parallax
+      const desiredCamPos = camState.targetPos.clone();
+      desiredCamPos.x += camState.orbitOffsetX;
+      desiredCamPos.y += camState.orbitOffsetY;
+      camera.position.lerp(desiredCamPos, Math.min(1, dt * 4.2));
+      camState.currentLook.lerp(camState.targetLook, Math.min(1, dt * 4.5));
+      camera.lookAt(camState.currentLook);
+
+      // 2. Rotate Glowing Summoning Circle
+      magicCircleDisc.rotation.z = elapsed * 0.28;
+      magicTableLight.intensity = 1.65 + Math.sin(elapsed * 3.2) * 0.25;
+
+      // 3. Flicker 3D Candles
+      candleFlames.forEach(c => {
+        const flick = Math.sin(elapsed * 11 + c.phase) * 0.08 + Math.sin(elapsed * 23 + c.phase) * 0.04;
+        c.flame.scale.set(0.75 + flick, 1.45 + flick * 1.4, 0.75 + flick);
+        c.halo.scale.set(1.1 + flick * 1.2, 1.1 + flick * 1.2, 1);
+        c.light.intensity = 0.85 + flick * 2.1;
+      });
+
+      // 4. Drift Magical Fireflies
+      const pAttr = ambientParticles.geometry.attributes.position;
+      for (let i = 0; i < particleCount; i++) {
+        const seed = particleSeeds[i];
+        let y = pAttr.getY(i) + dt * seed.speed;
+        if (y > 8) y = 0.1;
+        pAttr.setY(i, y);
+        pAttr.setX(i, pAttr.getX(i) + Math.sin(elapsed + seed.phase) * dt * 0.15);
+      }
+      pAttr.needsUpdate = true;
+
+      // 5. Update Burst Particles
+      for (let i = burstParticles.length - 1; i >= 0; i--) {
+        const bp = burstParticles[i];
+        bp.life -= dt * 1.15;
+        if (bp.life <= 0) {
+          scene.remove(bp.mesh);
+          bp.mesh.material.dispose();
+          burstParticles.splice(i, 1);
+        } else {
+          bp.vel.y -= 7.5 * dt;
+          bp.mesh.position.addScaledVector(bp.vel, dt);
+          bp.mesh.scale.setScalar(bp.life);
+          bp.mesh.material.opacity = bp.life;
+        }
+      }
+
+      // 6. Animate Mr. Coco & Boss
+      mrCoco.update(dt, elapsed);
+      bossChar.update(dt, elapsed);
+
+      // 7. Animate Whole Celebration Pumpkin
+      if (wholePumpkinGroup.visible) {
+        wholePumpkinGroup.scale.lerp(new THREE.Vector3(1.15, 1.15, 1.15), dt * 6);
+        wholePumpkinGroup.rotation.y += dt * 2.2;
+        wholePumpkinGroup.position.y = 1.05 + Math.sin(elapsed * 4) * 0.16;
+      }
+
+      // 8. Animate 3D Fraction Pieces
+      activePieces.forEach(p => {
+        if (!p.group.visible) return;
+        const isDragged = (p === draggedPiece);
+        const bobY = (!p.placed && !isDragged) ? Math.sin(elapsed * 2.8 + p.floatPhase) * 0.08 : 0;
+
+        const goalPos = p.targetPos.clone();
+        goalPos.y += bobY;
+        p.group.position.lerp(goalPos, Math.min(1, dt * (isDragged ? 18 : 9)));
+        p.group.rotation.y += (p.targetRotY - p.group.rotation.y) * Math.min(1, dt * 10);
+
+        // Hover / Hint glow pulse
+        const targetScale = isDragged ? 1.12 : (p.hovered || p.hinted ? 1.08 : 1.0);
+        p.group.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), dt * 12);
+
+        if (p.hinted) {
+          p.mainMesh.material.emissiveIntensity = 0.8 + Math.sin(elapsed * 10) * 0.45;
+        } else if (p.hovered || isDragged) {
+          p.mainMesh.material.emissiveIntensity = 0.72;
+        } else {
+          p.mainMesh.material.emissiveIntensity = 0.4;
+        }
+      });
+
+      // 9. Gameplay Timers & 10-Second Idle Ghost Nudge
+      if (GameState.screen === 'playing' && !GameState.isTransitioning) {
+        if (GameState.mode === 'speed') {
+          GameState.speedTimeLeft -= dt;
+          if (GameState.speedTimeLeft <= 0) {
+            GameState.speedTimeLeft = 0;
+            GameState.isTransitioning = true;
+            if (GameState.score > saveData.speedHighScore) {
+              saveData.speedHighScore = GameState.score;
+              persistSave();
+            }
+            showResultModal({
+              badge: "Time's Up!",
+              title: `${GameState.speedSolvedCount} Wholes Solved!`,
+              subtitle: `Best Speed Score: ${saveData.speedHighScore}`,
+              stars: GameState.speedSolvedCount >= 6 ? 3 : (GameState.speedSolvedCount >= 3 ? 2 : 1),
+              base: GameState.score,
+              bonus: GameState.speedSolvedCount * 20,
+              total: GameState.score + GameState.speedSolvedCount * 20,
+              nextLabel: 'Play Again ⚡'
+            });
+          }
+          const s = Math.ceil(GameState.speedTimeLeft);
+          dom.hudTimer.textContent = `00:${String(s).padStart(2, '0')}`;
+        } else {
+          const sec = Math.floor((performance.now() - GameState.levelStartTime) / 1000);
+          const mins = Math.floor(sec / 60);
+          dom.hudTimer.textContent = `${String(mins).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+        }
+
+        // 10-second idle nudge from Mr. Coco
+        const idleSec = (performance.now() - GameState.lastInteractionTime) / 1000;
+        if (idleSec > 10 && !idleNudgeShown) {
+          idleNudgeShown = true;
+          showCocoDialogue("Are you still there? I'm getting ghostly bored! Tap or drag a piece!");
+        } else if (idleSec < 2) {
+          idleNudgeShown = false;
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // Start on Window Load
+    window.onload = function () {
+      enterMenu();
+      animate();
+    };
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,2564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STARHUNT: Cosmic Explorer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- React 18 & Babel for single-file JSX -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- Three.js r128 + Postprocessing passes -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body, #root {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #020308;
+      font-family: 'JetBrains Mono', monospace;
+      color: #e2f1ff;
+    }
+    .font-display {
+      font-family: 'Orbitron', sans-serif;
+    }
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Helmet visor subtle glass vignette & scanline framing */
+    .visor-frame {
+      box-shadow:
+        inset 0 0 95px rgba(2, 6, 18, 0.92),
+        inset 0 0 28px rgba(142, 223, 255, 0.14);
+      background: radial-gradient(circle at 50% 50%, transparent 62%, rgba(4, 10, 24, 0.45) 100%);
+    }
+    .visor-curve-top {
+      border-bottom: 1px solid rgba(142, 223, 255, 0.16);
+      border-radius: 0 0 50% 50% / 0 0 24px 24px;
+    }
+    .visor-curve-bottom {
+      border-top: 1px solid rgba(142, 223, 255, 0.16);
+      border-radius: 50% 50% 0 0 / 24px 24px 0 0;
+    }
+    @keyframes floatUpFade {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, 0px) scale(0.85);
+      }
+      25% {
+        opacity: 1;
+        transform: translate(-50%, -18px) scale(1.12);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -56px) scale(0.95);
+      }
+    }
+    .animate-float-score {
+      animation: floatUpFade 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.7; }
+      50% { opacity: 1; }
+    }
+    .animate-hud-pulse {
+      animation: pulseGlow 2.4s ease-in-out infinite;
+    }
+    .glass-panel {
+      background: rgba(6, 12, 28, 0.76);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(142, 223, 255, 0.22);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65), inset 0 0 24px rgba(142, 223, 255, 0.05);
+    }
+    .btn-cosmic {
+      background: linear-gradient(135deg, rgba(16, 38, 72, 0.85) 0%, rgba(10, 22, 46, 0.92) 100%);
+      border: 1px solid rgba(142, 223, 255, 0.35);
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .btn-cosmic:hover {
+      border-color: #8edfff;
+      background: linear-gradient(135deg, rgba(28, 66, 118, 0.92) 0%, rgba(16, 38, 76, 0.96) 100%);
+      box-shadow: 0 0 20px rgba(142, 223, 255, 0.28);
+      transform: translateY(-1px);
+    }
+    .btn-cosmic:active {
+      transform: translateY(0px) scale(0.99);
+    }
+    .btn-primary-gold {
+      background: linear-gradient(135deg, rgba(245, 178, 52, 0.25) 0%, rgba(217, 119, 6, 0.32) 100%);
+      border: 1px solid rgba(252, 211, 77, 0.65);
+      color: #fef08a;
+      transition: all 0.22s ease;
+    }
+    .btn-primary-gold:hover {
+      background: linear-gradient(135deg, rgba(245, 178, 52, 0.42) 0%, rgba(217, 119, 6, 0.48) 100%);
+      border-color: #fde047;
+      box-shadow: 0 0 26px rgba(250, 204, 21, 0.38);
+      transform: translateY(-1px);
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useCallback } = React;
+
+    // =========================================================================
+    // 1. GAME CONFIGURATION & CONSTANTS
+    // =========================================================================
+    const GAME_CONFIG = {
+      title: "STARHUNT",
+      subtitle: "COSMIC EXPLORER",
+      scoring: {
+        pointsPerStar: 10,
+      },
+      player: {
+        moveSpeed: 28,
+        boostMultiplier: 2.5,
+        acceleration: 48,
+        damping: 3.4,
+        radius: 2.2,
+        baseFov: 75,
+        boostFov: 84,
+      },
+      world: {
+        totalStars: 30,
+        maxRadius: 340,
+      },
+      qualityPresets: {
+        low: {
+          label: "LOW",
+          pixelRatio: 1,
+          bloom: false,
+          starCount: 2200,
+          dustCount: 300,
+          asteroidCount: 140,
+          nebulaLayers: 6,
+        },
+        medium: {
+          label: "MEDIUM",
+          pixelRatio: 1.5,
+          bloom: true,
+          starCount: 4500,
+          dustCount: 650,
+          asteroidCount: 260,
+          nebulaLayers: 10,
+        },
+        high: {
+          label: "HIGH",
+          pixelRatio: Math.min(window.devicePixelRatio || 1.5, 2),
+          bloom: true,
+          starCount: 7500,
+          dustCount: 1100,
+          asteroidCount: 420,
+          nebulaLayers: 14,
+        },
+      },
+    };
+
+    // =========================================================================
+    // 2. PROCEDURAL WEB AUDIO SOUND SYNTHESIZER
+    // =========================================================================
+    class CosmicAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.masterGain = null;
+        this.droneGain = null;
+        this.thrusterGain = null;
+        this.thrusterFilter = null;
+        this.initialized = false;
+        this.droneOscs = [];
+      }
+
+      init() {
+        if (this.initialized) {
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume();
+          }
+          return;
+        }
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = this.muted ? 0 : 0.65;
+          this.masterGain.connect(this.ctx.destination);
+
+          this._setupAmbientDrone();
+          this._setupThrusterNoise();
+          this.initialized = true;
+        } catch (e) {
+          console.warn("Web Audio API unavailable:", e);
+        }
+      }
+
+      _setupAmbientDrone() {
+        if (!this.ctx) return;
+        this.droneGain = this.ctx.createGain();
+        this.droneGain.gain.value = 0.14;
+
+        const droneFilter = this.ctx.createBiquadFilter();
+        droneFilter.type = "lowpass";
+        droneFilter.frequency.value = 340;
+        droneFilter.Q.value = 1.5;
+
+        this.droneGain.connect(droneFilter);
+        droneFilter.connect(this.masterGain);
+
+        // Warm cosmic space chord: D2, A2, E3, F#3
+        const freqs = [73.42, 110.0, 164.81, 185.0];
+        freqs.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const oscGain = this.ctx.createGain();
+          osc.type = idx % 2 === 0 ? "sine" : "triangle";
+          osc.frequency.value = freq;
+          oscGain.gain.value = idx === 0 ? 0.42 : 0.2 / idx;
+
+          // Subtle LFO modulation for evolving pad texture
+          const lfo = this.ctx.createOscillator();
+          const lfoGain = this.ctx.createGain();
+          lfo.frequency.value = 0.06 + idx * 0.025;
+          lfoGain.gain.value = 0.06;
+          lfo.connect(lfoGain);
+          lfoGain.connect(oscGain.gain);
+
+          osc.connect(oscGain);
+          oscGain.connect(this.droneGain);
+          osc.start();
+          lfo.start();
+          this.droneOscs.push(osc, lfo);
+        });
+      }
+
+      _setupThrusterNoise() {
+        if (!this.ctx) return;
+        const bufferSize = this.ctx.sampleRate * 2;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        let lastOut = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          // Brown-ish smooth rumble noise
+          data[i] = (lastOut + 0.04 * white) / 1.04;
+          lastOut = data[i];
+          data[i] *= 2.8;
+        }
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        noise.loop = true;
+
+        this.thrusterFilter = this.ctx.createBiquadFilter();
+        this.thrusterFilter.type = "lowpass";
+        this.thrusterFilter.frequency.value = 120;
+
+        this.thrusterGain = this.ctx.createGain();
+        this.thrusterGain.gain.value = 0.0;
+
+        noise.connect(this.thrusterFilter);
+        this.thrusterFilter.connect(this.thrusterGain);
+        this.thrusterGain.connect(this.masterGain);
+        noise.start();
+      }
+
+      updateThruster(speedRatio, isBoosting, isPlaying) {
+        if (!this.initialized || !this.ctx || !this.thrusterGain) return;
+        const now = this.ctx.currentTime;
+        if (!isPlaying || this.muted) {
+          this.thrusterGain.gain.setTargetAtTime(0, now, 0.1);
+          return;
+        }
+        const targetGain = Math.min(0.28, speedRatio * 0.09 + (isBoosting ? 0.16 : 0));
+        const targetFreq = 95 + speedRatio * 140 + (isBoosting ? 240 : 0);
+        this.thrusterGain.gain.setTargetAtTime(targetGain, now, 0.08);
+        this.thrusterFilter.frequency.setTargetAtTime(targetFreq, now, 0.08);
+      }
+
+      setMuted(muted) {
+        this.muted = muted;
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(muted ? 0 : 0.65, this.ctx.currentTime, 0.05);
+        }
+      }
+
+      playUiClick() {
+        this.init();
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(760, now);
+        osc.frequency.exponentialRampToValueAtTime(1140, now + 0.055);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.07);
+      }
+
+      playTargetLock() {
+        this.init();
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(980, now);
+        osc.frequency.exponentialRampToValueAtTime(1480, now + 0.09);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.13);
+      }
+
+      playStarCollect() {
+        this.init();
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        // Magical crystalline arpeggio chime: A5, C#6, E6, A6
+        const notes = [880, 1108.73, 1318.51, 1760];
+        notes.forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = i % 2 === 0 ? "sine" : "triangle";
+          const start = now + i * 0.048;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.linearRampToValueAtTime(0.18 - i * 0.025, start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0008, start + 0.65);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(start);
+          osc.stop(start + 0.68);
+        });
+      }
+
+      playVictory() {
+        this.init();
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        // Cinematic cosmic victory swell: D4, F#4, A4, D5, E5, A5
+        const chord = [293.66, 369.99, 440.0, 587.33, 659.25, 880.0];
+        chord.forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "triangle";
+          const t0 = now + i * 0.09;
+          osc.frequency.setValueAtTime(freq, t0);
+          gain.gain.setValueAtTime(0.001, t0);
+          gain.gain.linearRampToValueAtTime(0.16, t0 + 0.18);
+          gain.gain.exponentialRampToValueAtTime(0.0008, t0 + 2.4);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(t0);
+          osc.stop(t0 + 2.5);
+        });
+      }
+    }
+
+    const audioEngine = new CosmicAudioEngine();
+
+    // =========================================================================
+    // 3. PROCEDURAL TEXTURE & SHADER GENERATORS (ZERO EXTERNAL ASSET URLS)
+    // =========================================================================
+    function createSeededRandom(seed) {
+      let s = seed % 2147483647;
+      if (s <= 0) s += 2147483646;
+      return function () {
+        s = (s * 16807) % 2147483647;
+        return (s - 1) / 2147483646;
+      };
+    }
+
+    function generatePlanetTextures(type, seed = 42) {
+      const width = 512;
+      const height = 256;
+      const colorCanvas = document.createElement("canvas");
+      colorCanvas.width = width;
+      colorCanvas.height = height;
+      const ctx = colorCanvas.getContext("2d");
+
+      const bumpCanvas = document.createElement("canvas");
+      bumpCanvas.width = width;
+      bumpCanvas.height = height;
+      const bCtx = bumpCanvas.getContext("2d");
+
+      const emissiveCanvas = document.createElement("canvas");
+      emissiveCanvas.width = width;
+      emissiveCanvas.height = height;
+      const eCtx = emissiveCanvas.getContext("2d");
+      eCtx.fillStyle = "#000000";
+      eCtx.fillRect(0, 0, width, height);
+
+      const rand = createSeededRandom(seed);
+
+      if (type === "ignis") {
+        // Volcanic rocky world with glowing magma fissures
+        ctx.fillStyle = "#261614";
+        ctx.fillRect(0, 0, width, height);
+        bCtx.fillStyle = "#666666";
+        bCtx.fillRect(0, 0, width, height);
+
+        for (let i = 0; i < 420; i++) {
+          const x = rand() * width;
+          const y = rand() * height;
+          const r = 3 + rand() * 24;
+          const shade = Math.floor(25 + rand() * 45);
+          ctx.fillStyle = `rgba(${shade + 18}, ${shade}, ${shade - 4}, 0.45)`;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+
+          bCtx.fillStyle = `rgba(30, 30, 30, 0.5)`;
+          bCtx.beginPath();
+          bCtx.arc(x, y, r * 0.85, 0, Math.PI * 2);
+          bCtx.fill();
+        }
+
+        // Lava cracks
+        for (let i = 0; i < 38; i++) {
+          let x = rand() * width;
+          let y = rand() * height;
+          ctx.strokeStyle = "rgba(255, 110, 20, 0.85)";
+          ctx.lineWidth = 1.5 + rand() * 2.2;
+          eCtx.strokeStyle = "rgba(255, 130, 30, 0.95)";
+          eCtx.lineWidth = ctx.lineWidth;
+          ctx.beginPath();
+          eCtx.beginPath();
+          ctx.moveTo(x, y);
+          eCtx.moveTo(x, y);
+          for (let s = 0; s < 7; s++) {
+            x += (rand() - 0.5) * 38;
+            y += (rand() - 0.5) * 28;
+            ctx.lineTo(x, y);
+            eCtx.lineTo(x, y);
+          }
+          ctx.stroke();
+          eCtx.stroke();
+        }
+      } else if (type === "aurelia") {
+        // Lush ocean & emerald/ochre continents
+        const oceanGrad = ctx.createLinearGradient(0, 0, 0, height);
+        oceanGrad.addColorStop(0, "#0b2e59");
+        oceanGrad.addColorStop(0.5, "#0d4a7a");
+        oceanGrad.addColorStop(1, "#0b2e59");
+        ctx.fillStyle = oceanGrad;
+        ctx.fillRect(0, 0, width, height);
+        bCtx.fillStyle = "#222222";
+        bCtx.fillRect(0, 0, width, height);
+
+        // Continents
+        for (let i = 0; i < 65; i++) {
+          const cx = rand() * width;
+          const cy = 24 + rand() * (height - 48);
+          const rx = 14 + rand() * 48;
+          const ry = 10 + rand() * 32;
+          ctx.fillStyle = rand() > 0.35 ? "rgba(38, 135, 92, 0.72)" : "rgba(176, 152, 86, 0.65)";
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx, ry, rand() * Math.PI, 0, Math.PI * 2);
+          ctx.fill();
+
+          bCtx.fillStyle = "rgba(180, 180, 180, 0.55)";
+          bCtx.beginPath();
+          bCtx.ellipse(cx, cy, rx * 0.9, ry * 0.9, 0, 0, Math.PI * 2);
+          bCtx.fill();
+        }
+        // Polar ice caps
+        ctx.fillStyle = "rgba(225, 245, 255, 0.85)";
+        ctx.fillRect(0, 0, width, 14);
+        ctx.fillRect(0, height - 14, width, 14);
+      } else if (type === "vespera") {
+        // Gas giant with rich golden, amber, cream, and indigo atmospheric bands
+        const palette = [
+          "#c98e49",
+          "#e6be8a",
+          "#8f563b",
+          "#d9a76a",
+          "#593a4e",
+          "#f2d5a7",
+          "#b06d3b",
+          "#734b5e",
+        ];
+        let y = 0;
+        while (y < height) {
+          const bandH = 6 + rand() * 18;
+          const col = palette[Math.floor(rand() * palette.length)];
+          ctx.fillStyle = col;
+          ctx.fillRect(0, y, width, bandH + 1);
+          y += bandH;
+        }
+        // Swirling storm ovals
+        for (let i = 0; i < 18; i++) {
+          const sx = rand() * width;
+          const sy = 25 + rand() * (height - 50);
+          ctx.fillStyle = "rgba(255, 232, 198, 0.34)";
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, 12 + rand() * 24, 4 + rand() * 7, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (type === "cryos") {
+        // Ice giant with deep sapphire & cyan crystalline bands
+        const grad = ctx.createLinearGradient(0, 0, 0, height);
+        grad.addColorStop(0, "#103a6b");
+        grad.addColorStop(0.25, "#1d6fa3");
+        grad.addColorStop(0.5, "#38bdf8");
+        grad.addColorStop(0.75, "#155e8a");
+        grad.addColorStop(1, "#0c2d54");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+
+        for (let i = 0; i < 45; i++) {
+          const by = rand() * height;
+          const bh = 2 + rand() * 9;
+          ctx.fillStyle = rand() > 0.5 ? "rgba(186, 230, 253, 0.25)" : "rgba(14, 116, 144, 0.32)";
+          ctx.fillRect(0, by, width, bh);
+        }
+      } else if (type === "nyx") {
+        // Mysterious violet/indigo dwarf planet with luminous mineral veins
+        ctx.fillStyle = "#1d1238";
+        ctx.fillRect(0, 0, width, height);
+        bCtx.fillStyle = "#555555";
+        bCtx.fillRect(0, 0, width, height);
+
+        for (let i = 0; i < 240; i++) {
+          const x = rand() * width;
+          const y = rand() * height;
+          const r = 4 + rand() * 22;
+          ctx.fillStyle = rand() > 0.5 ? "rgba(76, 29, 149, 0.42)" : "rgba(49, 16, 94, 0.55)";
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+
+          bCtx.fillStyle = "rgba(160, 160, 160, 0.35)";
+          bCtx.beginPath();
+          bCtx.arc(x, y, r * 0.7, 0, Math.PI * 2);
+          bCtx.fill();
+        }
+        // Subtle bioluminescent purple veins
+        for (let i = 0; i < 25; i++) {
+          const x = rand() * width;
+          const y = rand() * height;
+          eCtx.fillStyle = "rgba(168, 85, 247, 0.55)";
+          eCtx.beginPath();
+          eCtx.arc(x, y, 2 + rand() * 5, 0, Math.PI * 2);
+          eCtx.fill();
+        }
+      } else {
+        // Moon rocky cratered texture
+        ctx.fillStyle = "#7a8291";
+        ctx.fillRect(0, 0, width, height);
+        bCtx.fillStyle = "#808080";
+        bCtx.fillRect(0, 0, width, height);
+
+        for (let i = 0; i < 260; i++) {
+          const x = rand() * width;
+          const y = rand() * height;
+          const r = 2 + rand() * 16;
+          const dark = rand() > 0.45;
+          ctx.fillStyle = dark ? "rgba(55, 60, 72, 0.45)" : "rgba(175, 184, 198, 0.35)";
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+
+          bCtx.fillStyle = dark ? "rgba(35, 35, 35, 0.5)" : "rgba(210, 210, 210, 0.4)";
+          bCtx.beginPath();
+          bCtx.arc(x, y, r * 0.85, 0, Math.PI * 2);
+          bCtx.fill();
+        }
+      }
+
+      const map = new THREE.CanvasTexture(colorCanvas);
+      const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+      const emissiveMap = new THREE.CanvasTexture(emissiveCanvas);
+      map.wrapS = THREE.RepeatWrapping;
+      bumpMap.wrapS = THREE.RepeatWrapping;
+      emissiveMap.wrapS = THREE.RepeatWrapping;
+
+      return { map, bumpMap, emissiveMap };
+    }
+
+    function generateCloudTexture() {
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 256;
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, 512, 256);
+      const rand = createSeededRandom(909);
+
+      for (let i = 0; i < 220; i++) {
+        const x = rand() * 512;
+        const y = 18 + rand() * 220;
+        const rx = 16 + rand() * 52;
+        const ry = 4 + rand() * 12;
+        const grad = ctx.createRadialGradient(x, y, 1, x, y, rx);
+        grad.addColorStop(0, "rgba(255, 255, 255, 0.48)");
+        grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, ry, (rand() - 0.5) * 0.25, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function generateRingTexture() {
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 32;
+      const ctx = canvas.getContext("2d");
+      const rand = createSeededRandom(314);
+
+      for (let x = 0; x < 512; x++) {
+        const t = x / 512;
+        // Fade inner and outer edges + Cassini-like gaps
+        let alpha = Math.sin(t * Math.PI);
+        if (t > 0.38 && t < 0.43) alpha *= 0.12;
+        if (t > 0.72 && t < 0.75) alpha *= 0.2;
+        alpha *= 0.45 + 0.55 * Math.sin(t * 75) * Math.cos(t * 31) + (rand() - 0.5) * 0.25;
+        alpha = Math.max(0.02, Math.min(0.92, alpha));
+
+        const r = Math.floor(215 + 35 * Math.sin(t * 18));
+        const g = Math.floor(185 + 40 * Math.cos(t * 12));
+        const b = Math.floor(155 + 65 * t);
+        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        ctx.fillRect(x, 0, 1, 32);
+      }
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    function generateNebulaSpriteTexture(color1, color2, seed) {
+      const size = 256;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      const rand = createSeededRandom(seed);
+
+      ctx.clearRect(0, 0, size, size);
+      for (let i = 0; i < 18; i++) {
+        const cx = size * 0.5 + (rand() - 0.5) * size * 0.42;
+        const cy = size * 0.5 + (rand() - 0.5) * size * 0.42;
+        const r = size * (0.22 + rand() * 0.28);
+        const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+        grad.addColorStop(0, i % 2 === 0 ? color1 : color2);
+        grad.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    function generateSoftGlowTexture() {
+      const size = 128;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+      grad.addColorStop(0, "rgba(255, 255, 255, 1)");
+      grad.addColorStop(0.28, "rgba(255, 240, 190, 0.65)");
+      grad.addColorStop(0.65, "rgba(140, 200, 255, 0.16)");
+      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    // Custom Fresnel Atmosphere Material
+    function createAtmosphereMaterial(hexColor, power = 3.2, intensity = 0.85) {
+      return new THREE.ShaderMaterial({
+        uniforms: {
+          uColor: { value: new THREE.Color(hexColor) },
+          uPower: { value: power },
+          uIntensity: { value: intensity },
+        },
+        vertexShader: `
+          varying vec3 vNormal;
+          varying vec3 vViewPosition;
+          void main() {
+            vNormal = normalize(normalMatrix * normal);
+            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+            vViewPosition = -mvPosition.xyz;
+            gl_Position = projectionMatrix * mvPosition;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uColor;
+          uniform float uPower;
+          uniform float uIntensity;
+          varying vec3 vNormal;
+          varying vec3 vViewPosition;
+          void main() {
+            vec3 normal = normalize(vNormal);
+            vec3 viewDir = normalize(vViewPosition);
+            float fresnel = pow(1.0 - abs(dot(normal, viewDir)), uPower);
+            gl_FragColor = vec4(uColor, fresnel * uIntensity);
+          }
+        `,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        side: THREE.BackSide,
+        depthWrite: false,
+      });
+    }
+
+    // Custom Animated Solar Surface Plasma Shader
+    function createSunMaterial() {
+      return new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vPosition;
+          void main() {
+            vUv = uv;
+            vNormal = normalize(normalMatrix * normal);
+            vPosition = position;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vPosition;
+
+          float hash(vec3 p) {
+            p = fract(p * 0.3183099 + 0.1);
+            p *= 17.0;
+            return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+          }
+
+          float noise(vec3 x) {
+            vec3 i = floor(x);
+            vec3 f = fract(x);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(
+              mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
+                  mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+              mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
+                  mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y),
+              f.z
+            );
+          }
+
+          float fbm(vec3 p) {
+            float v = 0.0;
+            float a = 0.5;
+            for (int i = 0; i < 4; i++) {
+              v += a * noise(p);
+              p = p * 2.05 + vec3(0.12, -0.15, 0.08);
+              a *= 0.5;
+            }
+            return v;
+          }
+
+          void main() {
+            vec3 p = normalize(vPosition) * 4.2 + vec3(uTime * 0.16, -uTime * 0.11, uTime * 0.14);
+            float n = fbm(p + fbm(p * 1.6 - uTime * 0.1));
+            vec3 deepOrange = vec3(0.95, 0.36, 0.04);
+            vec3 brightGold = vec3(1.0, 0.82, 0.28);
+            vec3 whiteHot = vec3(1.0, 0.98, 0.85);
+            vec3 col = mix(deepOrange, brightGold, smoothstep(0.25, 0.65, n));
+            col = mix(col, whiteHot, smoothstep(0.65, 0.92, n));
+            gl_FragColor = vec4(col * 1.45, 1.0);
+          }
+        `,
+      });
+    }
+
+    // =========================================================================
+    // 4. STAR PLACEMENT & SOLAR SYSTEM BLUEPRINT (30 HIDDEN STARS)
+    // =========================================================================
+    const PLANET_BLUEPRINTS = [
+      {
+        id: "ignis",
+        name: "IGNIS",
+        type: "ignis",
+        radius: 5.5,
+        orbitRadius: 46,
+        orbitSpeed: 0.055,
+        initialAngle: 0.6,
+        rotationSpeed: 0.28,
+        atmosphereColor: "#ff6b35",
+        atmosphereIntensity: 0.55,
+        moons: [],
+      },
+      {
+        id: "aurelia",
+        name: "AURELIA",
+        type: "aurelia",
+        radius: 9.2,
+        orbitRadius: 88,
+        orbitSpeed: 0.036,
+        initialAngle: 2.25,
+        rotationSpeed: 0.22,
+        hasClouds: true,
+        atmosphereColor: "#38bdf8",
+        atmosphereIntensity: 0.95,
+        moons: [
+          { id: "aurelia-m1", radius: 2.1, distance: 16.5, speed: 0.45, angle: 0.8, inclination: 0.12 },
+        ],
+      },
+      {
+        id: "vespera",
+        name: "VESPERA",
+        type: "vespera",
+        radius: 16.5,
+        orbitRadius: 158,
+        orbitSpeed: 0.021,
+        initialAngle: 4.15,
+        rotationSpeed: 0.32,
+        hasRings: true,
+        ringInner: 21.5,
+        ringOuter: 37.0,
+        ringTilt: 0.36,
+        atmosphereColor: "#f59e0b",
+        atmosphereIntensity: 0.65,
+        moons: [
+          { id: "vespera-m1", radius: 2.6, distance: 42.5, speed: 0.32, angle: 1.2, inclination: 0.08 },
+          { id: "vespera-m2", radius: 1.9, distance: 50.0, speed: -0.24, angle: 4.0, inclination: -0.18 },
+        ],
+      },
+      {
+        id: "cryos",
+        name: "CRYOS",
+        type: "cryos",
+        radius: 12.2,
+        orbitRadius: 226,
+        orbitSpeed: 0.015,
+        initialAngle: 1.15,
+        rotationSpeed: 0.25,
+        atmosphereColor: "#22d3ee",
+        atmosphereIntensity: 1.0,
+        moons: [
+          { id: "cryos-m1", radius: 2.2, distance: 21.0, speed: 0.38, angle: 0.3, inclination: 0.22 },
+          { id: "cryos-m2", radius: 1.7, distance: 27.5, speed: 0.26, angle: 3.1, inclination: -0.15 },
+        ],
+      },
+      {
+        id: "nyx",
+        name: "NYX",
+        type: "nyx",
+        radius: 7.4,
+        orbitRadius: 288,
+        orbitSpeed: 0.011,
+        initialAngle: 5.1,
+        rotationSpeed: 0.18,
+        atmosphereColor: "#a855f7",
+        atmosphereIntensity: 0.9,
+        moons: [
+          { id: "nyx-m1", radius: 2.0, distance: 15.0, speed: 0.48, angle: 2.1, inclination: 0.35 },
+        ],
+      },
+    ];
+
+    // 30 handcrafted hiding spots anchored either to planets, moons, rings, or deep space pockets
+    function createStarDefinitions() {
+      return [
+        // --- Near Sun & Inner Corona Pockets (4 stars) ---
+        { id: 1, anchor: "world", offset: [0, 26, -34], variant: "gold", hint: "Solar North Corona" },
+        { id: 2, anchor: "world", offset: [-32, -18, 22], variant: "gold", hint: "Inner Solar Flare" },
+        { id: 3, anchor: "world", offset: [35, 12, 26], variant: "cyan", hint: "Heliosphere Pocket" },
+        { id: 4, anchor: "world", offset: [0, -32, -28], variant: "gold", hint: "Solar South Pole" },
+
+        // --- Ignis Sector (4 stars) ---
+        { id: 5, anchor: "ignis", offset: [0, 8.8, 0], variant: "gold", hint: "Ignis North Pole" },
+        { id: 6, anchor: "ignis", offset: [0, -8.8, 0], variant: "gold", hint: "Ignis South Pole" },
+        { id: 7, anchor: "ignis", offset: [10.5, 1.5, 4.0], variant: "violet", hint: "Ignis Shadow Side" },
+        { id: 8, anchor: "ignis", offset: [-9.5, -2.5, -6.5], variant: "gold", hint: "Ignis Caldera Orbit" },
+
+        // --- Aurelia & Moon Sector (5 stars) ---
+        { id: 9, anchor: "aurelia", offset: [0, 13.2, 0], variant: "cyan", hint: "Aurelia Aurora Pole" },
+        { id: 10, anchor: "aurelia", offset: [0, -13.2, 0], variant: "cyan", hint: "Aurelia Antarctic Rim" },
+        { id: 11, anchor: "aurelia", offset: [14.0, 2.0, -5.0], variant: "gold", hint: "Aurelia Twilight Horizon" },
+        { id: 12, anchor: "aurelia-m1", offset: [0, 4.6, 0], variant: "gold", hint: "Aurelia Moon Crest" },
+        { id: 13, anchor: "aurelia", offset: [-12.5, -4.5, 9.0], variant: "violet", hint: "Aurelia Deep Ocean Orbit" },
+
+        // --- Asteroid Belt Pockets (4 stars) ---
+        { id: 14, anchor: "world", offset: [118, 9, 24], variant: "gold", hint: "Alpha Asteroid Cluster" },
+        { id: 15, anchor: "world", offset: [-114, -11, -35], variant: "cyan", hint: "Beta Asteroid Drift" },
+        { id: 16, anchor: "world", offset: [28, 14, -120], variant: "violet", hint: "North Belt Monolith" },
+        { id: 17, anchor: "world", offset: [-34, -12, 118], variant: "gold", hint: "South Belt Debris" },
+
+        // --- Vespera Gas Giant, Rings & Moons (6 stars) ---
+        { id: 18, anchor: "vespera", offset: [26.5, 1.2, 4.5], variant: "gold", hint: "Vespera Inner Ring Gap" },
+        { id: 19, anchor: "vespera", offset: [-29.0, -1.5, -6.0], variant: "cyan", hint: "Vespera Cassini Division" },
+        { id: 20, anchor: "vespera", offset: [0, 21.5, 0], variant: "gold", hint: "Vespera Crown Pole" },
+        { id: 21, anchor: "vespera", offset: [0, -21.5, 0], variant: "violet", hint: "Vespera Abyssal Pole" },
+        { id: 22, anchor: "vespera-m1", offset: [0, 5.2, 0], variant: "gold", hint: "Vespera Outer Moon" },
+        { id: 23, anchor: "vespera-m2", offset: [0, -4.5, 0], variant: "cyan", hint: "Vespera Retrograde Moon" },
+
+        // --- Cryos Ice Giant Sector (4 stars) ---
+        { id: 24, anchor: "cryos", offset: [0, 16.5, 0], variant: "cyan", hint: "Cryos Glacial Spire" },
+        { id: 25, anchor: "cryos", offset: [16.8, -2.5, 5.0], variant: "gold", hint: "Cryos Frozen Horizon" },
+        { id: 26, anchor: "cryos-m1", offset: [0, 4.8, 0], variant: "violet", hint: "Cryos Inner Ice Moon" },
+        { id: 27, anchor: "cryos-m2", offset: [0, -4.4, 0], variant: "cyan", hint: "Cryos Outer Ice Moon" },
+
+        // --- Nyx Dwarf Planet & Deep Nebula Pockets (3 stars) ---
+        { id: 28, anchor: "nyx", offset: [0, 11.4, 0], variant: "violet", hint: "Nyx Twilight Pole" },
+        { id: 29, anchor: "nyx-m1", offset: [0, 4.4, 0], variant: "gold", hint: "Nyx Companion Moon" },
+        { id: 30, anchor: "world", offset: [-210, 46, 175], variant: "violet", hint: "Deep Violet Nebula Heart" },
+      ];
+    }
+
+    // =========================================================================
+    // 5. TARGETING RETICLE SVG COMPONENT
+    // =========================================================================
+    function TargetingReticle({ locked, boostActive }) {
+      const color = locked ? "#FDE047" : boostActive ? "#38BDF8" : "#8EDFFF";
+      return (
+        <div
+          className="relative flex items-center justify-center transition-transform duration-150"
+          style={{
+            transform: locked ? "scale(1.18) rotate(45deg)" : "scale(1) rotate(0deg)",
+          }}
+        >
+          <svg
+            viewBox="0 0 100 100"
+            width="82"
+            height="82"
+            style={{ color }}
+            className="transition-colors duration-150 drop-shadow-[0_0_8px_rgba(142,223,255,0.45)]"
+          >
+            <circle
+              cx="50"
+              cy="50"
+              r={locked ? "3.5" : "2"}
+              fill="currentColor"
+            />
+            {locked && (
+              <circle
+                cx="50"
+                cy="50"
+                r="16"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeDasharray="6 4"
+                fill="none"
+              />
+            )}
+            <path
+              d="M50 24 V40 M50 60 V76 M24 50 H40 M60 50 H76"
+              stroke="currentColor"
+              strokeWidth={locked ? "2" : "1.5"}
+              fill="none"
+            />
+            <path
+              d="M36 30 H30 V36 M64 30 H70 V36 M30 64 V70 H36 M70 64 V70 H64"
+              stroke="currentColor"
+              strokeWidth={locked ? "1.8" : "1.2"}
+              fill="none"
+            />
+          </svg>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 6. MAIN REACT APPLICATION & THREE.JS ENGINE
+    // =========================================================================
+    function App() {
+      // Game state: 'menu' | 'playing' | 'paused' | 'victory'
+      const [gameState, setGameState] = useState("menu");
+      const [quality, setQuality] = useState(() => localStorage.getItem("starhunt_quality") || "high");
+      const [muted, setMuted] = useState(() => localStorage.getItem("starhunt_muted") === "true");
+      const [showHowToPlay, setShowHowToPlay] = useState(false);
+      const [showPauseControls, setShowPauseControls] = useState(false);
+      const [pointerLocked, setPointerLocked] = useState(false);
+
+      // HUD telemetry state
+      const [starsCollected, setStarsCollected] = useState(0);
+      const [score, setScore] = useState(0);
+      const [bestScore, setBestScore] = useState(() => Number(localStorage.getItem("starhunt_best") || 0));
+      const [detectedStar, setDetectedStar] = useState(null); // { id, distance, hint }
+      const [isBoosting, setIsBoosting] = useState(false);
+      const [velocityDisplay, setVelocityDisplay] = useState(0);
+      const [nearestBodyName, setNearestBodyName] = useState("SOLAR ORBIT");
+      const [nearestStarHint, setNearestStarHint] = useState(null);
+      const [floatingPopups, setFloatingPopups] = useState([]);
+      const [elapsedSeconds, setElapsedSeconds] = useState(0);
+      const [sessionSeed, setSessionSeed] = useState(1);
+
+      // Refs shared with Three.js loop
+      const containerRef = useRef(null);
+      const gameStateRef = useRef(gameState);
+      const qualityRef = useRef(quality);
+      const starsCollectedRef = useRef(0);
+      const scoreRef = useRef(0);
+      const detectedStarRef = useRef(null);
+      const collectTriggerRef = useRef(null);
+      const resetPlayerRef = useRef(null);
+      const elapsedRef = useRef(0);
+
+      useEffect(() => {
+        gameStateRef.current = gameState;
+        if (gameState !== "playing") {
+          audioEngine.updateThruster(0, false, false);
+          if (document.pointerLockElement) {
+            document.exitPointerLock();
+          }
+        }
+      }, [gameState]);
+
+      useEffect(() => {
+        qualityRef.current = quality;
+        localStorage.setItem("starhunt_quality", quality);
+      }, [quality]);
+
+      useEffect(() => {
+        audioEngine.setMuted(muted);
+        localStorage.setItem("starhunt_muted", String(muted));
+      }, [muted]);
+
+      // Mission timer
+      useEffect(() => {
+        if (gameState !== "playing") return;
+        const timer = setInterval(() => {
+          elapsedRef.current += 1;
+          setElapsedSeconds(elapsedRef.current);
+        }, 1000);
+        return () => clearInterval(timer);
+      }, [gameState]);
+
+      const formatTime = (secs) => {
+        const m = Math.floor(secs / 60);
+        const s = secs % 60;
+        return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      };
+
+      const toggleMute = () => {
+        audioEngine.init();
+        setMuted((prev) => !prev);
+      };
+
+      const toggleFullscreen = () => {
+        audioEngine.playUiClick();
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      };
+
+      const requestCanvasLock = () => {
+        const canvas = containerRef.current?.querySelector("canvas");
+        if (canvas && document.pointerLockElement !== canvas) {
+          try {
+            const p = canvas.requestPointerLock();
+            if (p && p.catch) p.catch(() => {});
+          } catch (e) {}
+        }
+      };
+
+      const startNewMission = () => {
+        audioEngine.init();
+        audioEngine.playUiClick();
+        starsCollectedRef.current = 0;
+        scoreRef.current = 0;
+        elapsedRef.current = 0;
+        setStarsCollected(0);
+        setScore(0);
+        setElapsedSeconds(0);
+        setDetectedStar(null);
+        detectedStarRef.current = null;
+        setFloatingPopups([]);
+        setShowHowToPlay(false);
+        setShowPauseControls(false);
+        setSessionSeed((s) => s + 1);
+        setGameState("playing");
+        setTimeout(() => {
+          requestCanvasLock();
+        }, 60);
+      };
+
+      const resumeMission = () => {
+        audioEngine.playUiClick();
+        setShowPauseControls(false);
+        setGameState("playing");
+        setTimeout(() => {
+          requestCanvasLock();
+        }, 50);
+      };
+
+      const returnToMenu = () => {
+        audioEngine.playUiClick();
+        setShowPauseControls(false);
+        setGameState("menu");
+      };
+
+      // Keyboard shortcuts (Escape / P for Pause)
+      useEffect(() => {
+        const onKeyDown = (e) => {
+          if (e.code === "Escape" || e.code === "KeyP") {
+            if (gameStateRef.current === "playing") {
+              setGameState("paused");
+            } else if (gameStateRef.current === "paused") {
+              resumeMission();
+            }
+          }
+        };
+        window.addEventListener("keydown", onKeyDown);
+        return () => window.removeEventListener("keydown", onKeyDown);
+      }, []);
+
+      // =======================================================================
+      // 7. THREE.JS 3D SOLAR SYSTEM & GAME LOOP
+      // =======================================================================
+      useEffect(() => {
+        const container = containerRef.current;
+        if (!container) return;
+
+        const preset = GAME_CONFIG.qualityPresets[quality] || GAME_CONFIG.qualityPresets.high;
+
+        // Scene & Camera
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x020308);
+        scene.fog = new THREE.FogExp2(0x030510, 0.00085);
+
+        const camera = new THREE.PerspectiveCamera(
+          GAME_CONFIG.player.baseFov,
+          container.clientWidth / container.clientHeight,
+          0.25,
+          1800
+        );
+
+        // Player initial spawn position facing the illuminated solar system
+        const playerPos = new THREE.Vector3(0, 26, 132);
+        const playerVel = new THREE.Vector3(0, 0, 0);
+        const euler = new THREE.Euler(-0.14, 0, 0, "YXZ");
+        camera.position.copy(playerPos);
+        camera.quaternion.setFromEuler(euler);
+
+        // Renderer
+        const renderer = new THREE.WebGLRenderer({
+          antialias: quality !== "low",
+          powerPreference: "high-performance",
+        });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(preset.pixelRatio);
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.08;
+        container.innerHTML = "";
+        container.appendChild(renderer.domElement);
+
+        // Postprocessing Composer (Selective Bloom)
+        let composer = null;
+        if (preset.bloom && THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass) {
+          composer = new THREE.EffectComposer(renderer);
+          const renderPass = new THREE.RenderPass(scene, camera);
+          composer.addPass(renderPass);
+
+          const bloomPass = new THREE.UnrealBloomPass(
+            new THREE.Vector2(container.clientWidth, container.clientHeight),
+            0.78, // strength
+            0.55, // radius
+            0.82  // high threshold so only bright emissive stars/sun glow strongly
+          );
+          composer.addPass(bloomPass);
+        }
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0x28385e, 0.65);
+        scene.add(ambientLight);
+
+        const hemiLight = new THREE.HemisphereLight(0x4a6fa5, 0x121526, 0.42);
+        scene.add(hemiLight);
+
+        const sunLight = new THREE.PointLight(0xfff1d6, 2.7, 900, 0.55);
+        sunLight.position.set(0, 0, 0);
+        scene.add(sunLight);
+
+        // ---------------------------------------------------------------------
+        // A. Central Sun + Animated Plasma Shader + Corona Halo
+        // ---------------------------------------------------------------------
+        const sunRadius = 21;
+        const sunGeo = new THREE.SphereGeometry(sunRadius, 48, 48);
+        const sunMat = createSunMaterial();
+        const sunMesh = new THREE.Mesh(sunGeo, sunMat);
+        scene.add(sunMesh);
+
+        const sunCoronaMat = createAtmosphereMaterial("#ffaa22", 2.4, 1.15);
+        const sunCoronaMesh = new THREE.Mesh(new THREE.SphereGeometry(sunRadius * 1.24, 32, 32), sunCoronaMat);
+        scene.add(sunCoronaMesh);
+
+        const glowTex = generateSoftGlowTexture();
+        const sunSpriteMat = new THREE.SpriteMaterial({
+          map: glowTex,
+          color: 0xffb84d,
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          opacity: 0.72,
+          depthWrite: false,
+        });
+        const sunSprite = new THREE.Sprite(sunSpriteMat);
+        sunSprite.scale.set(125, 125, 1);
+        scene.add(sunSprite);
+
+        // ---------------------------------------------------------------------
+        // B. Multi-layered Twinkling Starfield & Cosmic Dust
+        // ---------------------------------------------------------------------
+        const starGeo = new THREE.BufferGeometry();
+        const starCount = preset.starCount;
+        const starPositions = new Float32Array(starCount * 3);
+        const starColors = new Float32Array(starCount * 3);
+        const starPhases = new Float32Array(starCount);
+        const starSizes = new Float32Array(starCount);
+
+        const bgPalette = [
+          new THREE.Color(0xffffff),
+          new THREE.Color(0xbae6fd),
+          new THREE.Color(0xfef08a),
+          new THREE.Color(0xd8b4fe),
+          new THREE.Color(0x93c5fd),
+        ];
+
+        for (let i = 0; i < starCount; i++) {
+          const r = 420 + Math.random() * 880;
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(2 * Math.random() - 1);
+          starPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+          starPositions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+          starPositions[i * 3 + 2] = r * Math.cos(phi);
+
+          const col = bgPalette[Math.floor(Math.random() * bgPalette.length)];
+          starColors[i * 3] = col.r;
+          starColors[i * 3 + 1] = col.g;
+          starColors[i * 3 + 2] = col.b;
+
+          starPhases[i] = Math.random() * Math.PI * 2;
+          starSizes[i] = 1.4 + Math.random() * 2.8;
+        }
+
+        starGeo.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
+        starGeo.setAttribute("aColor", new THREE.BufferAttribute(starColors, 3));
+        starGeo.setAttribute("aPhase", new THREE.BufferAttribute(starPhases, 1));
+        starGeo.setAttribute("aSize", new THREE.BufferAttribute(starSizes, 1));
+
+        const starFieldMat = new THREE.ShaderMaterial({
+          uniforms: {
+            uTime: { value: 0 },
+          },
+          vertexShader: `
+            attribute vec3 aColor;
+            attribute float aPhase;
+            attribute float aSize;
+            uniform float uTime;
+            varying vec3 vColor;
+            varying float vAlpha;
+            void main() {
+              vColor = aColor;
+              vAlpha = 0.52 + 0.48 * sin(uTime * 1.8 + aPhase);
+              vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+              gl_PointSize = aSize * (340.0 / -mvPosition.z);
+              gl_Position = projectionMatrix * mvPosition;
+            }
+          `,
+          fragmentShader: `
+            varying vec3 vColor;
+            varying float vAlpha;
+            void main() {
+              float d = length(gl_PointCoord - vec2(0.5));
+              if (d > 0.5) discard;
+              float soft = 1.0 - smoothstep(0.05, 0.5, d);
+              gl_FragColor = vec4(vColor, soft * vAlpha);
+            }
+          `,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        });
+        const backgroundStars = new THREE.Points(starGeo, starFieldMat);
+        scene.add(backgroundStars);
+
+        // Foreground drifting cosmic dust
+        const dustCount = preset.dustCount;
+        const dustGeo = new THREE.BufferGeometry();
+        const dustPos = new Float32Array(dustCount * 3);
+        for (let i = 0; i < dustCount; i++) {
+          dustPos[i * 3] = (Math.random() - 0.5) * 620;
+          dustPos[i * 3 + 1] = (Math.random() - 0.5) * 260;
+          dustPos[i * 3 + 2] = (Math.random() - 0.5) * 620;
+        }
+        dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
+        const dustMat = new THREE.PointsMaterial({
+          color: 0x8edfff,
+          size: 0.75,
+          transparent: true,
+          opacity: 0.35,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        const dustPoints = new THREE.Points(dustGeo, dustMat);
+        scene.add(dustPoints);
+
+        // ---------------------------------------------------------------------
+        // C. Volumetric-style Layered Nebula Backdrop
+        // ---------------------------------------------------------------------
+        const nebulaGroup = new THREE.Group();
+        const nebTexBlue = generateNebulaSpriteTexture("rgba(37, 99, 235, 0.22)", "rgba(56, 189, 248, 0.14)", 101);
+        const nebTexViolet = generateNebulaSpriteTexture("rgba(124, 58, 237, 0.22)", "rgba(192, 38, 211, 0.12)", 202);
+        const nebTexCyan = generateNebulaSpriteTexture("rgba(14, 165, 233, 0.18)", "rgba(99, 102, 241, 0.16)", 303);
+        const nebTextures = [nebTexBlue, nebTexViolet, nebTexCyan];
+
+        const nebRand = createSeededRandom(777);
+        for (let i = 0; i < preset.nebulaLayers; i++) {
+          const mat = new THREE.SpriteMaterial({
+            map: nebTextures[i % nebTextures.length],
+            transparent: true,
+            opacity: 0.46,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          });
+          const sprite = new THREE.Sprite(mat);
+          const dist = 360 + nebRand() * 260;
+          const ang = (i / preset.nebulaLayers) * Math.PI * 2 + nebRand() * 0.4;
+          const elev = (nebRand() - 0.5) * 190;
+          sprite.position.set(Math.cos(ang) * dist, elev, Math.sin(ang) * dist);
+          const scale = 260 + nebRand() * 210;
+          sprite.scale.set(scale, scale * 0.72, 1);
+          nebulaGroup.add(sprite);
+        }
+        // Specific deep violet pocket around Star #30
+        const pocketSprite = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: nebTexViolet,
+            transparent: true,
+            opacity: 0.65,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          })
+        );
+        pocketSprite.position.set(-210, 46, 175);
+        pocketSprite.scale.set(95, 95, 1);
+        nebulaGroup.add(pocketSprite);
+        scene.add(nebulaGroup);
+
+        // ---------------------------------------------------------------------
+        // D. Planets, Atmospheres, Rings & Orbiting Moons
+        // ---------------------------------------------------------------------
+        const solidColliders = [{ name: "THE SUN", mesh: sunMesh, radius: sunRadius, getPos: () => sunMesh.position }];
+        const occluderMeshes = [sunMesh];
+        const anchorRegistry = {}; // map id -> Object3D
+        const planetSystems = [];
+
+        const cloudTex = generateCloudTexture();
+        const ringTex = generateRingTexture();
+        const moonTexBundle = generatePlanetTextures("moon", 555);
+
+        PLANET_BLUEPRINTS.forEach((bp, idx) => {
+          const pivot = new THREE.Object3D();
+          scene.add(pivot);
+
+          const texBundle = generatePlanetTextures(bp.type, 100 + idx * 37);
+          const planetMat = new THREE.MeshStandardMaterial({
+            map: texBundle.map,
+            bumpMap: texBundle.bumpMap,
+            bumpScale: 0.35,
+            emissiveMap: texBundle.emissiveMap,
+            emissive: new THREE.Color(bp.type === "ignis" ? 0xff5500 : 0x9333ea),
+            emissiveIntensity: bp.type === "ignis" ? 1.15 : 0.7,
+            roughness: bp.type === "aurelia" || bp.type === "cryos" ? 0.55 : 0.82,
+            metalness: 0.08,
+          });
+
+          const planetMesh = new THREE.Mesh(new THREE.SphereGeometry(bp.radius, 42, 42), planetMat);
+          pivot.add(planetMesh);
+
+          // Subtle orbital path ring for spatial orientation
+          const orbitCurvePts = [];
+          for (let s = 0; s <= 128; s++) {
+            const a = (s / 128) * Math.PI * 2;
+            orbitCurvePts.push(new THREE.Vector3(Math.cos(a) * bp.orbitRadius, 0, Math.sin(a) * bp.orbitRadius));
+          }
+          const orbitLine = new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints(orbitCurvePts),
+            new THREE.LineBasicMaterial({
+              color: 0x38bdf8,
+              transparent: true,
+              opacity: 0.09,
+            })
+          );
+          scene.add(orbitLine);
+
+          // Cloud layer (Aurelia)
+          let cloudMesh = null;
+          if (bp.hasClouds) {
+            const cloudMat = new THREE.MeshStandardMaterial({
+              map: cloudTex,
+              transparent: true,
+              opacity: 0.78,
+              depthWrite: false,
+            });
+            cloudMesh = new THREE.Mesh(new THREE.SphereGeometry(bp.radius * 1.028, 36, 36), cloudMat);
+            planetMesh.add(cloudMesh);
+          }
+
+          // Fresnel Atmosphere Shell
+          if (bp.atmosphereColor) {
+            const atmoMat = createAtmosphereMaterial(bp.atmosphereColor, 3.3, bp.atmosphereIntensity);
+            const atmoMesh = new THREE.Mesh(new THREE.SphereGeometry(bp.radius * 1.11, 36, 36), atmoMat);
+            planetMesh.add(atmoMesh);
+          }
+
+          // Planetary Rings (Vespera)
+          let ringMesh = null;
+          if (bp.hasRings) {
+            const ringGeo = new THREE.RingGeometry(bp.ringInner, bp.ringOuter, 96);
+            // Adjust UVs to map radially
+            const posAttr = ringGeo.attributes.position;
+            const uvAttr = ringGeo.attributes.uv;
+            for (let i = 0; i < posAttr.count; i++) {
+              const vx = posAttr.getX(i);
+              const vy = posAttr.getY(i);
+              const dist = Math.sqrt(vx * vx + vy * vy);
+              const u = (dist - bp.ringInner) / (bp.ringOuter - bp.ringInner);
+              uvAttr.setXY(i, u, 0.5);
+            }
+            const ringMat = new THREE.MeshBasicMaterial({
+              map: ringTex,
+              transparent: true,
+              opacity: 0.86,
+              side: THREE.DoubleSide,
+              depthWrite: false,
+            });
+            ringMesh = new THREE.Mesh(ringGeo, ringMat);
+            ringMesh.rotation.x = Math.PI / 2 + bp.ringTilt;
+            ringMesh.rotation.y = 0.22;
+            pivot.add(ringMesh);
+          }
+
+          anchorRegistry[bp.id] = pivot;
+          occluderMeshes.push(planetMesh);
+          solidColliders.push({
+            name: bp.name,
+            mesh: planetMesh,
+            radius: bp.radius,
+            getPos: () => pivot.position,
+          });
+
+          // Moons
+          const moonObjects = (bp.moons || []).map((m) => {
+            const moonPivot = new THREE.Object3D();
+            pivot.add(moonPivot);
+            const moonMat = new THREE.MeshStandardMaterial({
+              map: moonTexBundle.map,
+              bumpMap: moonTexBundle.bumpMap,
+              bumpScale: 0.25,
+              roughness: 0.9,
+            });
+            const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(m.radius, 24, 24), moonMat);
+            moonPivot.add(moonMesh);
+
+            anchorRegistry[m.id] = moonPivot;
+            occluderMeshes.push(moonMesh);
+            solidColliders.push({
+              name: `${bp.name} MOON`,
+              mesh: moonMesh,
+              radius: m.radius,
+              getPos: () => {
+                const v = new THREE.Vector3();
+                moonPivot.getWorldPosition(v);
+                return v;
+              },
+            });
+
+            return {
+              ...m,
+              pivot: moonPivot,
+              mesh: moonMesh,
+              currentAngle: m.angle,
+            };
+          });
+
+          planetSystems.push({
+            ...bp,
+            pivot,
+            mesh: planetMesh,
+            cloudMesh,
+            ringMesh,
+            currentAngle: bp.initialAngle,
+            moons: moonObjects,
+          });
+        });
+
+        // ---------------------------------------------------------------------
+        // E. Decorative Instanced Asteroid Belt (Between Aurelia & Vespera)
+        // ---------------------------------------------------------------------
+        const asteroidCount = preset.asteroidCount;
+        const asteroidGeo = new THREE.DodecahedronGeometry(1, 0);
+        const asteroidMat = new THREE.MeshStandardMaterial({
+          color: 0x6b7280,
+          roughness: 0.92,
+          metalness: 0.15,
+        });
+        const asteroidInstanced = new THREE.InstancedMesh(asteroidGeo, asteroidMat, asteroidCount);
+        const asteroidData = [];
+        const astRand = createSeededRandom(808);
+        const dummy = new THREE.Object3D();
+
+        for (let i = 0; i < asteroidCount; i++) {
+          const orbitR = 114 + (astRand() - 0.5) * 24;
+          const angle = astRand() * Math.PI * 2;
+          const yOff = (astRand() - 0.5) * 14;
+          const scale = 0.45 + astRand() * 1.45;
+          asteroidData.push({
+            orbitR,
+            angle,
+            speed: 0.018 + astRand() * 0.015,
+            yOff,
+            scale,
+            rotSpeed: (astRand() - 0.5) * 1.2,
+          });
+        }
+        scene.add(asteroidInstanced);
+
+        // ---------------------------------------------------------------------
+        // F. 30 Collectible Hidden Stars & Particle Burst System
+        // ---------------------------------------------------------------------
+        const starDefs = createStarDefinitions();
+        const collectibleStars = [];
+        const starHitMeshes = [];
+        const burstEffects = [];
+
+        const variantColors = {
+          gold: { core: 0xfffbeb, emissive: 0xfbbf24, halo: 0xf59e0b },
+          cyan: { core: 0xecfeff, emissive: 0x22d3ee, halo: 0x0ea5e9 },
+          violet: { core: 0xf5f3ff, emissive: 0xc084fc, halo: 0x9333ea },
+        };
+
+        starDefs.forEach((def, idx) => {
+          const colors = variantColors[def.variant] || variantColors.gold;
+          const group = new THREE.Group();
+
+          // Crystalline octahedron star core
+          const coreGeo = new THREE.OctahedronGeometry(0.95, 0);
+          const coreMat = new THREE.MeshStandardMaterial({
+            color: colors.core,
+            emissive: colors.emissive,
+            emissiveIntensity: 1.55,
+            roughness: 0.15,
+            metalness: 0.2,
+          });
+          const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+          group.add(coreMesh);
+
+          // Secondary rotated spike for rich star silhouette
+          const spikeMesh = new THREE.Mesh(coreGeo, coreMat);
+          spikeMesh.rotation.set(Math.PI / 4, Math.PI / 4, 0);
+          spikeMesh.scale.setScalar(0.82);
+          group.add(spikeMesh);
+
+          // Subtle soft halo sprite (not overly bright from afar)
+          const haloMat = new THREE.SpriteMaterial({
+            map: glowTex,
+            color: colors.halo,
+            transparent: true,
+            opacity: 0.65,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          });
+          const haloSprite = new THREE.Sprite(haloMat);
+          haloSprite.scale.set(6.4, 6.4, 1);
+          group.add(haloSprite);
+
+          // Orbiting micro-particle trail (3 tiny motes)
+          const motes = [];
+          const moteGeo = new THREE.SphereGeometry(0.14, 8, 8);
+          const moteMat = new THREE.MeshBasicMaterial({ color: colors.emissive });
+          for (let m = 0; m < 3; m++) {
+            const mote = new THREE.Mesh(moteGeo, moteMat);
+            group.add(mote);
+            motes.push({ mesh: mote, phase: (m / 3) * Math.PI * 2 });
+          }
+
+          // Invisible generous interaction sphere for smooth FPS aiming
+          const hitGeo = new THREE.SphereGeometry(2.35, 12, 12);
+          const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+          const hitMesh = new THREE.Mesh(hitGeo, hitMat);
+          hitMesh.userData.starIndex = idx;
+          group.add(hitMesh);
+
+          scene.add(group);
+          starHitMeshes.push(hitMesh);
+
+          collectibleStars.push({
+            ...def,
+            group,
+            coreMesh,
+            spikeMesh,
+            haloSprite,
+            hitMesh,
+            motes,
+            colors,
+            collected: false,
+            collecting: false,
+            collectTimer: 0,
+            phase: idx * 0.7,
+          });
+        });
+
+        function spawnCollectionBurst(worldPos, colorHex) {
+          // 1. Expanding shockwave ring
+          const ringGeo = new THREE.RingGeometry(0.4, 0.75, 32);
+          const ringMat = new THREE.MeshBasicMaterial({
+            color: colorHex,
+            transparent: true,
+            opacity: 0.95,
+            side: THREE.DoubleSide,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          });
+          const ring = new THREE.Mesh(ringGeo, ringMat);
+          ring.position.copy(worldPos);
+          ring.lookAt(camera.position);
+          scene.add(ring);
+
+          // 2. Outward particle burst
+          const pCount = 36;
+          const pGeo = new THREE.BufferGeometry();
+          const pPos = new Float32Array(pCount * 3);
+          const pVel = [];
+          for (let i = 0; i < pCount; i++) {
+            pPos[i * 3] = worldPos.x;
+            pPos[i * 3 + 1] = worldPos.y;
+            pPos[i * 3 + 2] = worldPos.z;
+            const dir = new THREE.Vector3(
+              Math.random() - 0.5,
+              Math.random() - 0.5,
+              Math.random() - 0.5
+            ).normalize();
+            pVel.push(dir.multiplyScalar(6 + Math.random() * 14));
+          }
+          pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
+          const pMat = new THREE.PointsMaterial({
+            color: colorHex,
+            size: 0.85,
+            transparent: true,
+            opacity: 1,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          });
+          const points = new THREE.Points(pGeo, pMat);
+          scene.add(points);
+
+          burstEffects.push({
+            ring,
+            points,
+            pVel,
+            age: 0,
+            maxAge: 0.65,
+          });
+        }
+
+        // Collect star handler
+        const collectTargetStar = () => {
+          if (gameStateRef.current !== "playing") return;
+          const target = detectedStarRef.current;
+          if (!target) return;
+          const star = collectibleStars[target.index];
+          if (!star || star.collected || star.collecting) return;
+
+          star.collecting = true;
+          star.collectTimer = 0;
+          audioEngine.playStarCollect();
+
+          const worldPos = new THREE.Vector3();
+          star.group.getWorldPosition(worldPos);
+          spawnCollectionBurst(worldPos, star.colors.emissive);
+
+          // Update score & HUD
+          starsCollectedRef.current += 1;
+          scoreRef.current = starsCollectedRef.current * GAME_CONFIG.scoring.pointsPerStar;
+          const newCount = starsCollectedRef.current;
+          const newScore = scoreRef.current;
+
+          setStarsCollected(newCount);
+          setScore(newScore);
+          setDetectedStar(null);
+          detectedStarRef.current = null;
+
+          // Best score persistence
+          setBestScore((prev) => {
+            const next = Math.max(prev, newScore);
+            localStorage.setItem("starhunt_best", String(next));
+            return next;
+          });
+
+          // Floating +10 indicator
+          const popupId = Date.now() + Math.random();
+          setFloatingPopups((prev) => [...prev, { id: popupId }]);
+          setTimeout(() => {
+            setFloatingPopups((prev) => prev.filter((p) => p.id !== popupId));
+          }, 960);
+
+          // Check mission completion
+          if (newCount >= GAME_CONFIG.world.totalStars) {
+            setTimeout(() => {
+              audioEngine.playVictory();
+              setGameState("victory");
+            }, 650);
+          }
+        };
+        collectTriggerRef.current = collectTargetStar;
+
+        // ---------------------------------------------------------------------
+        // G. Input Handlers (Pointer Lock + Drag Fallback + Keyboard)
+        // ---------------------------------------------------------------------
+        const keys = {};
+        let isDraggingLook = false;
+        let lastMouseX = 0;
+        let lastMouseY = 0;
+
+        const onKeyDown = (e) => {
+          keys[e.code] = true;
+        };
+        const onKeyUp = (e) => {
+          keys[e.code] = false;
+        };
+
+        const onPointerLockChange = () => {
+          const locked = document.pointerLockElement === renderer.domElement;
+          setPointerLocked(locked);
+        };
+
+        const onMouseMove = (e) => {
+          if (gameStateRef.current !== "playing") return;
+          const sensitivity = 0.0021;
+          if (document.pointerLockElement === renderer.domElement) {
+            euler.y -= e.movementX * sensitivity;
+            euler.x -= e.movementY * sensitivity;
+            euler.x = Math.max(-Math.PI / 2 + 0.04, Math.min(Math.PI / 2 - 0.04, euler.x));
+          } else if (isDraggingLook) {
+            const dx = e.clientX - lastMouseX;
+            const dy = e.clientY - lastMouseY;
+            lastMouseX = e.clientX;
+            lastMouseY = e.clientY;
+            euler.y -= dx * sensitivity * 1.35;
+            euler.x -= dy * sensitivity * 1.35;
+            euler.x = Math.max(-Math.PI / 2 + 0.04, Math.min(Math.PI / 2 - 0.04, euler.x));
+          }
+        };
+
+        const onMouseDown = (e) => {
+          if (gameStateRef.current !== "playing") return;
+          if (e.button === 0) {
+            audioEngine.init();
+            if (document.pointerLockElement !== renderer.domElement) {
+              try {
+                const p = renderer.domElement.requestPointerLock();
+                if (p && p.catch) p.catch(() => {});
+              } catch (err) {}
+            }
+            isDraggingLook = true;
+            lastMouseX = e.clientX;
+            lastMouseY = e.clientY;
+
+            // Collect star if locked on
+            if (detectedStarRef.current) {
+              collectTargetStar();
+            }
+          }
+        };
+
+        const onMouseUp = () => {
+          isDraggingLook = false;
+        };
+
+        window.addEventListener("keydown", onKeyDown);
+        window.addEventListener("keyup", onKeyUp);
+        document.addEventListener("pointerlockchange", onPointerLockChange);
+        window.addEventListener("mousemove", onMouseMove);
+        renderer.domElement.addEventListener("mousedown", onMouseDown);
+        window.addEventListener("mouseup", onMouseUp);
+
+        // Resize handler
+        const onResize = () => {
+          if (!container) return;
+          const w = container.clientWidth;
+          const h = container.clientHeight;
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+          if (composer) {
+            composer.setSize(w, h);
+          }
+        };
+        window.addEventListener("resize", onResize);
+
+        // ---------------------------------------------------------------------
+        // H. Animation & Simulation Loop
+        // ---------------------------------------------------------------------
+        const raycaster = new THREE.Raycaster();
+        raycaster.far = 185;
+        const centerScreen = new THREE.Vector2(0, 0);
+        const clock = new THREE.Clock();
+        let hudSyncTimer = 0;
+        let currentRoll = 0;
+        let animFrameId = null;
+
+        const updateOrbitalPositions = (dt, elapsed) => {
+          sunMat.uniforms.uTime.value = elapsed;
+          starFieldMat.uniforms.uTime.value = elapsed;
+          dustPoints.rotation.y = elapsed * 0.004;
+
+          planetSystems.forEach((p) => {
+            p.currentAngle += p.orbitSpeed * dt;
+            p.pivot.position.set(
+              Math.cos(p.currentAngle) * p.orbitRadius,
+              0,
+              Math.sin(p.currentAngle) * p.orbitRadius
+            );
+            p.mesh.rotation.y += p.rotationSpeed * dt;
+            if (p.cloudMesh) {
+              p.cloudMesh.rotation.y += p.rotationSpeed * 0.45 * dt;
+            }
+            if (p.ringMesh) {
+              p.ringMesh.rotation.z += 0.04 * dt;
+            }
+
+            p.moons.forEach((m) => {
+              m.currentAngle += m.speed * dt;
+              m.pivot.position.set(
+                Math.cos(m.currentAngle) * m.distance,
+                Math.sin(m.currentAngle * 1.4) * m.distance * m.inclination,
+                Math.sin(m.currentAngle) * m.distance
+              );
+              m.mesh.rotation.y += 0.35 * dt;
+            });
+          });
+
+          // Update Asteroid Belt InstancedMesh
+          for (let i = 0; i < asteroidData.length; i++) {
+            const a = asteroidData[i];
+            a.angle += a.speed * dt;
+            dummy.position.set(
+              Math.cos(a.angle) * a.orbitR,
+              a.yOff + Math.sin(a.angle * 3 + i) * 1.2,
+              Math.sin(a.angle) * a.orbitR
+            );
+            dummy.rotation.set(elapsed * a.rotSpeed, elapsed * a.rotSpeed * 0.7, i);
+            dummy.scale.set(a.scale, a.scale * 0.78, a.scale * 0.9);
+            dummy.updateMatrix();
+            asteroidInstanced.setMatrixAt(i, dummy.matrix);
+          }
+          asteroidInstanced.instanceMatrix.needsUpdate = true;
+
+          // Update Collectible Stars positions & animations
+          const anchorWorldPos = new THREE.Vector3();
+          collectibleStars.forEach((star) => {
+            if (star.collected) return;
+
+            if (star.anchor === "world") {
+              star.group.position.set(star.offset[0], star.offset[1], star.offset[2]);
+            } else {
+              const targetObj = anchorRegistry[star.anchor];
+              if (targetObj) {
+                targetObj.getWorldPosition(anchorWorldPos);
+                star.group.position.set(
+                  anchorWorldPos.x + star.offset[0],
+                  anchorWorldPos.y + star.offset[1],
+                  anchorWorldPos.z + star.offset[2]
+                );
+              }
+            }
+
+            if (star.collecting) {
+              star.collectTimer += dt;
+              const t = Math.min(1, star.collectTimer / 0.45);
+              const scale = 1 + t * 2.2;
+              star.group.scale.setScalar(scale * (1 - t * 0.85));
+              star.haloSprite.material.opacity = (1 - t) * 0.9;
+              if (t >= 1) {
+                star.collected = true;
+                star.group.visible = false;
+              }
+              return;
+            }
+
+            // Gentle idle rotation & pulsing
+            const isTargeted = detectedStarRef.current?.id === star.id;
+            const pulse = 1 + 0.16 * Math.sin(elapsed * 3.4 + star.phase);
+            const targetScale = isTargeted ? 1.48 : pulse;
+            star.coreMesh.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.18);
+            star.spikeMesh.scale.lerp(
+              new THREE.Vector3(targetScale * 0.84, targetScale * 0.84, targetScale * 0.84),
+              0.18
+            );
+            star.coreMesh.rotation.y += 1.4 * dt;
+            star.coreMesh.rotation.x += 0.7 * dt;
+            star.spikeMesh.rotation.y -= 1.1 * dt;
+
+            const haloSize = isTargeted ? 9.5 : 5.8 + 0.9 * Math.sin(elapsed * 2.8 + star.phase);
+            star.haloSprite.scale.set(haloSize, haloSize, 1);
+            star.haloSprite.material.opacity = isTargeted ? 0.95 : 0.58;
+
+            // Orbiting micro-motes
+            star.motes.forEach((m, mi) => {
+              const ma = elapsed * (2.2 + mi * 0.4) + m.phase;
+              const mr = isTargeted ? 2.1 : 1.55;
+              m.mesh.position.set(
+                Math.cos(ma) * mr,
+                Math.sin(ma * 1.5) * 0.85,
+                Math.sin(ma) * mr
+              );
+            });
+          });
+
+          // Update Collection Bursts
+          for (let i = burstEffects.length - 1; i >= 0; i--) {
+            const b = burstEffects[i];
+            b.age += dt;
+            const progress = b.age / b.maxAge;
+            if (progress >= 1) {
+              scene.remove(b.ring);
+              scene.remove(b.points);
+              b.ring.geometry.dispose();
+              b.ring.material.dispose();
+              b.points.geometry.dispose();
+              b.points.material.dispose();
+              burstEffects.splice(i, 1);
+              continue;
+            }
+            const s = 1 + progress * 14;
+            b.ring.scale.set(s, s, 1);
+            b.ring.material.opacity = (1 - progress) * 0.9;
+            b.ring.lookAt(camera.position);
+
+            const arr = b.points.geometry.attributes.position.array;
+            for (let p = 0; p < b.pVel.length; p++) {
+              arr[p * 3] += b.pVel[p].x * dt * (1 - progress * 0.5);
+              arr[p * 3 + 1] += b.pVel[p].y * dt * (1 - progress * 0.5);
+              arr[p * 3 + 2] += b.pVel[p].z * dt * (1 - progress * 0.5);
+            }
+            b.points.geometry.attributes.position.needsUpdate = true;
+            b.points.material.opacity = 1 - progress;
+          }
+        };
+
+        const animate = () => {
+          animFrameId = requestAnimationFrame(animate);
+          const dt = Math.min(clock.getDelta(), 0.05);
+          const elapsed = clock.getElapsedTime();
+
+          if (gameStateRef.current === "menu") {
+            // Cinematic orbiting camera showcase on Main Menu
+            updateOrbitalPositions(dt, elapsed);
+            const camAngle = elapsed * 0.075;
+            camera.position.set(Math.cos(camAngle) * 148, 36 + Math.sin(elapsed * 0.2) * 8, Math.sin(camAngle) * 148);
+            camera.lookAt(0, 0, 0);
+          } else if (gameStateRef.current === "playing") {
+            updateOrbitalPositions(dt, elapsed);
+
+            // First-person zero-gravity movement
+            const forward = new THREE.Vector3(0, 0, -1).applyEuler(euler);
+            const right = new THREE.Vector3(1, 0, 0).applyEuler(euler);
+            const up = new THREE.Vector3(0, 1, 0);
+
+            const accelDir = new THREE.Vector3();
+            if (keys["KeyW"] || keys["ArrowUp"]) accelDir.add(forward);
+            if (keys["KeyS"] || keys["ArrowDown"]) accelDir.sub(forward);
+            if (keys["KeyD"] || keys["ArrowRight"]) accelDir.add(right);
+            if (keys["KeyA"] || keys["ArrowLeft"]) accelDir.sub(right);
+            if (keys["Space"]) accelDir.add(up);
+            if (keys["ControlLeft"] || keys["ControlRight"] || keys["KeyC"]) accelDir.sub(up);
+
+            const boosting = Boolean(keys["ShiftLeft"] || keys["ShiftRight"]);
+            const maxSpeed =
+              GAME_CONFIG.player.moveSpeed * (boosting ? GAME_CONFIG.player.boostMultiplier : 1);
+
+            if (accelDir.lengthSq() > 0) {
+              accelDir.normalize();
+              playerVel.addScaledVector(
+                accelDir,
+                GAME_CONFIG.player.acceleration * (boosting ? 1.85 : 1) * dt
+              );
+            }
+
+            // Clamp max speed & apply smooth zero-G damping
+            if (playerVel.length() > maxSpeed) {
+              playerVel.lerp(playerVel.clone().normalize().multiplyScalar(maxSpeed), 0.15);
+            }
+            playerVel.multiplyScalar(Math.exp(-GAME_CONFIG.player.damping * dt));
+
+            // Subtle idle cosmic float drift
+            playerPos.addScaledVector(playerVel, dt);
+            playerPos.y += Math.sin(elapsed * 1.4) * 0.008;
+
+            // Keep within outer solar boundary
+            if (playerPos.length() > GAME_CONFIG.world.maxRadius) {
+              playerPos.normalize().multiplyScalar(GAME_CONFIG.world.maxRadius);
+              playerVel.multiplyScalar(0.5);
+            }
+
+            // Sphere-based collision resolution against Sun, Planets & Moons
+            for (let i = 0; i < solidColliders.length; i++) {
+              const col = solidColliders[i];
+              const center = col.getPos();
+              const diff = new THREE.Vector3().subVectors(playerPos, center);
+              const dist = diff.length();
+              const minDist = col.radius + GAME_CONFIG.player.radius;
+              if (dist < minDist && dist > 0.0001) {
+                const normal = diff.normalize();
+                playerPos.copy(center).addScaledVector(normal, minDist);
+                const vn = playerVel.dot(normal);
+                if (vn < 0) {
+                  playerVel.addScaledVector(normal, -vn * 1.15);
+                }
+              }
+            }
+
+            // Subtle lateral camera roll when strafing
+            const strafeInput = (keys["KeyA"] ? 1 : 0) - (keys["KeyD"] ? 1 : 0);
+            const targetRoll = strafeInput * 0.042;
+            currentRoll += (targetRoll - currentRoll) * 0.12;
+
+            const camEuler = new THREE.Euler(euler.x, euler.y, currentRoll, "YXZ");
+            camera.position.copy(playerPos);
+            camera.quaternion.setFromEuler(camEuler);
+
+            // Dynamic FOV boost kick
+            const targetFov = boosting && accelDir.lengthSq() > 0
+              ? GAME_CONFIG.player.boostFov
+              : GAME_CONFIG.player.baseFov;
+            if (Math.abs(camera.fov - targetFov) > 0.05) {
+              camera.fov += (targetFov - camera.fov) * 0.12;
+              camera.updateProjectionMatrix();
+            }
+
+            // Audio thruster feedback
+            const speedRatio = Math.min(1, playerVel.length() / GAME_CONFIG.player.moveSpeed);
+            audioEngine.updateThruster(speedRatio, boosting && accelDir.lengthSq() > 0, true);
+
+            // Raycaster Star Detection with 3D Planetary Occlusion
+            raycaster.setFromCamera(centerScreen, camera);
+            const starIntersects = raycaster.intersectObjects(starHitMeshes, false);
+            let foundTarget = null;
+
+            if (starIntersects.length > 0) {
+              const hit = starIntersects[0];
+              const sIdx = hit.object.userData.starIndex;
+              const starObj = collectibleStars[sIdx];
+
+              if (starObj && !starObj.collected && !starObj.collecting) {
+                // Check if any solid planet/moon/sun occludes the line of sight
+                const occluderHits = raycaster.intersectObjects(occluderMeshes, false);
+                const isOccluded =
+                  occluderHits.length > 0 && occluderHits[0].distance < hit.distance - 0.5;
+
+                if (!isOccluded) {
+                  foundTarget = {
+                    index: sIdx,
+                    id: starObj.id,
+                    distance: Math.round(hit.distance),
+                    hint: starObj.hint,
+                  };
+                }
+              }
+            }
+
+            const prevId = detectedStarRef.current?.id || null;
+            const nextId = foundTarget?.id || null;
+            if (prevId !== nextId) {
+              detectedStarRef.current = foundTarget;
+              setDetectedStar(foundTarget);
+              if (foundTarget) {
+                audioEngine.playTargetLock();
+              }
+            }
+
+            // Periodic HUD telemetry sync (10Hz to avoid excessive React re-renders)
+            hudSyncTimer += dt;
+            if (hudSyncTimer >= 0.1) {
+              hudSyncTimer = 0;
+              setIsBoosting(boosting && accelDir.lengthSq() > 0);
+              setVelocityDisplay(Math.round(playerVel.length() * 10));
+
+              // Nearest celestial sector indicator
+              let closestBody = "DEEP SPACE";
+              let minBodyDist = Infinity;
+              solidColliders.forEach((c) => {
+                const d = playerPos.distanceTo(c.getPos()) - c.radius;
+                if (d < minBodyDist) {
+                  minBodyDist = d;
+                  closestBody = c.name;
+                }
+              });
+              setNearestBodyName(minBodyDist < 95 ? `${closestBody} SECTOR` : "DEEP SPACE");
+
+              // Helpful scanner pulse hint for nearest uncollected star
+              let nearestStar = null;
+              let minStarDist = Infinity;
+              const sPos = new THREE.Vector3();
+              collectibleStars.forEach((st) => {
+                if (st.collected || st.collecting) return;
+                st.group.getWorldPosition(sPos);
+                const d = playerPos.distanceTo(sPos);
+                if (d < minStarDist) {
+                  minStarDist = d;
+                  nearestStar = { hint: st.hint, distance: Math.round(d) };
+                }
+              });
+              setNearestStarHint(nearestStar);
+            }
+          }
+
+          if (composer) {
+            composer.render();
+          } else {
+            renderer.render(scene, camera);
+          }
+        };
+
+        animate();
+
+        return () => {
+          cancelAnimationFrame(animFrameId);
+          window.removeEventListener("keydown", onKeyDown);
+          window.removeEventListener("keyup", onKeyUp);
+          document.removeEventListener("pointerlockchange", onPointerLockChange);
+          window.removeEventListener("mousemove", onMouseMove);
+          renderer.domElement.removeEventListener("mousedown", onMouseDown);
+          window.removeEventListener("mouseup", onMouseUp);
+          window.removeEventListener("resize", onResize);
+          renderer.dispose();
+        };
+      }, [quality, sessionSeed]);
+
+      // =======================================================================
+      // 8. UI OVERLAYS (HUD, MAIN MENU, PAUSE MENU, MISSION COMPLETE)
+      // =======================================================================
+      const oxygenLevel = Math.max(84, 99 - Math.floor(elapsedSeconds / 45));
+
+      return (
+        <div className="relative w-full h-full overflow-hidden select-none">
+          {/* 3D WebGL Viewport */}
+          <div ref={containerRef} className="absolute inset-0 w-full h-full" />
+
+          {/* ===============================================================
+              SCREEN 2: ASTRONAUT HELMET HUD (PLAYING)
+             =============================================================== */}
+          {gameState === "playing" && (
+            <div className="pointer-events-none absolute inset-0 visor-frame flex flex-col justify-between p-4 sm:p-6">
+              {/* Top Visor Arch & Telemetry Bar */}
+              <div className="visor-curve-top pb-3 flex flex-wrap items-start justify-between gap-4">
+                {/* Top-Left: Mission Mode & Suit Telemetry */}
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center gap-2.5">
+                    <span className="inline-block w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
+                    <span className="font-display text-xs sm:text-sm tracking-[0.2em] text-cyan-300 font-bold">
+                      STARHUNT // EXPLORATION MODE
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 text-[11px] sm:text-xs text-sky-200/80">
+                    <span className="px-2 py-0.5 rounded bg-sky-950/70 border border-sky-400/25">
+                      O₂ <strong className="text-emerald-300">{oxygenLevel}%</strong>
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-sky-950/70 border border-sky-400/25">
+                      VEL <strong className={isBoosting ? "text-amber-300" : "text-cyan-300"}>{velocityDisplay} m/s</strong>
+                    </span>
+                    <span className="hidden md:inline-block px-2 py-0.5 rounded bg-sky-950/70 border border-sky-400/25 text-sky-300">
+                      {nearestBodyName}
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-sky-950/70 border border-sky-400/25 text-slate-300">
+                      TIME {formatTime(elapsedSeconds)}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Top-Right: Star Count, Score & Quick Actions */}
+                <div className="flex items-center gap-3 sm:gap-5">
+                  <div className="text-right">
+                    <div className="text-[10px] tracking-[0.18em] text-sky-300/75">STAR COUNT</div>
+                    <div className="font-display text-lg sm:text-2xl font-bold text-amber-300 leading-tight">
+                      {String(starsCollected).padStart(2, "0")}{" "}
+                      <span className="text-sm text-sky-200/60">/ {GAME_CONFIG.world.totalStars}</span>
+                    </div>
+                  </div>
+
+                  <div className="h-8 w-px bg-sky-400/20" />
+
+                  <div className="text-right">
+                    <div className="text-[10px] tracking-[0.18em] text-sky-300/75">SCORE</div>
+                    <div className="font-display text-lg sm:text-2xl font-bold text-cyan-300 leading-tight">
+                      {String(score).padStart(3, "0")}
+                    </div>
+                  </div>
+
+                  <div className="pointer-events-auto flex items-center gap-1.5 ml-1">
+                    <button
+                      onClick={toggleMute}
+                      title={muted ? "Unmute Audio" : "Mute Audio"}
+                      className="btn-cosmic px-2.5 py-2 rounded-lg text-xs text-sky-200"
+                    >
+                      {muted ? "🔇" : "🔊"}
+                    </button>
+                    <button
+                      onClick={() => setGameState("paused")}
+                      title="Pause Mission (ESC)"
+                      className="btn-cosmic px-3 py-2 rounded-lg text-xs font-semibold tracking-wider text-sky-100"
+                    >
+                      II PAUSE
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Center Targeting Reticle & Detection Feedback */}
+              <div className="relative flex flex-col items-center justify-center my-auto">
+                {/* Floating +10 Animation */}
+                {floatingPopups.map((p) => (
+                  <div
+                    key={p.id}
+                    className="animate-float-score absolute -top-12 left-1/2 font-display text-2xl font-black text-amber-300 drop-shadow-[0_0_12px_rgba(251,191,36,0.9)]"
+                  >
+                    +10
+                  </div>
+                ))}
+
+                <TargetingReticle locked={Boolean(detectedStar)} boostActive={isBoosting} />
+
+                {/* Star Detection Status Readout */}
+                <div className="mt-3 flex flex-col items-center text-center">
+                  {detectedStar ? (
+                    <div className="px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-300/75 shadow-[0_0_20px_rgba(251,191,36,0.35)]">
+                      <div className="font-display text-xs sm:text-sm font-bold tracking-[0.2em] text-amber-200">
+                        ★ STAR DETECTED [{detectedStar.distance}m]
+                      </div>
+                      <div className="text-[10px] tracking-widest text-amber-100/90 mt-0.5">
+                        LEFT CLICK TO COLLECT (+10 PTS)
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="text-[11px] tracking-[0.22em] text-sky-300/75 animate-hud-pulse">
+                      SEARCHING FOR STARS...
+                    </div>
+                  )}
+
+                  {!pointerLocked && (
+                    <button
+                      onClick={requestCanvasLock}
+                      className="pointer-events-auto mt-3 px-3.5 py-1 rounded-full bg-sky-500/20 border border-sky-300/50 text-[11px] text-sky-100 hover:bg-sky-500/35 transition"
+                    >
+                      CLICK VIEWPORT TO LOCK MOUSE LOOK (OR DRAG TO LOOK)
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Bottom Visor Bar: Nearest Signal Scanner & Controls Legend */}
+              <div className="visor-curve-bottom pt-3 flex flex-col sm:flex-row items-center justify-between gap-2 text-[10px] sm:text-xs text-sky-200/75">
+                <div className="flex items-center gap-2">
+                  <span className="text-amber-300">◈</span>
+                  {nearestStarHint ? (
+                    <span>
+                      NEAREST SIGNAL:{" "}
+                      <strong className="text-sky-100">{nearestStarHint.distance}m</strong>
+                      {starsCollected >= 22 && (
+                        <span className="text-amber-300 ml-1.5">({nearestStarHint.hint})</span>
+                      )}
+                    </span>
+                  ) : (
+                    <span>ALL SIGNALS ACQUIRED</span>
+                  )}
+                </div>
+
+                <div className="tracking-[0.14em] text-center text-sky-200/80">
+                  WASD MOVE · SPACE UP · CTRL DOWN · SHIFT BOOST · CLICK COLLECT · ESC PAUSE
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ===============================================================
+              SCREEN 1: MAIN MENU
+             =============================================================== */}
+          {gameState === "menu" && (
+            <div className="absolute inset-0 bg-gradient-to-b from-slate-950/45 via-slate-950/35 to-slate-950/75 flex flex-col items-center justify-center p-4">
+              <div className="glass-panel max-w-xl w-full rounded-2xl p-6 sm:p-9 text-center relative overflow-hidden">
+                <div className="inline-block px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/35 text-[11px] tracking-[0.25em] text-cyan-300 mb-3">
+                  3D FIRST-PERSON COSMIC SCAVENGER HUNT
+                </div>
+
+                <h1 className="font-display text-4xl sm:text-6xl font-black tracking-[0.14em] text-transparent bg-clip-text bg-gradient-to-r from-sky-200 via-white to-amber-200 drop-shadow-[0_0_24px_rgba(142,223,255,0.35)]">
+                  STARHUNT
+                </h1>
+                <p className="font-display text-xs sm:text-sm tracking-[0.36em] text-sky-300/80 mt-1 mb-6">
+                  COSMIC EXPLORER
+                </p>
+
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-md mx-auto mb-7">
+                  Drift weightlessly through a living solar system. Search behind planets, inside
+                  shimmering rings, near orbiting moons, and deep nebulae to discover all{" "}
+                  <span className="text-amber-300 font-semibold">30 hidden stars</span>.
+                </p>
+
+                {/* Primary Launch Button */}
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-6">
+                  <button
+                    onClick={startNewMission}
+                    className="btn-primary-gold w-full sm:w-auto px-8 py-3.5 rounded-xl font-display text-sm sm:text-base font-bold tracking-[0.2em] cursor-pointer"
+                  >
+                    ▶ LAUNCH MISSION
+                  </button>
+                  <button
+                    onClick={() => {
+                      audioEngine.playUiClick();
+                      setShowHowToPlay((v) => !v);
+                    }}
+                    className="btn-cosmic w-full sm:w-auto px-5 py-3.5 rounded-xl text-xs sm:text-sm font-semibold tracking-wider text-sky-100 cursor-pointer"
+                  >
+                    {showHowToPlay ? "HIDE BRIEFING" : "HOW TO PLAY"}
+                  </button>
+                </div>
+
+                {/* Collapsible How To Play Briefing */}
+                {showHowToPlay && (
+                  <div className="mb-6 p-4 rounded-xl bg-slate-950/75 border border-sky-400/25 text-left text-xs space-y-2 text-slate-200">
+                    <div className="font-display text-cyan-300 tracking-widest text-[11px] uppercase mb-1">
+                      Astronaut Flight & Discovery Manual
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                      <div><span className="text-amber-300">W A S D</span> — Zero-G Thrusters</div>
+                      <div><span className="text-amber-300">MOUSE</span> — Look Around</div>
+                      <div><span className="text-amber-300">SPACE / CTRL</span> — Ascend / Descend</div>
+                      <div><span className="text-amber-300">SHIFT</span> — Thruster Boost (2.5x)</div>
+                      <div><span className="text-amber-300">LEFT CLICK</span> — Collect Locked Star</div>
+                      <div><span className="text-amber-300">ESC / P</span> — Pause Mission</div>
+                    </div>
+                    <p className="text-[11px] text-sky-200/80 pt-1 border-t border-sky-400/15">
+                      • Stars are physically occluded behind planets and moons—fly around celestial bodies to spot their glow! Each star awards <strong>+10 points</strong>.
+                    </p>
+                  </div>
+                )}
+
+                {/* Settings Strip: Graphics Quality, Audio & Fullscreen */}
+                <div className="pt-5 border-t border-sky-400/20 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-slate-400 text-[11px]">GRAPHICS:</span>
+                    {["low", "medium", "high"].map((q) => (
+                      <button
+                        key={q}
+                        onClick={() => {
+                          audioEngine.playUiClick();
+                          setQuality(q);
+                        }}
+                        className={`px-2.5 py-1 rounded text-[11px] font-semibold uppercase transition cursor-pointer ${
+                          quality === q
+                            ? "bg-cyan-500/30 border border-cyan-300 text-white"
+                            : "bg-slate-900/70 border border-slate-700 text-slate-400 hover:text-slate-200"
+                        }`}
+                      >
+                        {q}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={toggleMute}
+                      className="btn-cosmic px-3 py-1.5 rounded-lg text-[11px] text-sky-100 cursor-pointer"
+                    >
+                      {muted ? "🔇 MUTED" : "🔊 AUDIO ON"}
+                    </button>
+                    <button
+                      onClick={toggleFullscreen}
+                      className="btn-cosmic px-3 py-1.5 rounded-lg text-[11px] text-sky-100 cursor-pointer"
+                    >
+                      ⛶ FULLSCREEN
+                    </button>
+                  </div>
+                </div>
+
+                {bestScore > 0 && (
+                  <div className="mt-4 text-[11px] tracking-[0.2em] text-amber-300/90">
+                    PERSONAL BEST SCORE: <strong>{bestScore}</strong> / 300
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ===============================================================
+              SCREEN 3: PAUSE MENU
+             =============================================================== */}
+          {gameState === "paused" && (
+            <div className="absolute inset-0 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="glass-panel max-w-md w-full rounded-2xl p-6 sm:p-8 text-center">
+                <div className="text-[11px] tracking-[0.26em] text-cyan-300 mb-1">
+                  SIMULATION SUSPENDED
+                </div>
+                <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-[0.18em] text-white mb-5">
+                  MISSION PAUSED
+                </h2>
+
+                <div className="flex justify-center gap-6 mb-6 py-3 rounded-xl bg-slate-950/60 border border-sky-400/20">
+                  <div>
+                    <div className="text-[10px] text-slate-400">STARS FOUND</div>
+                    <div className="font-display text-lg font-bold text-amber-300">
+                      {starsCollected} / {GAME_CONFIG.world.totalStars}
+                    </div>
+                  </div>
+                  <div className="w-px bg-sky-400/20" />
+                  <div>
+                    <div className="text-[10px] text-slate-400">CURRENT SCORE</div>
+                    <div className="font-display text-lg font-bold text-cyan-300">{score}</div>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-2.5">
+                  <button
+                    onClick={resumeMission}
+                    className="btn-primary-gold w-full py-3 rounded-xl font-display text-sm font-bold tracking-[0.18em] cursor-pointer"
+                  >
+                    ▶ RESUME EXPLORATION
+                  </button>
+                  <button
+                    onClick={startNewMission}
+                    className="btn-cosmic w-full py-2.5 rounded-xl text-xs font-semibold tracking-wider text-sky-100 cursor-pointer"
+                  >
+                    ↻ RESTART MISSION
+                  </button>
+                  <button
+                    onClick={() => {
+                      audioEngine.playUiClick();
+                      setShowPauseControls((v) => !v);
+                    }}
+                    className="btn-cosmic w-full py-2.5 rounded-xl text-xs font-semibold tracking-wider text-sky-100 cursor-pointer"
+                  >
+                    {showPauseControls ? "HIDE CONTROLS" : "FLIGHT CONTROLS"}
+                  </button>
+
+                  {showPauseControls && (
+                    <div className="p-3 rounded-xl bg-slate-950/80 border border-sky-400/20 text-left text-[11px] text-slate-300 space-y-1">
+                      <div>• <strong className="text-amber-300">W/A/S/D</strong>: Thrust Forward / Left / Back / Right</div>
+                      <div>• <strong className="text-amber-300">SPACE / CTRL</strong>: Thrust Up / Down</div>
+                      <div>• <strong className="text-amber-300">SHIFT</strong>: Boost Speed (2.5x)</div>
+                      <div>• <strong className="text-amber-300">MOUSE + CLICK</strong>: Aim & Collect Stars</div>
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <button
+                      onClick={toggleMute}
+                      className="btn-cosmic flex-1 py-2 rounded-xl text-xs text-sky-100 cursor-pointer"
+                    >
+                      {muted ? "🔇 SOUND: OFF" : "🔊 SOUND: ON"}
+                    </button>
+                    <button
+                      onClick={() => {
+                        audioEngine.playUiClick();
+                        const order = ["low", "medium", "high"];
+                        setQuality(order[(order.indexOf(quality) + 1) % order.length]);
+                      }}
+                      className="btn-cosmic flex-1 py-2 rounded-xl text-xs text-sky-100 uppercase cursor-pointer"
+                    >
+                      GFX: {quality}
+                    </button>
+                  </div>
+
+                  <button
+                    onClick={returnToMenu}
+                    className="mt-1 w-full py-2.5 rounded-xl border border-rose-400/30 bg-rose-950/30 hover:bg-rose-900/45 text-xs font-semibold tracking-wider text-rose-200 transition cursor-pointer"
+                  >
+                    EXIT TO MAIN MENU
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ===============================================================
+              SCREEN 4: MISSION COMPLETE (ALL 30 STARS COLLECTED)
+             =============================================================== */}
+          {gameState === "victory" && (
+            <div className="absolute inset-0 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
+              <div className="glass-panel max-w-lg w-full rounded-2xl p-7 sm:p-9 text-center border-amber-300/45 shadow-[0_0_50px_rgba(251,191,36,0.25)]">
+                <div className="inline-block px-3.5 py-1 rounded-full bg-amber-400/20 border border-amber-300/60 text-xs font-bold tracking-[0.25em] text-amber-200 mb-3">
+                  ★ SOLAR SYSTEM SURVEYED ★
+                </div>
+                <h2 className="font-display text-3xl sm:text-4xl font-black tracking-[0.16em] text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-300 to-cyan-200 mb-2">
+                  MISSION COMPLETE
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-300 mb-6">
+                  Every hidden star across the solar system has been discovered and secured!
+                </p>
+
+                <div className="grid grid-cols-3 gap-3 mb-7">
+                  <div className="p-3.5 rounded-xl bg-slate-950/70 border border-sky-400/25">
+                    <div className="text-[10px] tracking-wider text-slate-400">STARS</div>
+                    <div className="font-display text-xl sm:text-2xl font-bold text-amber-300 mt-1">
+                      {starsCollected}/{GAME_CONFIG.world.totalStars}
+                    </div>
+                  </div>
+                  <div className="p-3.5 rounded-xl bg-slate-950/70 border border-sky-400/25">
+                    <div className="text-[10px] tracking-wider text-slate-400">FINAL SCORE</div>
+                    <div className="font-display text-xl sm:text-2xl font-bold text-cyan-300 mt-1">
+                      {score}
+                    </div>
+                  </div>
+                  <div className="p-3.5 rounded-xl bg-slate-950/70 border border-sky-400/25">
+                    <div className="text-[10px] tracking-wider text-slate-400">TIME</div>
+                    <div className="font-display text-xl sm:text-2xl font-bold text-emerald-300 mt-1">
+                      {formatTime(elapsedSeconds)}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <button
+                    onClick={startNewMission}
+                    className="btn-primary-gold flex-1 py-3.5 rounded-xl font-display text-sm font-bold tracking-[0.18em] cursor-pointer"
+                  >
+                    ↻ PLAY AGAIN
+                  </button>
+                  <button
+                    onClick={returnToMenu}
+                    className="btn-cosmic flex-1 py-3.5 rounded-xl font-display text-sm font-semibold tracking-[0.16em] text-sky-100 cursor-pointer"
+                  >
+                    MAIN MENU
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>

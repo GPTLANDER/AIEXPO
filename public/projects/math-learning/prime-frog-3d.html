@@ -1,0 +1,2825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PRIME FROG 3D: Rainbow Pond Adventure</title>
+
+  <!-- Tailwind CSS for clean, responsive glassmorphic HUD & modals -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js r128 WebGL Engine -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- Kid-Friendly Comic & Rounded UI Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Nunito', system-ui, sans-serif;
+      background: #071b2e;
+      color: #f8fafc;
+    }
+
+    .font-display {
+      font-family: 'Fredoka', 'Nunito', sans-serif;
+    }
+
+    .font-comic {
+      font-family: 'Bangers', 'Fredoka', cursive;
+      letter-spacing: 0.06em;
+    }
+
+    /* Fullscreen WebGL Canvas Container */
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    #canvas-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+    }
+
+    /* Glassmorphic Kid-Friendly Panels */
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+
+    .glass-card {
+      background: rgba(15, 23, 42, 0.86);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 2.5px solid rgba(110, 231, 183, 0.35);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 0 35px rgba(52, 211, 153, 0.18);
+    }
+
+    /* Juicy 3D Arcade Buttons */
+    .btn-bubble {
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease, filter 0.14s ease;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.32), 0 8px 18px rgba(0, 0, 0, 0.28), inset 0 2px 0 rgba(255, 255, 255, 0.35);
+    }
+    .btn-bubble:hover:not(:disabled) {
+      transform: translateY(-2px) scale(1.02);
+      filter: brightness(1.07);
+    }
+    .btn-bubble:active:not(:disabled) {
+      transform: translateY(3px) scale(0.97);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35), 0 4px 10px rgba(0, 0, 0, 0.2);
+    }
+    .btn-bubble:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Comic Onomatopoeia Pop-Ups (BOING!, POW!, ZAP!, SWISH!, SPLASH!) */
+    #comic-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .comic-popup {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      font-family: 'Bangers', 'Fredoka', cursive;
+      font-size: clamp(2rem, 4.5vw, 3.4rem);
+      letter-spacing: 0.08em;
+      line-height: 1;
+      white-space: nowrap;
+      -webkit-text-stroke: 2.5px #0f172a;
+      text-shadow:
+        0 4px 0 #0f172a,
+        0 8px 18px rgba(0, 0, 0, 0.45),
+        0 0 20px rgba(255, 255, 255, 0.55);
+      animation: comicPopAnim 0.95s cubic-bezier(0.22, 1.4, 0.36, 1) forwards;
+    }
+
+    @keyframes comicPopAnim {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.25) rotate(var(--rot-start, -12deg));
+      }
+      22% {
+        opacity: 1;
+        transform: translate(-50%, -78%) scale(1.22) rotate(var(--rot-mid, 6deg));
+      }
+      45% {
+        opacity: 1;
+        transform: translate(-50%, -95%) scale(1.0) rotate(var(--rot-end, -3deg));
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -155%) scale(0.88) rotate(var(--rot-end, -3deg));
+      }
+    }
+
+    .bonus-popup {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: clamp(1rem, 2.2vw, 1.45rem);
+      color: #fde047;
+      text-shadow: 0 2px 0 #78350f, 0 4px 12px rgba(0, 0, 0, 0.65);
+      animation: bonusFloatAnim 1.25s ease-out forwards;
+    }
+
+    @keyframes bonusFloatAnim {
+      0% { opacity: 0; transform: translate(-50%, -20%) scale(0.7); }
+      20% { opacity: 1; transform: translate(-50%, -65%) scale(1.12); }
+      100% { opacity: 0; transform: translate(-50%, -170%) scale(0.95); }
+    }
+
+    /* Aura Pill Active Ring */
+    .aura-pill {
+      transition: all 0.18s ease;
+    }
+    .aura-pill.active {
+      transform: scale(1.06);
+      box-shadow: 0 0 0 2.5px #ffffff, 0 0 16px rgba(255, 255, 255, 0.55);
+    }
+
+    /* Modal Fade/Pop */
+    @keyframes modalPop {
+      0% { opacity: 0; transform: scale(0.92) translateY(12px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-modal-pop {
+      animation: modalPop 0.25s cubic-bezier(0.34, 1.4, 0.64, 1) forwards;
+    }
+
+    /* Custom Scrollbar for Level Select & Help Modal */
+    .nice-scroll::-webkit-scrollbar {
+      width: 7px;
+    }
+    .nice-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+      border-radius: 999px;
+    }
+    .nice-scroll::-webkit-scrollbar-thumb {
+      background: rgba(52, 211, 153, 0.5);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ====================================================================== -->
+  <!-- 3D WEBGL THREE.JS VIEWPORT                                             -->
+  <!-- ====================================================================== -->
+  <div id="canvas-container" aria-label="Prime Frog 3D Pond World"></div>
+
+  <!-- ====================================================================== -->
+  <!-- COMIC ONOMATOPOEIA & BONUS POP-UPS OVERLAY                             -->
+  <!-- ====================================================================== -->
+  <div id="comic-layer"></div>
+
+  <!-- ====================================================================== -->
+  <!-- GLASSMORPHIC HUD LAYER (TOP STATUS + QUESTION + AURAS + ANSWERS)       -->
+  <!-- ====================================================================== -->
+  <div id="hud-layer" class="fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-2 sm:p-3.5">
+
+    <!-- TOP BAR -->
+    <div class="flex flex-col gap-2 w-full max-w-5xl mx-auto">
+      <header class="pointer-events-auto glass-panel rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <!-- Level Badge & Title -->
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="hud-level-badge" class="px-2.5 py-1 rounded-full bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 font-display font-bold text-xs sm:text-sm tracking-wide shadow">
+            Lvl 1/15
+          </span>
+          <span id="hud-level-title" class="font-display font-semibold text-xs sm:text-sm text-emerald-100 truncate max-w-[140px] sm:max-w-[220px]">
+            Meet the Prime Numbers
+          </span>
+        </div>
+
+        <!-- Lives (5 Hearts) -->
+        <div id="hud-hearts" class="flex items-center gap-1" aria-label="Lives remaining"></div>
+
+        <!-- Score, Combo & Utility Controls -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <!-- Combo Pill (visible when streak >= 2) -->
+          <div id="hud-combo-badge" class="hidden items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-r from-pink-500 to-amber-400 text-slate-950 font-display font-bold text-xs shadow animate-pulse">
+            <span>★</span>
+            <span id="hud-combo-text">x2</span>
+          </div>
+
+          <!-- Score -->
+          <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-900/70 border border-amber-400/35 text-amber-300 font-display font-bold text-xs sm:text-sm">
+            <span>🏆</span>
+            <span id="hud-score">0</span>
+          </div>
+
+          <!-- Sound Toggle -->
+          <button id="btn-sound" title="Toggle Sound" class="btn-bubble p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-100 text-sm leading-none">
+            🔊
+          </button>
+
+          <!-- Pause Toggle -->
+          <button id="btn-pause" title="Pause Game (P)" class="hidden btn-bubble p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-100 text-sm leading-none">
+            ⏸️
+          </button>
+
+          <!-- Help / Prime Rules -->
+          <button id="btn-help" title="How to Play & Prime Rules" class="btn-bubble p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-100 text-sm leading-none">
+            ❓
+          </button>
+        </div>
+      </header>
+
+      <!-- QUESTION BANNER (Visible while playing) -->
+      <div id="question-banner" class="hidden pointer-events-auto glass-panel rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3 text-center border-emerald-300/35 max-w-3xl w-full mx-auto">
+        <div class="flex flex-wrap items-center justify-between gap-1 text-[11px] sm:text-xs font-bold mb-1">
+          <span id="hud-q-progress" class="text-emerald-300 uppercase tracking-wider">Question 1 of 5</span>
+          <span id="hud-q-hint" class="text-sky-200/90 italic">Tip: A prime has exactly 2 factors!</span>
+        </div>
+        <h2 id="hud-q-prompt" class="font-display font-bold text-sm sm:text-lg md:text-xl text-white leading-snug drop-shadow">
+          Which of the following numbers is a PRIME number?
+        </h2>
+      </div>
+    </div>
+
+    <!-- BOTTOM CONTROLS: ELEMENTAL AURA SWITCHER + 4 ANSWER BUTTONS -->
+    <div id="bottom-hud" class="hidden w-full max-w-4xl mx-auto flex flex-col gap-2">
+      <!-- Playful Elemental Aura Selector -->
+      <div class="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+        <span class="hidden sm:inline-block text-[11px] font-bold uppercase tracking-wider text-white/80 bg-slate-900/60 px-2.5 py-1 rounded-full border border-white/15">
+          Wand Aura (E):
+        </span>
+        <button data-aura="lightning" class="aura-pill active px-3 py-1.5 rounded-full bg-gradient-to-r from-amber-300 to-yellow-400 text-slate-950 font-display font-bold text-xs flex items-center gap-1 shadow">
+          ⚡ <span>Lightning</span>
+        </button>
+        <button data-aura="water" class="aura-pill px-3 py-1.5 rounded-full bg-gradient-to-r from-cyan-400 to-sky-400 text-slate-950 font-display font-bold text-xs flex items-center gap-1 shadow">
+          💧 <span>Water</span>
+        </button>
+        <button data-aura="snow" class="aura-pill px-3 py-1.5 rounded-full bg-gradient-to-r from-sky-200 to-indigo-300 text-slate-950 font-display font-bold text-xs flex items-center gap-1 shadow">
+          ❄️ <span>Snow</span>
+        </button>
+        <button data-aura="music" class="aura-pill px-3 py-1.5 rounded-full bg-gradient-to-r from-pink-400 to-purple-400 text-slate-950 font-display font-bold text-xs flex items-center gap-1 shadow">
+          🎵 <span>Music</span>
+        </button>
+      </div>
+
+      <!-- Accessible Answer Lily Pad Buttons -->
+      <div id="answer-buttons" class="pointer-events-auto glass-panel rounded-2xl p-2 sm:p-2.5 grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- MODAL OVERLAYS (Menu, Level Select, Pause, Explanation, Clear, Over)   -->
+  <!-- ====================================================================== -->
+  <div id="modal-layer" class="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-6 pointer-events-none">
+
+    <!-- 1. MAIN MENU -->
+    <div id="modal-menu" class="pointer-events-auto glass-card animate-modal-pop rounded-3xl p-6 sm:p-8 max-w-md w-full text-center">
+      <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-gradient-to-r from-pink-500/25 via-amber-400/25 to-emerald-400/25 border border-emerald-300/40 text-emerald-200 font-display font-bold text-xs uppercase tracking-widest mb-3">
+        ✨ 2.5D WebGL Math Arcade ✨
+      </div>
+      <h1 class="font-display font-bold text-4xl sm:text-5xl text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 via-yellow-200 to-pink-300 drop-shadow mb-1 leading-tight">
+        PRIME FROG 3D
+      </h1>
+      <p class="font-display font-semibold text-sm sm:text-base text-cyan-200 mb-3">
+        Rainbow Pond Adventure
+      </p>
+      <p class="text-slate-200 text-xs sm:text-sm leading-relaxed mb-6">
+        Leap across <strong>15 magical 3D ponds</strong> with <strong>Ribbit</strong> and his elemental star wand! Spot prime numbers, dodge composite traps, and trigger rainbow candy bursts!
+      </p>
+
+      <div class="flex flex-col gap-3 max-w-xs mx-auto">
+        <button id="btn-play" class="btn-bubble w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 text-slate-950 font-display font-bold text-lg flex items-center justify-center gap-2">
+          ▶ Play Adventure
+        </button>
+        <button id="btn-level-select" class="btn-bubble w-full py-3 px-6 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-display font-bold text-sm flex items-center justify-center gap-2">
+          🗺️ Select Level (<span id="menu-unlocked-count">1</span>/15)
+        </button>
+        <button id="btn-menu-help" class="btn-bubble w-full py-2.5 px-6 rounded-2xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 font-display font-semibold text-xs flex items-center justify-center gap-2">
+          📖 How to Play & Prime Rules
+        </button>
+      </div>
+
+      <div id="menu-highscore-wrap" class="hidden mt-5 text-xs font-display font-bold text-amber-300 flex items-center justify-center gap-1.5">
+        <span>🏆</span> High Score: <span id="menu-highscore">0</span> pts
+      </div>
+      <p class="mt-3 text-[11px] text-slate-400">
+        Tip: Drag water to tilt 3D view • Click lily pads or press 1–4 • Press E for Wand Aura!
+      </p>
+    </div>
+
+    <!-- 2. LEVEL SELECT (15 LEVELS) -->
+    <div id="modal-levels" class="hidden pointer-events-auto glass-card animate-modal-pop rounded-3xl p-5 sm:p-6 max-w-2xl w-full max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="font-display font-bold text-2xl text-amber-300 flex items-center gap-2">
+          🗺️ Choose a Pond (15 Realms)
+        </h2>
+        <button id="btn-levels-back" class="btn-bubble px-3 py-1.5 rounded-xl bg-slate-800 text-slate-200 font-display font-bold text-xs">
+          🏠 Menu
+        </button>
+      </div>
+      <div id="levels-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 overflow-y-auto nice-scroll pr-1 pb-1">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+
+    <!-- 3. PAUSE OVERLAY -->
+    <div id="modal-pause" class="hidden pointer-events-auto glass-card animate-modal-pop rounded-3xl p-6 max-w-xs w-full text-center">
+      <h2 class="font-display font-bold text-3xl text-white mb-4">⏸️ Paused</h2>
+      <div class="flex flex-col gap-3">
+        <button id="btn-resume" class="btn-bubble py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 font-display font-bold">
+          ▶ Resume Pond
+        </button>
+        <button id="btn-restart-level" class="btn-bubble py-2.5 rounded-2xl bg-slate-800 text-slate-100 font-display font-bold text-sm">
+          🔄 Restart Level
+        </button>
+        <button id="btn-pause-menu" class="btn-bubble py-2.5 rounded-2xl bg-slate-800 text-slate-300 font-display font-bold text-sm">
+          🏠 Main Menu
+        </button>
+      </div>
+    </div>
+
+    <!-- 4. EDUCATIONAL EXPLANATION MODAL (Wrong Lily Pad) -->
+    <div id="modal-explain" class="hidden pointer-events-auto glass-card animate-modal-pop rounded-3xl p-5 sm:p-6 max-w-md w-full text-center border-rose-400/55">
+      <div class="w-14 h-14 mx-auto mb-3 rounded-full bg-rose-500/20 border-2 border-rose-400/50 flex items-center justify-center text-3xl">
+        💦
+      </div>
+      <h3 class="font-display font-bold text-2xl text-rose-300 mb-2">
+        Sploosh! Not Quite!
+      </h3>
+      <p id="explain-text" class="text-slate-200 text-sm leading-relaxed bg-slate-950/65 p-3.5 rounded-2xl border border-slate-700/80 mb-5">
+        Explanation goes here.
+      </p>
+      <button id="btn-explain-ok" class="btn-bubble w-full py-3 px-5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 font-display font-bold text-base">
+        Try Safe Lily Pad Again ➜
+      </button>
+    </div>
+
+    <!-- 5. LEVEL CLEAR CELEBRATION -->
+    <div id="modal-clear" class="hidden pointer-events-auto glass-card animate-modal-pop rounded-3xl p-6 max-w-sm w-full text-center border-amber-300/50">
+      <div class="text-5xl mb-2">🎉🌟🐸</div>
+      <h2 class="font-display font-bold text-3xl text-amber-300 mb-1">
+        Pond Cleared!
+      </h2>
+      <p id="clear-subtitle" class="text-slate-200 text-sm mb-4">
+        Ribbit hopped safely across the pond!
+      </p>
+      <div class="bg-slate-950/60 p-3.5 rounded-2xl border border-slate-700/70 mb-5 flex justify-around">
+        <div>
+          <span class="text-[11px] uppercase tracking-wider text-slate-400 block">Total Score</span>
+          <span id="clear-score" class="font-display font-bold text-2xl text-amber-300">0</span>
+        </div>
+        <div>
+          <span class="text-[11px] uppercase tracking-wider text-slate-400 block">Lives Left</span>
+          <span id="clear-lives" class="font-display font-bold text-2xl text-rose-400">5/5</span>
+        </div>
+      </div>
+      <button id="btn-next-level" class="btn-bubble w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 text-slate-950 font-display font-bold text-lg">
+        Next Pond Realm ➜
+      </button>
+    </div>
+
+    <!-- 6. GAME OVER -->
+    <div id="modal-gameover" class="hidden pointer-events-auto glass-card animate-modal-pop rounded-3xl p-6 max-w-sm w-full text-center border-rose-400/50">
+      <div class="text-5xl mb-2">💧🐸💫</div>
+      <h2 class="font-display font-bold text-3xl text-rose-400 mb-2">Out of Hearts!</h2>
+      <p class="text-slate-200 text-sm mb-4">
+        Prime numbers take practice — dry off Ribbit's feet and hop right back in!
+      </p>
+      <div class="bg-slate-950/60 p-3 rounded-2xl border border-slate-700/70 mb-5">
+        <span class="text-xs text-slate-400 block">Final Score</span>
+        <span id="gameover-score" class="font-display font-bold text-3xl text-amber-300">0</span>
+      </div>
+      <div class="flex flex-col gap-2.5">
+        <button id="btn-retry-level" class="btn-bubble w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 font-display font-bold">
+          🔄 Retry Current Pond
+        </button>
+        <button id="btn-gameover-menu" class="btn-bubble w-full py-2.5 rounded-2xl bg-slate-800 text-slate-200 font-display font-bold text-sm">
+          🏠 Main Menu
+        </button>
+      </div>
+    </div>
+
+    <!-- 7. GRAND VICTORY (ALL 15 LEVELS) -->
+    <div id="modal-victory" class="hidden pointer-events-auto glass-card animate-modal-pop rounded-3xl p-6 sm:p-7 max-w-md w-full text-center border-amber-300/70">
+      <div class="text-6xl mb-2">👑🌈🏆</div>
+      <h2 class="font-display font-bold text-3xl sm:text-4xl text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-pink-300 to-cyan-300 mb-2">
+        GRAND PRIME MASTER!
+      </h2>
+      <p class="text-slate-200 text-sm mb-5 leading-relaxed">
+        Incredible! Ribbit conquered all <strong>15 Rainbow Pond Realms</strong> and answered every prime challenge to claim the Cosmic Golden Crown!
+      </p>
+      <div class="bg-slate-950/70 p-4 rounded-2xl border border-amber-400/40 mb-5 flex justify-around">
+        <div>
+          <span class="text-xs text-slate-400 block">Championship Score</span>
+          <span id="victory-score" class="font-display font-bold text-2xl text-amber-300">0</span>
+        </div>
+        <div>
+          <span class="text-xs text-slate-400 block">Rank Earned</span>
+          <span class="font-display font-bold text-base text-emerald-300">Cosmic Crown 👑</span>
+        </div>
+      </div>
+      <button id="btn-play-again" class="btn-bubble w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-300 via-yellow-400 to-pink-400 text-slate-950 font-display font-bold text-lg">
+        🔄 Play Again From Level 1
+      </button>
+    </div>
+
+    <!-- 8. HOW TO PLAY & PRIME RULES -->
+    <div id="modal-help" class="hidden pointer-events-auto glass-card animate-modal-pop rounded-3xl p-5 sm:p-6 max-w-lg w-full max-h-[86vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-700/80 pb-3 mb-3">
+        <h3 class="font-display font-bold text-xl text-emerald-300">📖 How to Play & Prime Rules</h3>
+        <button id="btn-help-close" class="btn-bubble px-2.5 py-1 rounded-xl bg-slate-800 text-slate-200 font-bold text-sm">✕</button>
+      </div>
+      <div class="space-y-3 text-xs sm:text-sm text-slate-200 overflow-y-auto nice-scroll pr-1">
+        <div class="p-3 rounded-2xl bg-slate-950/60 border border-slate-800">
+          <h4 class="font-display font-bold text-amber-300 mb-1">🎮 Controls & Magic Effects</h4>
+          <ul class="list-disc pl-4 space-y-1">
+            <li>Click/tap any glowing <strong>3D Lily Pad</strong>, tap the bottom buttons, or press keys <strong>1–4 / A–D</strong> to jump.</li>
+            <li>Switch Ribbit's <strong>Elemental Wand Aura</strong> anytime using the bottom pills or pressing <strong>E</strong> (⚡ Lightning, 💧 Water, ❄️ Snow, 🎵 Music).</li>
+            <li>Get <strong>3+ correct in a row</strong> to summon a floating <strong>Piñata Star</strong> for extra candy bursts & bonus points!</li>
+            <li>Drag across the water with your mouse/finger to gently tilt the 2.5D camera angle.</li>
+          </ul>
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-950/60 border border-slate-800">
+          <h4 class="font-display font-bold text-emerald-300 mb-1">✨ Prime Number Cheat Sheet</h4>
+          <ul class="list-disc pl-4 space-y-1">
+            <li><strong>Prime Number:</strong> Whole number &gt; 1 with exactly two positive factors: 1 and itself.</li>
+            <li><strong>Number 1:</strong> NEITHER prime nor composite (only 1 factor).</li>
+            <li><strong>Number 2:</strong> The smallest and ONLY even prime number!</li>
+            <li><strong>Twin Primes:</strong> Primes differing by 2, like (3, 5), (11, 13), (17, 19), (29, 31).</li>
+            <li><strong>Emirps:</strong> Primes that become a different prime when reversed (13↔31, 17↔71, 37↔73, 79↔97).</li>
+            <li><strong>Goldbach's Conjecture:</strong> Every even number &gt; 2 can be written as the sum of two primes!</li>
+            <li><strong>Watch for Impostors:</strong> 51 (3×17), 57 (3×19), 87 (3×29), 91 (7×13), 119 (7×17), 143 (11×13) are composite!</li>
+          </ul>
+        </div>
+      </div>
+      <button id="btn-help-ok" class="btn-bubble mt-4 w-full py-2.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 font-display font-bold">
+        Got It! Back to Pond 🐸
+      </button>
+    </div>
+
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- GAME SCRIPT: AUDIO + 15 LEVELS / 75 QUESTIONS + 2.5D THREE.JS ENGINE   -->
+  <!-- ====================================================================== -->
+  <script>
+    "use strict";
+
+    // ========================================================================
+    // 1. WEB AUDIO API SYNTHESIZER (Zero external sound URLs)
+    // ========================================================================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      playRibbit() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const filter = this.ctx.createBiquadFilter();
+          const gain = this.ctx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(145, now);
+          osc.frequency.exponentialRampToValueAtTime(72, now + 0.12);
+          osc.frequency.exponentialRampToValueAtTime(125, now + 0.21);
+          filter.type = "bandpass";
+          filter.frequency.setValueAtTime(480, now);
+          filter.Q.setValueAtTime(3.2, now);
+          gain.gain.setValueAtTime(0.01, now);
+          gain.gain.linearRampToValueAtTime(0.28, now + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.24);
+        } catch (e) {}
+      }
+
+      playJump() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.exponentialRampToValueAtTime(680, now + 0.24);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.29);
+        } catch (e) {}
+      }
+
+      playWandSwish() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const notes = [880, 1174.66, 1567.98];
+          notes.forEach((f, idx) => {
+            const now = this.ctx.currentTime + idx * 0.045;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(f, now);
+            gain.gain.setValueAtTime(0.11, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.19);
+          });
+        } catch (e) {}
+      }
+
+      playLand() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(200, now);
+          osc.frequency.exponentialRampToValueAtTime(85, now + 0.14);
+          gain.gain.setValueAtTime(0.26, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.16);
+        } catch (e) {}
+      }
+
+      playCorrect() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, idx) => {
+            const now = this.ctx.currentTime + idx * 0.07;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.35);
+          });
+        } catch (e) {}
+      }
+
+      playComboFanfare() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const notes = [587.33, 783.99, 987.77, 1174.66, 1567.98];
+          notes.forEach((freq, idx) => {
+            const now = this.ctx.currentTime + idx * 0.06;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.22, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.4);
+          });
+        } catch (e) {}
+      }
+
+      playSplash() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const bufferSize = Math.floor(this.ctx.sampleRate * 0.38);
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const out = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) out[i] = Math.random() * 2 - 1;
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(1250, this.ctx.currentTime);
+          filter.frequency.exponentialRampToValueAtTime(160, this.ctx.currentTime + 0.36);
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.32, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.005, this.ctx.currentTime + 0.38);
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          noise.start();
+
+          const osc = this.ctx.createOscillator();
+          const oscGain = this.ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(190, this.ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(45, this.ctx.currentTime + 0.32);
+          oscGain.gain.setValueAtTime(0.28, this.ctx.currentTime);
+          oscGain.gain.exponentialRampToValueAtTime(0.005, this.ctx.currentTime + 0.33);
+          osc.connect(oscGain);
+          oscGain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + 0.34);
+        } catch (e) {}
+      }
+
+      playLevelComplete() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const melody = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];
+          melody.forEach((freq, i) => {
+            const now = this.ctx.currentTime + i * 0.095;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.22, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.44);
+          });
+        } catch (e) {}
+      }
+
+      playAuraSwitch() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(540, now);
+          osc.frequency.exponentialRampToValueAtTime(980, now + 0.14);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.17);
+        } catch (e) {}
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    // ========================================================================
+    // 2. 15 LEVELS & 75 VERIFIED MATH QUESTIONS + DISTINCT 3D POND PALETTES
+    // ========================================================================
+    const POND_PALETTES = [
+      { name: "Emerald Meadow",     sky: 0x0b3a53, water: 0x0ea5e9, deep: 0x0369a1, pad: 0x22c55e, padRim: 0x86efac, lotus: 0xf472b6, firefly: 0xfef08a },
+      { name: "Pastel Lagoon",      sky: 0x164e63, water: 0x22d3ee, deep: 0x0e7490, pad: 0x34d399, padRim: 0xa7f3d0, lotus: 0xf9a8d4, firefly: 0xfde68a },
+      { name: "Starlight Reef",     sky: 0x1e1b4b, water: 0x38bdf8, deep: 0x1e3a8a, pad: 0x10b981, padRim: 0x67e8f9, lotus: 0xc084fc, firefly: 0x7dd3fc },
+      { name: "Sunset Candy Pond",  sky: 0x4c1d3d, water: 0xf472b6, deep: 0x9d174d, pad: 0x4ade80, padRim: 0xfde047, lotus: 0xfef08a, firefly: 0xfbcfe8 },
+      { name: "Frosty Brook",       sky: 0x0f2942, water: 0x7dd3fc, deep: 0x0284c7, pad: 0x2dd4bf, padRim: 0xe0f2fe, lotus: 0x93c5fd, firefly: 0xffffff },
+      { name: "Violet Twilight",    sky: 0x2e1065, water: 0x818cf8, deep: 0x4338ca, pad: 0x34d399, padRim: 0xd8b4fe, lotus: 0xf472b6, firefly: 0xfef08a },
+      { name: "Peach Blossom",      sky: 0x431407, water: 0xfb923c, deep: 0xc2410c, pad: 0x4ade80, padRim: 0xfef08a, lotus: 0xfda4af, firefly: 0xfef9c3 },
+      { name: "Amber Meadow",       sky: 0x3b2608, water: 0x14b8a6, deep: 0x115e59, pad: 0x84cc16, padRim: 0xfde047, lotus: 0xfb923c, firefly: 0xfcd34d },
+      { name: "Mint Springs",       sky: 0x064e3b, water: 0x2dd4bf, deep: 0x0f766e, pad: 0x22c55e, padRim: 0x99f6e4, lotus: 0xf9a8d4, firefly: 0xd9f99d },
+      { name: "Golden Pond",        sky: 0x2b1f07, water: 0x0d9488, deep: 0x134e4a, pad: 0xf59e0b, padRim: 0xfef08a, lotus: 0xfef08a, firefly: 0xfbbf24, golden: true },
+      { name: "Aqua Crystal",       sky: 0x082f49, water: 0x06b6d4, deep: 0x155e75, pad: 0x4ade80, padRim: 0xa5f3fc, lotus: 0x67e8f9, firefly: 0xfef08a },
+      { name: "Rose Quartz Pond",   sky: 0x3f102b, water: 0xe879f9, deep: 0x86198f, pad: 0x34d399, padRim: 0xf5d0fe, lotus: 0xfef08a, firefly: 0xfce7f3 },
+      { name: "Sky Arcade Lagoon",  sky: 0x172554, water: 0x60a5fa, deep: 0x1d4ed8, pad: 0x22c55e, padRim: 0xbfdbfe, lotus: 0xfbbf24, firefly: 0x93c5fd },
+      { name: "Candy Goldbach",     sky: 0x3b0764, water: 0xc084fc, deep: 0x6b21a8, pad: 0x4ade80, padRim: 0xf9a8d4, lotus: 0xfde047, firefly: 0xfef08a },
+      { name: "Cosmic Rainbow Pond",sky: 0x1a0b38, water: 0x38bdf8, deep: 0x312e81, pad: 0xf59e0b, padRim: 0xfef08a, lotus: 0xf472b6, firefly: 0xfde047, golden: true, rainbow: true }
+    ];
+
+    const GAME_LEVELS = [
+      {
+        levelNumber: 1, title: "Meet the Prime Numbers", palette: POND_PALETTES[0],
+        questions: [
+          { prompt: "Which of the following numbers is a PRIME number?", options: [4, 6, 7, 9], correctIndex: 2, subHint: "A prime has strictly two factors: 1 and itself.", explanation: "7 is prime because its only positive factors are 1 and 7. Meanwhile 4 = 2×2, 6 = 2×3, and 9 = 3×3 are composite." },
+          { prompt: "What is the SMALLEST prime number in mathematics?", options: [0, 1, 2, 3], correctIndex: 2, subHint: "Remember: 1 is NOT prime!", explanation: "2 is the smallest prime! 0 has infinite divisors and 1 has only one factor (itself), so neither is prime." },
+          { prompt: "Which is the ONLY EVEN prime number?", options: [2, 4, 6, 8], correctIndex: 0, subHint: "Every bigger even number divides by 2.", explanation: "2 is the only even prime number. Every other even number is divisible by 2 and therefore composite." },
+          { prompt: "Why is the number 1 NOT considered prime?", options: ["It is even", "Only 1 factor", "Divides zero", "It is negative"], correctIndex: 1, subHint: "Count the distinct whole factors of 1.", explanation: "A prime number must have exactly two distinct positive factors. 1 has only one factor (1), making it neither prime nor composite." },
+          { prompt: "Spot the PRIME number hiding on these lily pads:", options: [1, 4, 5, 8], correctIndex: 2, subHint: "Check which number cannot be split into equal groups > 1.", explanation: "5 is prime (only 1 × 5 = 5). 1 is neither prime nor composite, 4 = 2×2, and 8 = 2×4." }
+        ]
+      },
+      {
+        levelNumber: 2, title: "Prime or Composite?", palette: POND_PALETTES[1],
+        questions: [
+          { prompt: "Which of these numbers is COMPOSITE (more than 2 factors)?", options: [11, 13, 15, 17], correctIndex: 2, subHint: "Which number is in the 3 and 5 times tables?", explanation: "15 is composite because 3 × 5 = 15 (factors: 1, 3, 5, 15). 11, 13, and 17 are all prime." },
+          { prompt: "Which of these numbers is a PRIME number?", options: [9, 14, 18, 19], correctIndex: 3, subHint: "Test if 2 or 3 divides any choice.", explanation: "19 is prime! Its only factors are 1 and 19. (9 = 3×3, 14 = 2×7, 18 = 2×9)." },
+          { prompt: "How many distinct positive factors does 9 have?", options: [2, 3, 4, 5], correctIndex: 1, subHint: "List factor pairs: 1×9 and 3×3.", explanation: "9 has exactly 3 distinct positive factors: 1, 3, and 9." },
+          { prompt: "How many prime numbers exist between 10 and 20?", options: [2, 3, 4, 5], correctIndex: 2, subHint: "Count 11, 13, 17, and 19.", explanation: "There are 4 primes between 10 and 20: 11, 13, 17, and 19." },
+          { prompt: "How many distinct positive factors does 12 have?", options: [4, 5, 6, 8], correctIndex: 2, subHint: "Pairs: (1,12), (2,6), (3,4).", explanation: "12 has 6 distinct factors: 1, 2, 3, 4, 6, and 12." }
+        ]
+      },
+      {
+        levelNumber: 3, title: "The Factor Pond", palette: POND_PALETTES[2],
+        questions: [
+          { prompt: "What is the complete PRIME FACTORIZATION of 12?", options: ["2 × 6", "3 × 4", "2 × 2 × 3", "2 × 3 × 3"], correctIndex: 2, subHint: "Every factor in the answer must be prime!", explanation: "2 × 2 × 3 = 12. In prime factorization, every factor must be prime (6 and 4 are composite)." },
+          { prompt: "Why do perfect squares (4, 9, 16, 25) have an ODD number of factors?", options: ["All are odd", "√n pairs with itself", "Cannot factor", "Multiples of 3"], correctIndex: 1, subHint: "In 16: (1,16), (2,8), and (4,4).", explanation: "Factors come in distinct pairs except the square root, which pairs with itself (e.g., 4×4 = 16), making the total count odd!" },
+          { prompt: "What is the GREATEST prime factor of 30?", options: [3, 5, 6, 15], correctIndex: 1, subHint: "Break 30 down: 2 × 3 × 5.", explanation: "30 = 2 × 3 × 5. Its prime factors are 2, 3, and 5, so the greatest prime factor is 5." },
+          { prompt: "Which number has EXACTLY two distinct positive factors?", options: [1, 23, 25, 27], correctIndex: 1, subHint: "Only a prime number has exactly 2 factors.", explanation: "23 is prime, so its only factors are 1 and 23. (1 has 1; 25 has 3; 27 has 4)." },
+          { prompt: "What is the complete PRIME FACTORIZATION of 18?", options: ["2 × 9", "3 × 6", "2 × 3 × 3", "2 × 2 × 3"], correctIndex: 2, subHint: "Keep splitting until only primes remain.", explanation: "18 = 2 × 9 = 2 × 3 × 3. All factors (2, 3, 3) are prime!" }
+        ]
+      },
+      {
+        levelNumber: 4, title: "Divisibility Challenge", palette: POND_PALETTES[3],
+        questions: [
+          { prompt: "Divisibility by 3: Sum the digits! Which number is COMPOSITE?", options: [23, 31, 51, 61], correctIndex: 2, subHint: "5 + 1 = 6, which divides evenly by 3!", explanation: "51 is composite because 5 + 1 = 6 is divisible by 3 (3 × 17 = 51)." },
+          { prompt: "Any whole number > 5 that ends in the digit 5 is ALWAYS:", options: ["Prime", "Composite", "Neither", "Even"], correctIndex: 1, subHint: "Numbers ending in 5 or 0 divide by 5.", explanation: "Any number > 5 ending in 5 has 1, 5, and itself as factors, making it always composite." },
+          { prompt: "Using the digit-sum test (8 + 7 = 15), 87 is:", options: ["Prime", "Composite (÷3)", "A square", "Even"], correctIndex: 1, subHint: "Does 3 divide 15 evenly?", explanation: "87 is composite because 8 + 7 = 15 is divisible by 3 (3 × 29 = 87)." },
+          { prompt: "Which number is NOT divisible by 2, 3, or 5?", options: [35, 42, 47, 54], correctIndex: 2, subHint: "Check the last digit and digit sum.", explanation: "47 is prime! 35 divides by 5; 42 and 54 are even and divisible by 3." },
+          { prompt: "Which of these odd numbers is divisible by 3?", options: [41, 53, 63, 71], correctIndex: 2, subHint: "Add the two digits of each choice.", explanation: "63 is composite because 6 + 3 = 9, which is divisible by 3 (3 × 21 = 63, or 7 × 9 = 63)." }
+        ]
+      },
+      {
+        levelNumber: 5, title: "Prime Number Hunt", palette: POND_PALETTES[4],
+        questions: [
+          { prompt: "Find the TRUE prime number in this group of odd numbers:", options: [27, 33, 37, 39], correctIndex: 2, subHint: "Three of these are multiples of 3.", explanation: "37 is prime! 27 = 3×9, 33 = 3×11, and 39 = 3×13 are all composite." },
+          { prompt: "Which number in the forties is COMPOSITE because of 7?", options: [41, 43, 47, 49], correctIndex: 3, subHint: "Remember 7 × 7!", explanation: "49 is composite because 7 × 7 = 49. 41, 43, and 47 are all prime." },
+          { prompt: "How many prime numbers exist in the twenties (20 to 29)?", options: [1, 2, 3, 4], correctIndex: 1, subHint: "Check 23 and 29.", explanation: "There are exactly 2 primes in the twenties: 23 and 29 (21=3×7, 25=5×5, 27=3×9)." },
+          { prompt: "Which number between 30 and 40 is a PRIME number?", options: [31, 33, 35, 39], correctIndex: 0, subHint: "Test 2, 3, and 5 on each option.", explanation: "31 is prime! 33 = 3×11, 35 = 5×7, and 39 = 3×13." },
+          { prompt: "Jump onto the ONLY prime number among these choices:", options: [39, 42, 43, 45], correctIndex: 2, subHint: "42 is even; 39 and 45 divide by 3.", explanation: "43 is prime! 39 = 3×13, 42 = 2×21, and 45 = 5×9." }
+        ]
+      },
+      {
+        levelNumber: 6, title: "Twin Frog Challenge", palette: POND_PALETTES[5],
+        questions: [
+          { prompt: "Which pair are TRUE TWIN PRIMES (both prime, difference of 2)?", options: ["(2, 3)", "(9, 11)", "(11, 13)", "(13, 15)"], correctIndex: 2, subHint: "Both must be prime and differ by 2.", explanation: "(11, 13) are twin primes! (2, 3) differ by 1; 9 and 15 are composite." },
+          { prompt: "What is the twin prime partner of 17?", options: [15, 18, 19, 21], correctIndex: 2, subHint: "17 - 2 = 15 is composite. Try 17 + 2!", explanation: "19 is the twin prime partner of 17! Both 17 and 19 are prime and 19 - 17 = 2." },
+          { prompt: "Which of these is a verified TWIN PRIME pair?", options: ["(23, 25)", "(29, 31)", "(31, 33)", "(37, 39)"], correctIndex: 1, subHint: "25, 33, and 39 are composite.", explanation: "(29, 31) is a twin prime pair! Both 29 and 31 are prime." },
+          { prompt: "Identify the twin prime pair in the forties:", options: ["(41, 43)", "(43, 45)", "(45, 47)", "(47, 49)"], correctIndex: 0, subHint: "45 = 5×9 and 49 = 7×7.", explanation: "(41, 43) are twin primes! Both 41 and 43 are prime and differ by 2." },
+          { prompt: "Spot the twin prime pair crossing 60:", options: ["(55, 57)", "(57, 59)", "(59, 61)", "(61, 63)"], correctIndex: 2, subHint: "57 and 63 are multiples of 3.", explanation: "(59, 61) are twin primes! Both 59 and 61 have no divisors other than 1 and themselves." }
+        ]
+      },
+      {
+        levelNumber: 7, title: "Prime Patterns", palette: POND_PALETTES[6],
+        questions: [
+          { prompt: "Every prime number > 3 can be written in which form?", options: ["6k ± 1", "4k + 2", "5k ± 2", "8k + 3"], correctIndex: 0, subHint: "Other remainders mod 6 divide by 2 or 3.", explanation: "6k, 6k+2, 6k+4 are even and 6k+3 divides by 3, so every prime > 3 must have the form 6k ± 1!" },
+          { prompt: "Not all 6k ± 1 numbers are prime! For k = 4, what composite is 6k + 1?", options: [23, 25, 27, 29], correctIndex: 1, subHint: "Calculate 6 × 4 + 1.", explanation: "6(4) + 1 = 25, which is composite (5 × 5 = 25)!" },
+          { prompt: "A Mersenne prime has the form 2^p - 1. For p = 3, what prime do you get?", options: [5, 7, 9, 11], correctIndex: 1, subHint: "Compute 2 × 2 × 2 - 1.", explanation: "2³ - 1 = 8 - 1 = 7, which is a Mersenne prime!" },
+          { prompt: "Every prime number greater than 5 MUST end in which digits?", options: ["0,2,4,6,8", "1, 3, 7, 9", "1, 2, 3, 5", "3, 5, 7, 9"], correctIndex: 1, subHint: "Even endings and 5 are composite.", explanation: "Numbers ending in 0,2,4,6,8 divide by 2, and 5 divides by 5. So primes > 5 must end in 1, 3, 7, or 9." },
+          { prompt: "Compute the next Mersenne prime 2^5 - 1:", options: [29, 31, 33, 35], correctIndex: 1, subHint: "2⁵ = 32, then subtract 1.", explanation: "2⁵ - 1 = 32 - 1 = 31, which is a prime number!" }
+        ]
+      },
+      {
+        levelNumber: 8, title: "Factor Trap", palette: POND_PALETTES[7],
+        questions: [
+          { prompt: "BEWARE THE TRAP! 91 looks prime, but what are its factors?", options: ["It is prime", "7 × 13", "3 × 31", "9 × 11"], correctIndex: 1, subHint: "Try dividing 91 by 7.", explanation: "7 × 13 = 91! 91 is a famous composite trap because 2, 3, and 5 don't divide it." },
+          { prompt: "Another sneaky trap: 119 looks prime. Which prime divides it?", options: [7, 9, 11, "None (Prime)"], correctIndex: 0, subHint: "Compute 119 ÷ 7.", explanation: "119 = 7 × 17! Always test 7 and 11 when checking odd numbers." },
+          { prompt: "Which of these numbers is ACTUALLY prime (not a trap)?", options: [57, 87, 91, 97], correctIndex: 3, subHint: "57 and 87 divide by 3; 91 divides by 7.", explanation: "97 is genuinely prime! (57 = 3×19, 87 = 3×29, 91 = 7×13)." },
+          { prompt: "Why is 143 a sneaky composite trap?", options: ["Divides by 3", "11 × 13", "It is even", "It is prime"], correctIndex: 1, subHint: "Try multiplying 11 × 13.", explanation: "11 × 13 = 143! Products of two primes often disguise themselves as primes." },
+          { prompt: "The famous 'Grothendieck prime' 57 is actually composite! Why?", options: ["2 × 28.5", "3 × 19", "7 × 8", "5 × 11"], correctIndex: 1, subHint: "Sum the digits: 5 + 7 = 12.", explanation: "57 = 3 × 19! Since 5 + 7 = 12 is divisible by 3, 57 is composite." }
+        ]
+      },
+      {
+        levelNumber: 9, title: "Prime Master", palette: POND_PALETTES[8],
+        questions: [
+          { prompt: "What is the ONLY prime number in the nineties (90 to 99)?", options: [91, 93, 97, 99], correctIndex: 2, subHint: "91 = 7×13; 93 and 99 divide by 3.", explanation: "97 is the only prime in the 90s and the largest two-digit prime!" },
+          { prompt: "Which number in the seventies is a PRIME number?", options: [71, 75, 77, 78], correctIndex: 0, subHint: "77 = 7 × 11.", explanation: "71 is prime! 75 ends in 5, 77 = 7×11, and 78 is even." },
+          { prompt: "Identify the prime number in the sixties:", options: [63, 65, 67, 69], correctIndex: 2, subHint: "63 and 69 are multiples of 3.", explanation: "67 is prime! 63 = 7×9, 65 = 5×13, and 69 = 3×23." },
+          { prompt: "How many prime numbers exist in total between 1 and 100?", options: [20, 25, 30, 35], correctIndex: 1, subHint: "Exactly one-quarter of 100!", explanation: "There are exactly 25 prime numbers from 1 to 100 (from 2 up to 97)." },
+          { prompt: "Find the PRIME number in the eighties:", options: [81, 83, 85, 87], correctIndex: 1, subHint: "81 = 9×9, 85 ends in 5, 87 divides by 3.", explanation: "83 is prime! (The only primes in the 80s are 83 and 89)." }
+        ]
+      },
+      {
+        levelNumber: 10, title: "The Golden Pond", palette: POND_PALETTES[9],
+        questions: [
+          { prompt: "What is the VERY FIRST three-digit prime number?", options: [100, 101, 103, 107], correctIndex: 1, subHint: "100 is even. Check 101!", explanation: "101 is the smallest 3-digit prime! It is not divisible by 2, 3, 5, or 7." },
+          { prompt: "Which of these 3-digit numbers is a verified PRIME?", options: [105, 111, 113, 121], correctIndex: 2, subHint: "111 = 3×37 and 121 = 11×11.", explanation: "113 is prime! 105 ends in 5, 111 = 3×37, and 121 = 11²." },
+          { prompt: "If the sum of two primes is 99 (odd), one of the primes MUST be:", options: [2, 3, 5, 7], correctIndex: 0, subHint: "Odd + Odd = Even. How do you get Odd?", explanation: "To get an odd sum, one prime must be even. The only even prime is 2! (2 + 97 = 99)." },
+          { prompt: "The Fundamental Theorem of Arithmetic says every integer > 1 factors into primes:", options: ["Many ways", "1 unique way", "Only if even", "Only if odd"], correctIndex: 1, subHint: "Primes are the unique atoms of numbers.", explanation: "Every integer > 1 has exactly ONE unique prime factorization (ignoring order)!" },
+          { prompt: "Spot the golden 3-digit PRIME number:", options: [102, 105, 107, 111], correctIndex: 2, subHint: "102 is even, 105 ÷ 5, 111 ÷ 3.", explanation: "107 is prime! None of 2, 3, 5, or 7 divide 107." }
+        ]
+      },
+      {
+        levelNumber: 11, title: "Sieve of Eratosthenes", palette: POND_PALETTES[10],
+        questions: [
+          { prompt: "In the Sieve of Eratosthenes, after circling 2, what is the FIRST multiple crossed out?", options: [3, 4, 6, 8], correctIndex: 1, subHint: "Start crossing multiples of 2 after 2 itself.", explanation: "4 is the first multiple of 2 greater than 2, so 4 is crossed out first!" },
+          { prompt: "When sieving primes up to 100, what is the LARGEST prime whose multiples you must cross out?", options: [5, 7, 11, 13], correctIndex: 1, subHint: "Stop at the largest prime ≤ √100 = 10.", explanation: "Since √100 = 10, every composite ≤ 100 has a prime factor ≤ 10. The largest prime ≤ 10 is 7!" },
+          { prompt: "After crossing multiples of 2 and 3, what is the FIRST uncrossed multiple of 5?", options: [10, 15, 20, 25], correctIndex: 3, subHint: "10, 15, 20 were already crossed by 2 or 3!", explanation: "5 × 5 = 25 is the first multiple of 5 not already crossed out by 2 or 3!" },
+          { prompt: "To prove 53 is prime, you only need to test primes up to:", options: [5, 7, 11, 13], correctIndex: 1, subHint: "Check √53 ≈ 7.28.", explanation: "Since 7² = 49 < 53 < 64 = 8², testing 2, 3, 5, and 7 is enough to confirm 53 is prime!" },
+          { prompt: "After circling 2 and 3 in the Sieve, what is the NEXT uncrossed prime?", options: [4, 5, 6, 7], correctIndex: 1, subHint: "4 was crossed out as a multiple of 2.", explanation: "5 is the next uncrossed number, so 5 is circled as the third prime!" }
+        ]
+      },
+      {
+        levelNumber: 12, title: "Palindromic Primes", palette: POND_PALETTES[11],
+        questions: [
+          { prompt: "A palindrome reads the same forwards & backwards. Which 2-digit number is a palindromic prime?", options: [11, 22, 33, 55], correctIndex: 0, subHint: "22, 33, and 55 are all multiples of 11!", explanation: "11 is the ONLY 2-digit palindromic prime! Every other 2-digit palindrome is divisible by 11." },
+          { prompt: "What is the SMALLEST 3-digit palindromic prime?", options: [101, 111, 121, 131], correctIndex: 0, subHint: "Read 101 backwards: still 101!", explanation: "101 reads the same backwards and is prime — the smallest 3-digit palindromic prime!" },
+          { prompt: "Which of these 3-digit palindromes is PRIME?", options: [111, 121, 131, 141], correctIndex: 2, subHint: "111 and 141 divide by 3; 121 = 11×11.", explanation: "131 is a palindromic prime! (111 = 3×37, 121 = 11×11, 141 = 3×47)." },
+          { prompt: "One of these 3-digit palindromes is a COMPOSITE impostor! Spot it:", options: [131, 151, 161, 181], correctIndex: 2, subHint: "Test dividing by 7!", explanation: "161 = 7 × 23, so 161 is composite! 131, 151, and 181 are all palindromic primes." },
+          { prompt: "Why are there ZERO 4-digit palindromic primes (like 1221 or 3773)?", options: ["All are even", "All divide by 11", "All divide by 3", "All end in 5"], correctIndex: 1, subHint: "Try 1221 ÷ 11 = 111!", explanation: "Every even-digit palindrome (abba) is always divisible by 11, so no 4-digit palindrome can be prime!" }
+        ]
+      },
+      {
+        levelNumber: 13, title: "Emirps & Reversibles", palette: POND_PALETTES[12],
+        questions: [
+          { prompt: "An EMIRP ('prime' backwards) is a prime that becomes a DIFFERENT prime reversed. What is 13's partner?", options: [23, 31, 33, 37], correctIndex: 1, subHint: "Flip the digits of 13!", explanation: "13 reversed is 31, and both 13 and 31 are prime! They are the smallest emirp pair." },
+          { prompt: "Flip the prime 17 backwards! What is its emirp partner?", options: [71, 73, 77, 79], correctIndex: 0, subHint: "Reverse 1-7 to get 7-1.", explanation: "17 reversed is 71, and both 17 and 71 are prime!" },
+          { prompt: "Which of these primes is NOT an emirp (its reverse is composite)?", options: [13, 17, 19, 37], correctIndex: 2, subHint: "Flip 19 to get 91. Remember Level 8!", explanation: "19 reversed is 91, and 91 = 7 × 13 is composite! So 19 is NOT an emirp." },
+          { prompt: "What is the emirp partner of 79?", options: [77, 89, 97, 99], correctIndex: 2, subHint: "Swap the 7 and the 9.", explanation: "79 reversed is 97, and both 79 and 97 are prime numbers!" },
+          { prompt: "What is the emirp partner of 37?", options: [71, 73, 75, 79], correctIndex: 1, subHint: "Reverse 3-7 to get 7-3.", explanation: "37 reversed is 73 — both are prime! (Fun fact: 73 is the 21st prime and 37 is the 12th prime!)." }
+        ]
+      },
+      {
+        levelNumber: 14, title: "Goldbach's Candy Sums", palette: POND_PALETTES[13],
+        questions: [
+          { prompt: "Goldbach's Conjecture says every even number > 2 is the sum of:", options: ["2 odd squares", "2 prime numbers", "3 even numbers", "2 multiples of 5"], correctIndex: 1, subHint: "Like 4 = 2+2, 6 = 3+3, 8 = 3+5.", explanation: "Goldbach's famous conjecture states that every even integer > 2 can be written as the sum of two primes!" },
+          { prompt: "Write 10 as a Goldbach sum of TWO PRIME numbers:", options: ["1 + 9", "2 + 8", "3 + 7", "4 + 6"], correctIndex: 2, subHint: "Both addends must be prime!", explanation: "3 + 7 = 10, and both 3 and 7 are prime! (1, 4, 6, 8, and 9 are not prime)." },
+          { prompt: "Write 18 as a Goldbach sum of TWO PRIME numbers:", options: ["1 + 17", "4 + 14", "7 + 11", "9 + 9"], correctIndex: 2, subHint: "Check that both numbers are prime.", explanation: "7 + 11 = 18! Both 7 and 11 are prime numbers (1, 4, 14, and 9 are not prime)." },
+          { prompt: "Write 24 as a Goldbach sum of TWO PRIME numbers:", options: ["9 + 15", "11 + 13", "10 + 14", "3 + 21"], correctIndex: 1, subHint: "Look for a twin prime pair summing to 24!", explanation: "11 + 13 = 24! Both 11 and 13 are prime numbers." },
+          { prompt: "Write 30 as a Goldbach sum of TWO PRIME numbers:", options: ["9 + 21", "13 + 17", "15 + 15", "3 + 27"], correctIndex: 1, subHint: "9, 15, 21, and 27 are all divisible by 3.", explanation: "13 + 17 = 30! Both 13 and 17 are prime numbers." }
+        ]
+      },
+      {
+        levelNumber: 15, title: "Cosmic Rainbow Finale", palette: POND_PALETTES[14],
+        questions: [
+          { prompt: "What is the VERY SMALLEST twin prime pair?", options: ["(1, 3)", "(2, 3)", "(3, 5)", "(5, 7)"], correctIndex: 2, subHint: "1 isn't prime, and 3 - 2 = 1.", explanation: "(3, 5) is the smallest twin prime pair! Both are prime and 5 - 3 = 2." },
+          { prompt: "Spot the cosmic number that is BOTH palindromic AND prime:", options: [171, 189, 191, 202], correctIndex: 2, subHint: "171 ÷ 3, 189 ÷ 3, 202 is even.", explanation: "191 reads the same backwards and is prime — a true palindromic prime!" },
+          { prompt: "Compute the 4th Mersenne prime: 2^7 - 1 =", options: [125, 127, 129, 131], correctIndex: 1, subHint: "2⁷ = 128, then subtract 1.", explanation: "2⁷ - 1 = 128 - 1 = 127, which is a prime number!" },
+          { prompt: "How many prime numbers exist between 90 and 110?", options: [3, 4, 5, 6], correctIndex: 2, subHint: "Count 97, 101, 103, 107, and 109.", explanation: "There are 5 primes between 90 and 110: 97, 101, 103, 107, and 109!" },
+          { prompt: "FINAL CROWN QUESTION: What is the product of the first three prime numbers (2 × 3 × 5)?", options: [15, 24, 30, 36], correctIndex: 2, subHint: "Multiply 2 × 3 = 6, then × 5!", explanation: "2 × 3 × 5 = 30! This is the third primorial (3#) — congratulations, Prime Master!" }
+        ]
+      }
+    ];
+
+    // ========================================================================
+    // 3. GAME STATE & PERSISTENCE
+    // ========================================================================
+    const state = {
+      screen: "menu", // 'menu' | 'playing' | 'level-clear' | 'game-over' | 'victory-all' | 'level-select'
+      levelIdx: 0,
+      questionIdx: 0,
+      score: 0,
+      highScore: 0,
+      lives: 5,
+      combo: 0,
+      unlockedLevel: 1,
+      isPaused: false,
+      inputLocked: false,
+      aura: "lightning", // 'lightning' | 'water' | 'snow' | 'music'
+      soundEnabled: true,
+      pinataActive: false,
+      hoveredPadIdx: -1
+    };
+
+    try {
+      const sh = localStorage.getItem("prime_frog_3d_highscore");
+      if (sh) state.highScore = parseInt(sh, 10) || 0;
+      const su = localStorage.getItem("prime_frog_3d_unlocked");
+      if (su) state.unlockedLevel = Math.max(1, Math.min(15, parseInt(su, 10) || 1));
+      const ss = localStorage.getItem("prime_frog_3d_sound");
+      if (ss !== null) {
+        state.soundEnabled = ss === "true";
+        sound.enabled = state.soundEnabled;
+      }
+    } catch (e) {}
+
+    function saveProgress() {
+      try {
+        localStorage.setItem("prime_frog_3d_highscore", String(state.highScore));
+        localStorage.setItem("prime_frog_3d_unlocked", String(state.unlockedLevel));
+        localStorage.setItem("prime_frog_3d_sound", String(state.soundEnabled));
+      } catch (e) {}
+    }
+
+    // ========================================================================
+    // 4. DOM REFERENCES
+    // ========================================================================
+    const dom = {
+      container: document.getElementById("canvas-container"),
+      comicLayer: document.getElementById("comic-layer"),
+      levelBadge: document.getElementById("hud-level-badge"),
+      levelTitle: document.getElementById("hud-level-title"),
+      hearts: document.getElementById("hud-hearts"),
+      score: document.getElementById("hud-score"),
+      comboBadge: document.getElementById("hud-combo-badge"),
+      comboText: document.getElementById("hud-combo-text"),
+      qBanner: document.getElementById("question-banner"),
+      qProgress: document.getElementById("hud-q-progress"),
+      qHint: document.getElementById("hud-q-hint"),
+      qPrompt: document.getElementById("hud-q-prompt"),
+      bottomHud: document.getElementById("bottom-hud"),
+      answerButtons: document.getElementById("answer-buttons"),
+      btnSound: document.getElementById("btn-sound"),
+      btnPause: document.getElementById("btn-pause"),
+      btnHelp: document.getElementById("btn-help"),
+      modalMenu: document.getElementById("modal-menu"),
+      modalLevels: document.getElementById("modal-levels"),
+      modalPause: document.getElementById("modal-pause"),
+      modalExplain: document.getElementById("modal-explain"),
+      modalClear: document.getElementById("modal-clear"),
+      modalGameOver: document.getElementById("modal-gameover"),
+      modalVictory: document.getElementById("modal-victory"),
+      modalHelp: document.getElementById("modal-help"),
+      levelsGrid: document.getElementById("levels-grid"),
+      menuUnlockedCount: document.getElementById("menu-unlocked-count"),
+      menuHighscoreWrap: document.getElementById("menu-highscore-wrap"),
+      menuHighscore: document.getElementById("menu-highscore"),
+      explainText: document.getElementById("explain-text"),
+      clearSubtitle: document.getElementById("clear-subtitle"),
+      clearScore: document.getElementById("clear-score"),
+      clearLives: document.getElementById("clear-lives"),
+      gameoverScore: document.getElementById("gameover-score"),
+      victoryScore: document.getElementById("victory-score")
+    };
+
+    // ========================================================================
+    // 5. THREE.JS 2.5D MAGICAL POND ENGINE
+    // ========================================================================
+    let scene, camera, renderer, raycaster, pointer;
+    let waterMesh, waterGeo, waterOrigZ;
+    let dirLight, hemiLight, pondGlowLight;
+    let homePadGroup;
+    let answerPads = []; // { group, mesh, rimRing, glowHalo, badgeSprite, basePos, bobOffset, dip }
+    let frogGroup, frogVisuals, wandGroup, wandTipPos = new THREE.Vector3();
+    let crownGroup;
+    let auraGroup, auraObjects = [];
+    let pinataGroup = null;
+    let foliageGroups = [];
+    let lotusGroups = [];
+    let fireflyPoints, fireflyData = [];
+    let particles = []; // 3D confetti, hearts, bubbles, candies, petals, stars, splashes, ripples
+    let afterimages = []; // 3D semi-transparent cartoon silhouettes
+    let rainbowRibbons = []; // 3D multi-colored pastel slash & jump arcs
+
+    // Subtle 2.5D Camera Orbit Drag State
+    const camOrbit = {
+      dragging: false,
+      lastX: 0,
+      lastY: 0,
+      targetAzimuth: 0,
+      azimuth: 0,
+      targetElev: 0,
+      elev: 0,
+      dragDist: 0
+    };
+
+    // Frog Physics State
+    const frogPhys = {
+      state: "idle", // 'idle' | 'anticipation' | 'jumping' | 'landing' | 'falling' | 'victory'
+      timer: 0,
+      startPos: new THREE.Vector3(0, 0.35, 4.3),
+      targetPos: new THREE.Vector3(0, 0.35, 4.3),
+      homePos: new THREE.Vector3(0, 0.35, 4.3),
+      pos: new THREE.Vector3(0, 0.35, 4.3),
+      jumpProgress: 0,
+      jumpDuration: 0.72, // seconds
+      targetedPadIdx: -1,
+      scale: new THREE.Vector3(1, 1, 1),
+      yaw: Math.PI, // facing pads (-Z)
+      pitch: 0,
+      blinkTimer: 2.5,
+      isBlinking: false,
+      wandSwing: 0,
+      lastAfterimageT: 0,
+      trailTimer: 0,
+      currentJumpRibbon: null
+    };
+
+    // Cached Procedural Canvas Textures (Zero external images!)
+    const spriteTextures = {};
+
+    function createSymbolTexture(symbol, bgColor, textColor, strokeColor) {
+      const c = document.createElement("canvas");
+      c.width = 128;
+      c.height = 128;
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, 128, 128);
+      if (bgColor) {
+        const g = ctx.createRadialGradient(64, 64, 8, 64, 64, 58);
+        g.addColorStop(0, bgColor);
+        g.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(64, 64, 58, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.font = "bold 76px 'Fredoka', 'Segoe UI Emoji', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      if (strokeColor) {
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = strokeColor;
+        ctx.strokeText(symbol, 64, 68);
+      }
+      ctx.fillStyle = textColor;
+      ctx.fillText(symbol, 64, 68);
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function createBubbleTexture() {
+      const c = document.createElement("canvas");
+      c.width = 128;
+      c.height = 128;
+      const ctx = c.getContext("2d");
+      const g = ctx.createRadialGradient(48, 44, 6, 64, 64, 56);
+      g.addColorStop(0, "rgba(255,255,255,0.95)");
+      g.addColorStop(0.25, "rgba(186,230,253,0.45)");
+      g.addColorStop(0.75, "rgba(244,114,182,0.35)");
+      g.addColorStop(0.95, "rgba(103,232,249,0.85)");
+      g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(64, 64, 56, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      ctx.beginPath();
+      ctx.ellipse(44, 42, 12, 7, -0.6, 0, Math.PI * 2);
+      ctx.fill();
+      const tex = new THREE.CanvasTexture(c);
+      return tex;
+    }
+
+    function createAnswerBadgeTexture(text, isGolden) {
+      const c = document.createElement("canvas");
+      c.width = 320;
+      c.height = 140;
+      const ctx = c.getContext("2d");
+      const str = String(text);
+
+      // Soft glowing rounded pill
+      ctx.save();
+      const r = 42;
+      const x = 18, y = 20, w = 284, h = 100;
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+
+      ctx.shadowColor = isGolden ? "rgba(251, 191, 36, 0.7)" : "rgba(52, 211, 153, 0.65)";
+      ctx.shadowBlur = 16;
+      ctx.fillStyle = isGolden ? "rgba(255, 251, 235, 0.96)" : "rgba(255, 255, 255, 0.95)";
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = isGolden ? "#f59e0b" : "#10b981";
+      ctx.stroke();
+      ctx.restore();
+
+      // Dynamic font sizing so both numbers (7) and short text ("2 × 2 × 3") look crisp
+      let fontSize = 62;
+      if (str.length >= 4) fontSize = 48;
+      if (str.length >= 7) fontSize = 36;
+      if (str.length >= 11) fontSize = 28;
+
+      ctx.font = `800 ${fontSize}px 'Fredoka', 'Nunito', sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#0f172a";
+      ctx.fillText(str, 160, 72);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function initSpriteTextures() {
+      spriteTextures.star = createSymbolTexture("★", "rgba(254,240,138,0.45)", "#fde047", "#ca8a04");
+      spriteTextures.heart = createSymbolTexture("♥", "rgba(251,113,133,0.4)", "#fb7185", "#be123c");
+      spriteTextures.bubble = createBubbleTexture();
+      spriteTextures.snow = createSymbolTexture("❄", "rgba(186,230,253,0.5)", "#e0f2fe", "#38bdf8");
+      spriteTextures.note1 = createSymbolTexture("♪", "rgba(244,114,182,0.4)", "#f472b6", "#831843");
+      spriteTextures.note2 = createSymbolTexture("♫", "rgba(192,132,252,0.4)", "#c084fc", "#581c87");
+      spriteTextures.candy = createSymbolTexture("🍬", "rgba(253,224,71,0.35)", "#ffffff", null);
+      spriteTextures.petal = createSymbolTexture("✿", "rgba(251,207,232,0.4)", "#f9a8d4", "#db2777");
+      spriteTextures.spark = createSymbolTexture("✦", "rgba(255,255,255,0.5)", "#ffffff", "#38bdf8");
+    }
+
+    // Build a 3D Lily Pad with classic V-notch, radial veins, and soft glow outline
+    function createLilyPadMesh(radius, padColor, rimColor, isHome = false) {
+      const group = new THREE.Group();
+
+      const shape = new THREE.Shape();
+      const notch = 0.34;
+      shape.moveTo(0, 0);
+      shape.absarc(0, 0, radius, notch, Math.PI * 2 - notch, false);
+      shape.lineTo(0, 0);
+
+      const extrudeSettings = {
+        depth: 0.16,
+        bevelEnabled: true,
+        bevelSegments: 3,
+        steps: 1,
+        bevelSize: 0.06,
+        bevelThickness: 0.05
+      };
+
+      const geom = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+      geom.rotateX(-Math.PI / 2);
+
+      const mat = new THREE.MeshStandardMaterial({
+        color: padColor,
+        roughness: 0.45,
+        metalness: 0.08,
+        emissive: padColor,
+        emissiveIntensity: 0.12
+      });
+      const padMesh = new THREE.Mesh(geom, mat);
+      padMesh.castShadow = true;
+      padMesh.receiveShadow = true;
+      group.add(padMesh);
+
+      // Soft Cartoon Glow Rim Ring around Lily Pad
+      const ringGeo = new THREE.RingGeometry(radius * 1.02, radius * 1.16, 40);
+      ringGeo.rotateX(-Math.PI / 2);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: rimColor,
+        transparent: true,
+        opacity: isHome ? 0.38 : 0.45,
+        side: THREE.DoubleSide
+      });
+      const rimRing = new THREE.Mesh(ringGeo, ringMat);
+      rimRing.position.y = 0.04;
+      group.add(rimRing);
+
+      // Decorative radial veins on top
+      const veinMat = new THREE.MeshBasicMaterial({
+        color: rimColor,
+        transparent: true,
+        opacity: 0.45
+      });
+      for (let i = 0; i < 6; i++) {
+        const ang = 0.75 + i * 0.88;
+        const veinGeo = new THREE.BoxGeometry(radius * 0.78, 0.02, 0.04);
+        const vein = new THREE.Mesh(veinGeo, veinMat);
+        vein.position.set(Math.cos(ang) * radius * 0.4, 0.21, Math.sin(ang) * radius * 0.4);
+        vein.rotation.y = -ang;
+        group.add(vein);
+      }
+
+      // Lotus decoration on home pad
+      if (isHome) {
+        const homeLotus = createLotus3D(0xf472b6, 0.48);
+        homeLotus.position.set(radius * 0.62, 0.22, -radius * 0.45);
+        group.add(homeLotus);
+      }
+
+      return { group, padMesh, rimRing, mat, ringMat };
+    }
+
+    function createLotus3D(color, scale = 1) {
+      const group = new THREE.Group();
+      const petalGeo = new THREE.SphereGeometry(0.28, 10, 8);
+      petalGeo.scale(1.3, 0.45, 0.65);
+      const petalMat = new THREE.MeshStandardMaterial({
+        color,
+        emissive: color,
+        emissiveIntensity: 0.25,
+        roughness: 0.35
+      });
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2;
+        const p = new THREE.Mesh(petalGeo, petalMat);
+        p.position.set(Math.cos(a) * 0.32, 0.08, Math.sin(a) * 0.32);
+        p.rotation.y = -a;
+        p.rotation.z = 0.25;
+        group.add(p);
+      }
+      const center = new THREE.Mesh(
+        new THREE.SphereGeometry(0.18, 10, 10),
+        new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xfacc15, emissiveIntensity: 0.4 })
+      );
+      center.position.y = 0.14;
+      group.add(center);
+      group.scale.setScalar(scale);
+      return group;
+    }
+
+    // Build Procedural 3D Frog ("Ribbit") + Soft Rim Outline + Magic Star Wand
+    function createFrog3D() {
+      const root = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({
+        color: 0x22c55e,
+        roughness: 0.32,
+        metalness: 0.05,
+        emissive: 0x16a34a,
+        emissiveIntensity: 0.16
+      });
+      const bellyMat = new THREE.MeshStandardMaterial({
+        color: 0xbbf7d0,
+        roughness: 0.4,
+        emissive: 0x86efac,
+        emissiveIntensity: 0.15
+      });
+      const outlineMat = new THREE.MeshBasicMaterial({
+        color: 0xa7f3d0,
+        side: THREE.BackSide,
+        transparent: true,
+        opacity: 0.68
+      });
+
+      // Main Chubby Body
+      const bodyGeo = new THREE.SphereGeometry(0.68, 22, 18);
+      bodyGeo.scale(1.08, 0.86, 1.04);
+      const body = new THREE.Mesh(bodyGeo, bodyMat);
+      body.position.y = 0.56;
+      body.castShadow = true;
+      root.add(body);
+
+      // Soft Cartoon Rim Outline Shell around body
+      const bodyOutline = new THREE.Mesh(bodyGeo, outlineMat);
+      bodyOutline.position.copy(body.position);
+      bodyOutline.scale.set(1.16, 0.94, 1.12);
+      root.add(bodyOutline);
+
+      // Pulsing Belly
+      const bellyGeo = new THREE.SphereGeometry(0.5, 16, 14);
+      bellyGeo.scale(0.95, 0.78, 0.85);
+      const belly = new THREE.Mesh(bellyGeo, bellyMat);
+      belly.position.set(0, 0.44, 0.25);
+      root.add(belly);
+
+      // Cute Eyes (Left & Right)
+      const eyeDomes = [];
+      const pupils = [];
+      const lids = [];
+      [-0.32, 0.32].forEach((ex) => {
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 14), bodyMat);
+        dome.position.set(ex, 1.08, 0.28);
+        root.add(dome);
+        eyeDomes.push(dome);
+
+        const sclera = new THREE.Mesh(
+          new THREE.SphereGeometry(0.21, 14, 12),
+          new THREE.MeshBasicMaterial({ color: 0xffffff })
+        );
+        sclera.position.set(ex, 1.1, 0.41);
+        root.add(sclera);
+
+        const pupil = new THREE.Mesh(
+          new THREE.SphereGeometry(0.11, 12, 10),
+          new THREE.MeshBasicMaterial({ color: 0x0f172a })
+        );
+        pupil.position.set(ex, 1.11, 0.55);
+        root.add(pupil);
+        pupils.push(pupil);
+
+        const shine = new THREE.Mesh(
+          new THREE.SphereGeometry(0.045, 8, 8),
+          new THREE.MeshBasicMaterial({ color: 0xffffff })
+        );
+        shine.position.set(ex - 0.04, 1.16, 0.62);
+        root.add(shine);
+
+        // Eyelid for blinking
+        const lid = new THREE.Mesh(new THREE.SphereGeometry(0.23, 12, 10), bodyMat);
+        lid.position.set(ex, 1.1, 0.42);
+        lid.scale.set(1, 0.01, 1);
+        lid.visible = false;
+        root.add(lid);
+        lids.push(lid);
+      });
+
+      // Rosy Cheeks
+      const cheekMat = new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.75 });
+      [-0.48, 0.48].forEach((cx) => {
+        const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), cheekMat);
+        cheek.scale.set(1.1, 0.7, 0.6);
+        cheek.position.set(cx, 0.62, 0.48);
+        root.add(cheek);
+      });
+
+      // Cheerful Smile (Torus arc)
+      const smile = new THREE.Mesh(
+        new THREE.TorusGeometry(0.22, 0.032, 8, 16, Math.PI),
+        new THREE.MeshBasicMaterial({ color: 0x14532d })
+      );
+      smile.position.set(0, 0.58, 0.62);
+      smile.rotation.z = Math.PI;
+      root.add(smile);
+
+      // Back Legs & Webbed Feet
+      [-0.58, 0.58].forEach((lx) => {
+        const leg = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), bodyMat);
+        leg.scale.set(0.85, 0.65, 1.25);
+        leg.position.set(lx, 0.25, -0.15);
+        leg.castShadow = true;
+        root.add(leg);
+
+        const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.08, 6), bodyMat);
+        foot.position.set(lx * 1.12, 0.06, 0.14);
+        root.add(foot);
+      });
+
+      // Front Little Hands
+      [-0.42, 0.42].forEach((hx) => {
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), bodyMat);
+        hand.position.set(hx, 0.34, 0.55);
+        root.add(hand);
+      });
+
+      // Soft Glowing Halo Ring underneath Ribbit
+      const halo = new THREE.Mesh(
+        new THREE.RingGeometry(0.72, 0.95, 32),
+        new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+      );
+      halo.rotation.x = -Math.PI / 2;
+      halo.position.y = 0.04;
+      root.add(halo);
+
+      // 3D Golden Crown (visible on Level 10, Level 15, or Victory)
+      crownGroup = new THREE.Group();
+      const crownMat = new THREE.MeshStandardMaterial({
+        color: 0xfbbf24,
+        emissive: 0xd97706,
+        emissiveIntensity: 0.35,
+        metalness: 0.65,
+        roughness: 0.25
+      });
+      const crownBase = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.18, 12), crownMat);
+      crownGroup.add(crownBase);
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.22, 6), crownMat);
+        spike.position.set(Math.cos(a) * 0.23, 0.18, Math.sin(a) * 0.23);
+        crownGroup.add(spike);
+      }
+      const gem = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.08),
+        new THREE.MeshBasicMaterial({ color: 0xf43f5e })
+      );
+      gem.position.set(0, 0.04, 0.26);
+      crownGroup.add(gem);
+      crownGroup.position.set(0, 1.38, 0.12);
+      crownGroup.visible = false;
+      root.add(crownGroup);
+
+      // Playful Magic Wand / Toy Star Staff held in right hand
+      wandGroup = new THREE.Group();
+      wandGroup.position.set(0.56, 0.46, 0.45);
+      wandGroup.rotation.z = -0.35;
+      wandGroup.rotation.x = 0.25;
+
+      const stick = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.045, 0.055, 1.35, 10),
+        new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xec4899, emissiveIntensity: 0.25, roughness: 0.3 })
+      );
+      stick.position.y = 0.55;
+      wandGroup.add(stick);
+
+      // Glowing Star Tip (Octahedron + Halo)
+      const starTip = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.24, 0),
+        new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 0.85, roughness: 0.15 })
+      );
+      starTip.position.y = 1.28;
+      wandGroup.add(starTip);
+
+      const starHalo = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: spriteTextures.star, transparent: true, opacity: 0.9, depthWrite: false })
+      );
+      starHalo.scale.set(0.85, 0.85, 1);
+      starHalo.position.y = 1.28;
+      wandGroup.add(starHalo);
+
+      // Elemental Aura Container attached to Wand Tip
+      auraGroup = new THREE.Group();
+      auraGroup.position.y = 1.28;
+      wandGroup.add(auraGroup);
+
+      root.add(wandGroup);
+
+      frogVisuals = { bodyMat, bellyMat, outlineMat, belly, lids, halo, starTip };
+      return root;
+    }
+
+    // Rebuild the Playful Elemental Aura around the Wand Tip
+    function rebuildWandAura(auraType) {
+      while (auraGroup.children.length > 0) {
+        auraGroup.remove(auraGroup.children[0]);
+      }
+      auraObjects = [];
+
+      if (auraType === "lightning") {
+        // Crackling bright yellow cartoon lightning arcs & sparks
+        const boltMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+        for (let i = 0; i < 4; i++) {
+          const boltGroup = new THREE.Group();
+          const seg1 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.36, 0.06), boltMat);
+          seg1.rotation.z = 0.45;
+          const seg2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.36, 0.06), boltMat);
+          seg2.position.set(0.12, -0.22, 0);
+          seg2.rotation.z = -0.5;
+          boltGroup.add(seg1, seg2);
+          auraGroup.add(boltGroup);
+          auraObjects.push({ obj: boltGroup, angle: (i / 4) * Math.PI * 2, radius: 0.48, speed: 5.5, type: "lightning" });
+        }
+        frogVisuals.halo.material.color.setHex(0xfde047);
+      } else if (auraType === "water") {
+        // Swirling cyan/aqua water droplets & splash ring
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(0.46, 0.045, 8, 24),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.75 })
+        );
+        auraGroup.add(ring);
+        auraObjects.push({ obj: ring, type: "ring", speed: 3.5 });
+
+        const dropMat = new THREE.MeshStandardMaterial({ color: 0x67e8f9, emissive: 0x0ea5e9, emissiveIntensity: 0.55, roughness: 0.1 });
+        for (let i = 0; i < 6; i++) {
+          const drop = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), dropMat);
+          drop.scale.set(0.8, 1.35, 0.8);
+          auraGroup.add(drop);
+          auraObjects.push({ obj: drop, angle: (i / 6) * Math.PI * 2, radius: 0.5, speed: 3.8, type: "orbit" });
+        }
+        frogVisuals.halo.material.color.setHex(0x38bdf8);
+      } else if (auraType === "snow") {
+        // Glowing pastel-blue snow crystals
+        for (let i = 0; i < 6; i++) {
+          const sp = new THREE.Sprite(
+            new THREE.SpriteMaterial({ map: spriteTextures.snow, transparent: true, opacity: 0.95, depthWrite: false })
+          );
+          sp.scale.set(0.44, 0.44, 1);
+          auraGroup.add(sp);
+          auraObjects.push({ obj: sp, angle: (i / 6) * Math.PI * 2, radius: 0.52, speed: 2.2, type: "snow" });
+        }
+        frogVisuals.halo.material.color.setHex(0xbae6fd);
+      } else if (auraType === "music") {
+        // Bouncy colorful musical notes
+        for (let i = 0; i < 5; i++) {
+          const sp = new THREE.Sprite(
+            new THREE.SpriteMaterial({
+              map: i % 2 === 0 ? spriteTextures.note1 : spriteTextures.note2,
+              transparent: true,
+              opacity: 0.98,
+              depthWrite: false
+            })
+          );
+          sp.scale.set(0.5, 0.5, 1);
+          auraGroup.add(sp);
+          auraObjects.push({ obj: sp, angle: (i / 5) * Math.PI * 2, radius: 0.54, speed: 2.6, type: "music" });
+        }
+        frogVisuals.halo.material.color.setHex(0xf472b6);
+      }
+    }
+
+    // Create Bonus Combo Piñata Star hovering above the correct lily pad on 3+ streak
+    function updatePinataStar() {
+      if (pinataGroup) {
+        scene.remove(pinataGroup);
+        pinataGroup = null;
+      }
+      state.pinataActive = false;
+
+      if (state.screen !== "playing" || state.combo < 2) return;
+
+      const lvl = GAME_LEVELS[state.levelIdx];
+      const q = lvl.questions[state.questionIdx];
+      const targetPad = answerPads[q.correctIndex];
+      if (!targetPad) return;
+
+      const group = new THREE.Group();
+      const colors = [0xf472b6, 0xfde047, 0x38bdf8, 0x4ade80, 0xc084fc];
+      const core = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.46, 0),
+        new THREE.MeshStandardMaterial({
+          color: 0xfde047,
+          emissive: 0xf472b6,
+          emissiveIntensity: 0.55,
+          roughness: 0.25
+        })
+      );
+      group.add(core);
+
+      // Pastel ribbon streamers on Piñata Star
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        const ribbon = new THREE.Mesh(
+          new THREE.BoxGeometry(0.1, 0.5, 0.04),
+          new THREE.MeshBasicMaterial({ color: colors[i] })
+        );
+        ribbon.position.set(Math.cos(a) * 0.26, -0.45, Math.sin(a) * 0.26);
+        group.add(ribbon);
+      }
+
+      const glow = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: spriteTextures.star, transparent: true, opacity: 0.8, depthWrite: false })
+      );
+      glow.scale.set(1.4, 1.4, 1);
+      group.add(glow);
+
+      group.position.set(targetPad.basePos.x, 2.35, targetPad.basePos.z);
+      scene.add(group);
+      pinataGroup = group;
+      state.pinataActive = true;
+    }
+
+    // Build Pond Environment (Water, Stones, Cattails, Lotuses, Fireflies)
+    function initThreeScene() {
+      initSpriteTextures();
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(POND_PALETTES[0].sky);
+      scene.fog = new THREE.FogExp2(POND_PALETTES[0].sky, 0.032);
+
+      const w = dom.container.clientWidth || window.innerWidth;
+      const h = dom.container.clientHeight || window.innerHeight;
+
+      camera = new THREE.PerspectiveCamera(44, w / h, 0.1, 100);
+      camera.position.set(0, 9.6, 11.4);
+      camera.lookAt(0, 0.2, 0.4);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+      dom.container.appendChild(renderer.domElement);
+
+      raycaster = new THREE.Raycaster();
+      pointer = new THREE.Vector2();
+
+      // Soft Kid-Friendly Lighting (No harsh glare)
+      hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x0f3848, 0.95);
+      scene.add(hemiLight);
+
+      dirLight = new THREE.DirectionalLight(0xfffbeb, 1.05);
+      dirLight.position.set(6, 14, 8);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 1024;
+      dirLight.shadow.mapSize.height = 1024;
+      dirLight.shadow.camera.near = 1;
+      dirLight.shadow.camera.far = 35;
+      dirLight.shadow.camera.left = -12;
+      dirLight.shadow.camera.right = 12;
+      dirLight.shadow.camera.top = 12;
+      dirLight.shadow.camera.bottom = -12;
+      scene.add(dirLight);
+
+      pondGlowLight = new THREE.PointLight(0x67e8f9, 0.75, 22);
+      pondGlowLight.position.set(0, 2.5, 0);
+      scene.add(pondGlowLight);
+
+      // Animated Rippling 3D Pond Water
+      waterGeo = new THREE.PlaneGeometry(46, 36, 48, 36);
+      waterGeo.rotateX(-Math.PI / 2);
+      waterOrigZ = new Float32Array(waterGeo.attributes.position.count);
+      for (let i = 0; i < waterOrigZ.length; i++) {
+        waterOrigZ[i] = waterGeo.attributes.position.getY(i);
+      }
+      const waterMat = new THREE.MeshStandardMaterial({
+        color: POND_PALETTES[0].water,
+        emissive: POND_PALETTES[0].deep,
+        emissiveIntensity: 0.35,
+        roughness: 0.22,
+        metalness: 0.18,
+        flatShading: true
+      });
+      waterMesh = new THREE.Mesh(waterGeo, waterMat);
+      waterMesh.receiveShadow = true;
+      scene.add(waterMesh);
+
+      // Decorative Pond Stones
+      const stoneMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.8 });
+      const stonePositions = [
+        [-8.5, 0.1, 3.8, 1.4], [8.7, 0.1, 3.5, 1.5],
+        [-9.2, 0.1, -3.5, 1.3], [9.4, 0.1, -3.2, 1.35],
+        [-6.8, 0.05, -6.4, 1.1], [7.0, 0.05, -6.2, 1.2]
+      ];
+      stonePositions.forEach(([sx, sy, sz, sc]) => {
+        const s = new THREE.Mesh(new THREE.DodecahedronGeometry(sc, 1), stoneMat);
+        s.scale.set(1.2, 0.55, 0.9);
+        s.position.set(sx, sy, sz);
+        s.receiveShadow = true;
+        scene.add(s);
+      });
+
+      // Swaying 3D Cattails / Reeds along the left and right pond banks
+      const reedMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.6 });
+      const topMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 });
+      const bankCoords = [
+        [-9.4, 2.2], [-9.8, 0.2], [-9.1, -1.8], [-8.4, -4.6],
+        [9.4, 2.0], [9.8, 0.0], [9.1, -2.0], [8.5, -4.5]
+      ];
+      bankCoords.forEach(([rx, rz], idx) => {
+        const fg = new THREE.Group();
+        fg.position.set(rx, -0.2, rz);
+        for (let k = 0; k < 2; k++) {
+          const hReed = 2.4 + (idx % 3) * 0.45 + k * 0.35;
+          const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, hReed, 6), reedMat);
+          stalk.position.set((k - 0.5) * 0.35, hReed * 0.5, (k - 0.5) * 0.25);
+          stalk.rotation.z = (rx < 0 ? -0.08 : 0.08);
+          fg.add(stalk);
+
+          const head = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.55, 8), topMat);
+          head.position.set(stalk.position.x, hReed - 0.35, stalk.position.z);
+          fg.add(head);
+        }
+        scene.add(fg);
+        foliageGroups.push({ group: fg, phase: idx * 0.9 });
+      });
+
+      // Ambient Floating 3D Lotus Flowers
+      const lotusSpots = [[-6.5, 1.5], [6.6, 1.3], [-4.5, -5.2], [4.6, -5.0]];
+      lotusSpots.forEach(([lx, lz], i) => {
+        const l = createLotus3D(POND_PALETTES[0].lotus, 0.9);
+        l.position.set(lx, 0.06, lz);
+        scene.add(l);
+        lotusGroups.push({ group: l, baseY: 0.06, phase: i * 1.4 });
+      });
+
+      // Gentle Fireflies / Ambient Sparkles
+      const ffCount = 48;
+      const ffGeo = new THREE.BufferGeometry();
+      const ffPos = new Float32Array(ffCount * 3);
+      for (let i = 0; i < ffCount; i++) {
+        const x = (Math.random() - 0.5) * 18;
+        const y = 0.6 + Math.random() * 3.8;
+        const z = (Math.random() - 0.5) * 14;
+        ffPos[i * 3] = x;
+        ffPos[i * 3 + 1] = y;
+        ffPos[i * 3 + 2] = z;
+        fireflyData.push({ bx: x, by: y, bz: z, speed: 0.6 + Math.random() * 1.2, phase: Math.random() * Math.PI * 2 });
+      }
+      ffGeo.setAttribute("position", new THREE.BufferAttribute(ffPos, 3));
+      const ffMat = new THREE.PointsMaterial({
+        color: 0xfef08a,
+        size: 0.24,
+        transparent: true,
+        opacity: 0.85,
+        map: spriteTextures.spark,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      fireflyPoints = new THREE.Points(ffGeo, ffMat);
+      scene.add(fireflyPoints);
+
+      // Home Lily Pad (Foreground)
+      const homePad = createLilyPadMesh(1.55, POND_PALETTES[0].pad, POND_PALETTES[0].padRim, true);
+      homePad.group.position.set(0, 0.08, 4.3);
+      scene.add(homePad.group);
+      homePadGroup = homePad;
+
+      // 4 Interactive Answer Lily Pads arranged in a curved 3D arc
+      const padArc = [
+        { x: -5.1, z: -0.9 },
+        { x: -1.75, z: -2.45 },
+        { x: 1.75, z: -2.45 },
+        { x: 5.1, z: -0.9 }
+      ];
+      answerPads = padArc.map((p, idx) => {
+        const built = createLilyPadMesh(1.38, POND_PALETTES[0].pad, POND_PALETTES[0].padRim, false);
+        built.group.position.set(p.x, 0.08, p.z);
+        built.padMesh.userData.padIndex = idx;
+        built.rimRing.userData.padIndex = idx;
+
+        // Floating Billboard Answer Badge
+        const badgeMat = new THREE.SpriteMaterial({
+          map: createAnswerBadgeTexture("?", false),
+          transparent: true,
+          depthTest: false
+        });
+        const badge = new THREE.Sprite(badgeMat);
+        badge.scale.set(2.35, 1.05, 1);
+        badge.position.set(0, 1.05, 0);
+        badge.userData.padIndex = idx;
+        built.group.add(badge);
+
+        scene.add(built.group);
+        return {
+          ...built,
+          index: idx,
+          badgeSprite: badge,
+          basePos: new THREE.Vector3(p.x, 0.08, p.z),
+          bobOffset: idx * 1.4,
+          dip: 0
+        };
+      });
+
+      // Add Ribbit the 3D Frog
+      frogGroup = createFrog3D();
+      frogGroup.position.copy(frogPhys.homePos);
+      frogGroup.rotation.y = Math.PI;
+      scene.add(frogGroup);
+      rebuildWandAura(state.aura);
+
+      // Resize handler
+      window.addEventListener("resize", handleResize);
+
+      // Mouse & Touch interaction on 3D Canvas (Raycasting + gentle 2.5D camera drag)
+      const cvs = renderer.domElement;
+      cvs.addEventListener("pointerdown", onCanvasPointerDown);
+      cvs.addEventListener("pointermove", onCanvasPointerMove);
+      window.addEventListener("pointerup", onCanvasPointerUp);
+    }
+
+    function handleResize() {
+      if (!renderer || !camera) return;
+      const w = dom.container.clientWidth || window.innerWidth;
+      const h = dom.container.clientHeight || window.innerHeight;
+      camera.aspect = w / h;
+      // Pull camera slightly further back on narrow portrait mobile screens so all 4 pads stay comfortably framed
+      const portraitZoom = w < 640 ? 1.38 : (w < 900 ? 1.15 : 1.0);
+      camera.fov = 44 * portraitZoom;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    function applyLevelPalette(levelObj) {
+      const pal = levelObj.palette;
+      scene.background.setHex(pal.sky);
+      scene.fog.color.setHex(pal.sky);
+      waterMesh.material.color.setHex(pal.water);
+      waterMesh.material.emissive.setHex(pal.deep);
+      pondGlowLight.color.setHex(pal.padRim);
+      fireflyPoints.material.color.setHex(pal.firefly);
+
+      homePadGroup.mat.color.setHex(pal.pad);
+      homePadGroup.mat.emissive.setHex(pal.pad);
+      homePadGroup.ringMat.color.setHex(pal.padRim);
+
+      answerPads.forEach((p) => {
+        p.mat.color.setHex(pal.pad);
+        p.mat.emissive.setHex(pal.pad);
+        p.ringMat.color.setHex(pal.padRim);
+      });
+
+      // Golden Frog + Crown on Level 10 & Level 15!
+      const isGold = !!pal.golden;
+      frogVisuals.bodyMat.color.setHex(isGold ? 0xf59e0b : 0x22c55e);
+      frogVisuals.bodyMat.emissive.setHex(isGold ? 0xb45309 : 0x16a34a);
+      frogVisuals.bellyMat.color.setHex(isGold ? 0xfef08a : 0xbbf7d0);
+      frogVisuals.outlineMat.color.setHex(isGold ? 0xfef08a : 0xa7f3d0);
+      crownGroup.visible = isGold;
+    }
+
+    function updateAnswerPadBadges() {
+      const lvl = GAME_LEVELS[state.levelIdx];
+      const q = lvl.questions[state.questionIdx];
+      const isGold = !!lvl.palette.golden;
+
+      answerPads.forEach((pad, idx) => {
+        const label = q.options[idx];
+        if (pad.badgeSprite.material.map) {
+          pad.badgeSprite.material.map.dispose();
+        }
+        pad.badgeSprite.material.map = createAnswerBadgeTexture(label, isGold);
+        pad.badgeSprite.material.needsUpdate = true;
+      });
+    }
+
+    // ========================================================================
+    // 6. KID-FRIENDLY TRAILS, AFTERIMAGES, CONFETTI/CANDY BURSTS & POP-UPS
+    // ========================================================================
+
+    // Project 3D world position to 2D screen coordinates for Comic Pop-Ups
+    function projectToScreen(worldPos) {
+      const v = worldPos.clone().project(camera);
+      const w = dom.container.clientWidth || window.innerWidth;
+      const h = dom.container.clientHeight || window.innerHeight;
+      return {
+        x: (v.x * 0.5 + 0.5) * w,
+        y: (-v.y * 0.5 + 0.5) * h
+      };
+    }
+
+    function spawnComicPopup(text, worldPos, color = "#fde047") {
+      const pt = projectToScreen(worldPos);
+      const el = document.createElement("div");
+      el.className = "comic-popup";
+      el.textContent = text;
+      el.style.left = `${Math.max(70, Math.min(window.innerWidth - 70, pt.x))}px`;
+      el.style.top = `${Math.max(80, Math.min(window.innerHeight - 90, pt.y))}px`;
+      el.style.color = color;
+      el.style.setProperty("--rot-start", `${(Math.random() * 24 - 12).toFixed(1)}deg`);
+      el.style.setProperty("--rot-mid", `${(Math.random() * 14 - 7).toFixed(1)}deg`);
+      el.style.setProperty("--rot-end", `${(Math.random() * 10 - 5).toFixed(1)}deg`);
+      dom.comicLayer.appendChild(el);
+      setTimeout(() => el.remove(), 980);
+    }
+
+    function spawnBonusPopup(text, worldPos) {
+      const pt = projectToScreen(worldPos);
+      const el = document.createElement("div");
+      el.className = "bonus-popup";
+      el.textContent = text;
+      el.style.left = `${pt.x}px`;
+      el.style.top = `${pt.y - 28}px`;
+      dom.comicLayer.appendChild(el);
+      setTimeout(() => el.remove(), 1260);
+    }
+
+    // Spawn a Colorful Semi-Transparent 3D Cartoon Afterimage Silhouette of Ribbit
+    const AFTERIMAGE_COLORS = [0x38bdf8, 0xfde047, 0xf472b6, 0x4ade80, 0xc084fc];
+    function spawnCartoonAfterimage(pos, yaw, scaleVec, colorIndex) {
+      const col = AFTERIMAGE_COLORS[colorIndex % AFTERIMAGE_COLORS.length];
+      const ghostMat = new THREE.MeshBasicMaterial({
+        color: col,
+        transparent: true,
+        opacity: 0.58,
+        depthWrite: false
+      });
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.66, 12, 10), ghostMat);
+      body.scale.set(1.06, 0.85, 1.02);
+      body.position.y = 0.55;
+      g.add(body);
+      [-0.31, 0.31].forEach((ex) => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), ghostMat);
+        eye.position.set(ex, 1.06, 0.26);
+        g.add(eye);
+      });
+      g.position.copy(pos);
+      g.rotation.y = yaw;
+      g.scale.copy(scaleVec);
+      scene.add(g);
+      afterimages.push({ group: g, mat: ghostMat, life: 0, maxLife: 0.48 });
+    }
+
+    // Smooth 3D Rainbow & Pastel Slash Ribbon along the jump arc
+    function createRainbowRibbon() {
+      const maxPts = 28;
+      const positions = new Float32Array(maxPts * 2 * 3);
+      const colors = new Float32Array(maxPts * 2 * 3);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+
+      const indices = [];
+      for (let i = 0; i < maxPts - 1; i++) {
+        const a = i * 2, b = i * 2 + 1, c = (i + 1) * 2, d = (i + 1) * 2 + 1;
+        indices.push(a, b, c, b, d, c);
+      }
+      geo.setIndex(indices);
+      geo.setDrawRange(0, 0);
+
+      const mat = new THREE.MeshBasicMaterial({
+        vertexColors: true,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.86,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.frustumCulled = false;
+      scene.add(mesh);
+      const ribbon = { mesh, geo, mat, points: [], maxPts, fading: false, life: 0, maxLife: 0.55 };
+      rainbowRibbons.push(ribbon);
+      return ribbon;
+    }
+
+    function appendRainbowRibbonPoint(ribbon, centerPos) {
+      if (!ribbon) return;
+      ribbon.points.push(centerPos.clone());
+      if (ribbon.points.length > ribbon.maxPts) ribbon.points.shift();
+
+      const posAttr = ribbon.geo.attributes.position;
+      const colAttr = ribbon.geo.attributes.color;
+      const count = ribbon.points.length;
+      const col = new THREE.Color();
+
+      for (let i = 0; i < count; i++) {
+        const p = ribbon.points[i];
+        const t = count > 1 ? i / (count - 1) : 1;
+        const halfWidth = 0.42 * Math.sin(t * Math.PI * 0.9 + 0.1);
+        posAttr.setXYZ(i * 2, p.x - halfWidth * 0.7, p.y + halfWidth, p.z);
+        posAttr.setXYZ(i * 2 + 1, p.x + halfWidth * 0.7, p.y - halfWidth * 0.4, p.z);
+
+        // Bright pastel rainbow spectrum
+        col.setHSL((t * 0.85 + performance.now() * 0.0004) % 1.0, 0.95, 0.72);
+        colAttr.setXYZ(i * 2, col.r, col.g, col.b);
+        colAttr.setXYZ(i * 2 + 1, col.r, col.g, col.b);
+      }
+      posAttr.needsUpdate = true;
+      colAttr.needsUpdate = true;
+      ribbon.geo.setDrawRange(0, Math.max(0, (count - 1) * 6));
+    }
+
+    // Starlight, Bubbles, Petals & Elemental Trail Particles behind Jumping Frog / Wand
+    function spawnTrailSparkle(pos) {
+      const auraPool = {
+        lightning: [spriteTextures.star, spriteTextures.spark],
+        water: [spriteTextures.bubble, spriteTextures.spark],
+        snow: [spriteTextures.snow, spriteTextures.star],
+        music: [spriteTextures.note1, spriteTextures.note2, spriteTextures.petal]
+      };
+      const pool = auraPool[state.aura] || [spriteTextures.star, spriteTextures.bubble, spriteTextures.petal];
+      const tex = pool[Math.floor(Math.random() * pool.length)];
+
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.95, depthWrite: false });
+      const sp = new THREE.Sprite(mat);
+      const sz = 0.28 + Math.random() * 0.28;
+      sp.scale.set(sz, sz, 1);
+      sp.position.set(
+        pos.x + (Math.random() - 0.5) * 0.7,
+        pos.y + (Math.random() - 0.5) * 0.5,
+        pos.z + (Math.random() - 0.5) * 0.7
+      );
+      scene.add(sp);
+      particles.push({
+        mesh: sp,
+        vel: new THREE.Vector3((Math.random() - 0.5) * 1.4, 0.6 + Math.random() * 1.4, (Math.random() - 0.5) * 1.4),
+        gravity: -0.6,
+        spin: 0,
+        life: 0,
+        maxLife: 0.55 + Math.random() * 0.35,
+        isSprite: true,
+        baseScale: sz
+      });
+    }
+
+    // Exuberant Confetti, Hearts, Bubbles & Candy Burst on Correct Impact!
+    function spawnConfettiAndCandyBurst(origin, isSuperPinata = false) {
+      const countMult = isSuperPinata ? 1.8 : 1.0;
+      const pastelColors = [0xf472b6, 0xfde047, 0x38bdf8, 0x4ade80, 0xc084fc, 0xfb923c];
+
+      // 1. Tumbling 3D Confetti Squares
+      const confettiCount = Math.floor(26 * countMult);
+      for (let i = 0; i < confettiCount; i++) {
+        const col = pastelColors[i % pastelColors.length];
+        const mesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.22, 0.22),
+          new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: 1 })
+        );
+        mesh.position.set(origin.x, origin.y + 0.5, origin.z);
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 2.0 + Math.random() * 4.5;
+        scene.add(mesh);
+        particles.push({
+          mesh,
+          vel: new THREE.Vector3(Math.cos(ang) * spd, 4.2 + Math.random() * 4.5, Math.sin(ang) * spd),
+          gravity: -9.8,
+          spin: 8 + Math.random() * 8,
+          life: 0,
+          maxLife: 1.05 + Math.random() * 0.45,
+          isSprite: false,
+          baseScale: 1
+        });
+      }
+
+      // 2. Floating Hearts, Bubbles, Stars & Candy Pieces
+      const spriteList = [spriteTextures.heart, spriteTextures.bubble, spriteTextures.candy, spriteTextures.star, spriteTextures.petal];
+      const spriteCount = Math.floor(18 * countMult);
+      for (let i = 0; i < spriteCount; i++) {
+        const tex = spriteList[i % spriteList.length];
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 1, depthWrite: false }));
+        const sz = 0.42 + Math.random() * 0.34;
+        sp.scale.set(sz, sz, 1);
+        sp.position.set(origin.x, origin.y + 0.55, origin.z);
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 1.6 + Math.random() * 3.8;
+        scene.add(sp);
+        particles.push({
+          mesh: sp,
+          vel: new THREE.Vector3(Math.cos(ang) * spd, 3.0 + Math.random() * 3.8, Math.sin(ang) * spd),
+          gravity: -3.2,
+          spin: 0,
+          life: 0,
+          maxLife: 1.15 + Math.random() * 0.45,
+          isSprite: true,
+          baseScale: sz
+        });
+      }
+
+      // 3. Expanding Magical Ring on Pad
+      spawnRippleRing(origin, isSuperPinata ? 0xf472b6 : 0xfde047, 1.0);
+    }
+
+    function spawnWaterSplash(origin) {
+      spawnRippleRing(origin, 0x67e8f9, 1.2);
+      spawnRippleRing(origin, 0xe0f2fe, 0.7);
+      for (let i = 0; i < 24; i++) {
+        const sp = new THREE.Sprite(
+          new THREE.SpriteMaterial({ map: spriteTextures.bubble, transparent: true, opacity: 0.95, depthWrite: false })
+        );
+        const sz = 0.25 + Math.random() * 0.35;
+        sp.scale.set(sz, sz, 1);
+        sp.position.set(origin.x, 0.25, origin.z);
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 1.5 + Math.random() * 3.4;
+        scene.add(sp);
+        particles.push({
+          mesh: sp,
+          vel: new THREE.Vector3(Math.cos(ang) * spd, 3.5 + Math.random() * 3.2, Math.sin(ang) * spd),
+          gravity: -11.5,
+          spin: 0,
+          life: 0,
+          maxLife: 0.75 + Math.random() * 0.3,
+          isSprite: true,
+          baseScale: sz
+        });
+      }
+    }
+
+    function spawnRippleRing(origin, colorHex, speedMult = 1) {
+      const mesh = new THREE.Mesh(
+        new THREE.RingGeometry(0.45, 0.65, 32),
+        new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
+      );
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.set(origin.x, 0.14, origin.z);
+      scene.add(mesh);
+      particles.push({
+        mesh,
+        vel: new THREE.Vector3(0, 0, 0),
+        gravity: 0,
+        spin: 0,
+        life: 0,
+        maxLife: 0.75,
+        isRipple: true,
+        speedMult
+      });
+    }
+
+    // ========================================================================
+    // 7. INPUT HANDLING (3D RAYCASTING + CAMERA DRAG + KEYBOARD)
+    // ========================================================================
+    function getRayHitPad(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+
+      const targets = [];
+      answerPads.forEach((p) => targets.push(p.padMesh, p.rimRing, p.badgeSprite));
+      const hits = raycaster.intersectObjects(targets, false);
+      if (hits.length > 0 && hits[0].object.userData.padIndex !== undefined) {
+        return hits[0].object.userData.padIndex;
+      }
+      return -1;
+    }
+
+    function onCanvasPointerDown(e) {
+      camOrbit.dragging = true;
+      camOrbit.lastX = e.clientX;
+      camOrbit.lastY = e.clientY;
+      camOrbit.dragDist = 0;
+    }
+
+    function onCanvasPointerMove(e) {
+      if (camOrbit.dragging) {
+        const dx = e.clientX - camOrbit.lastX;
+        const dy = e.clientY - camOrbit.lastY;
+        camOrbit.dragDist += Math.hypot(dx, dy);
+        camOrbit.lastX = e.clientX;
+        camOrbit.lastY = e.clientY;
+        camOrbit.targetAzimuth = Math.max(-0.42, Math.min(0.42, camOrbit.targetAzimuth - dx * 0.0032));
+        camOrbit.targetElev = Math.max(-0.22, Math.min(0.28, camOrbit.targetElev + dy * 0.0025));
+      }
+
+      if (state.screen === "playing" && !state.isPaused && !state.inputLocked) {
+        const hitIdx = getRayHitPad(e.clientX, e.clientY);
+        state.hoveredPadIdx = hitIdx;
+        renderer.domElement.style.cursor = hitIdx >= 0 ? "pointer" : (camOrbit.dragging ? "grabbing" : "grab");
+      } else {
+        state.hoveredPadIdx = -1;
+        renderer.domElement.style.cursor = camOrbit.dragging ? "grabbing" : "grab";
+      }
+    }
+
+    function onCanvasPointerUp(e) {
+      if (!camOrbit.dragging) return;
+      const wasClick = camOrbit.dragDist < 12;
+      camOrbit.dragging = false;
+      if (wasClick && state.screen === "playing" && !state.isPaused && !state.inputLocked) {
+        const hitIdx = getRayHitPad(e.clientX, e.clientY);
+        if (hitIdx >= 0) selectLilyPad(hitIdx);
+      }
+    }
+
+    // ========================================================================
+    // 8. CORE GAMEPLAY FLOW & ANSWER EVALUATION
+    // ========================================================================
+    function selectLilyPad(padIdx) {
+      if (state.screen !== "playing" || state.isPaused || state.inputLocked) return;
+      if (frogPhys.state !== "idle") return;
+      const pad = answerPads[padIdx];
+      if (!pad) return;
+
+      state.inputLocked = true;
+      updateAnswerButtonsDisabled(true);
+
+      frogPhys.state = "anticipation";
+      frogPhys.timer = 0;
+      frogPhys.startPos.copy(frogPhys.pos);
+      frogPhys.targetPos.set(pad.basePos.x, 0.35, pad.basePos.z);
+      frogPhys.jumpProgress = 0;
+      frogPhys.targetedPadIdx = padIdx;
+      frogPhys.lastAfterimageT = 0;
+
+      // Face target lily pad
+      frogPhys.yaw = Math.atan2(frogPhys.targetPos.x - frogPhys.startPos.x, frogPhys.targetPos.z - frogPhys.startPos.z);
+
+      sound.playRibbit();
+    }
+
+    function evaluateLanding(padIdx) {
+      const lvl = GAME_LEVELS[state.levelIdx];
+      const q = lvl.questions[state.questionIdx];
+      const isCorrect = padIdx === q.correctIndex;
+      const pad = answerPads[padIdx];
+      if (pad) pad.dip = -0.35;
+
+      if (isCorrect) {
+        state.combo++;
+        const isSuperPinata = state.pinataActive;
+        const basePts = 100;
+        const comboBonus = isSuperPinata ? 50 * Math.min(state.combo, 5) : (state.combo >= 2 ? 25 : 0);
+        const totalGain = basePts + comboBonus;
+
+        state.score += totalGain;
+        if (state.score > state.highScore) {
+          state.highScore = state.score;
+          saveProgress();
+        }
+
+        if (isSuperPinata) {
+          sound.playComboFanfare();
+          if (pinataGroup) {
+            scene.remove(pinataGroup);
+            pinataGroup = null;
+          }
+          state.pinataActive = false;
+        } else {
+          sound.playCorrect();
+        }
+        sound.playLand();
+
+        spawnConfettiAndCandyBurst(frogPhys.pos, isSuperPinata);
+
+        const impactWords = isSuperPinata
+          ? ["PIÑATA POW!", "SWEET COMBO!", "SUPER ZAP!"]
+          : ["POW!", "ZAP!", "YAY!", "SWEET!", "PRIME!"];
+        const impactColors = ["#fde047", "#f472b6", "#38bdf8", "#4ade80"];
+        spawnComicPopup(
+          impactWords[Math.floor(Math.random() * impactWords.length)],
+          new THREE.Vector3(frogPhys.pos.x, 1.9, frogPhys.pos.z),
+          impactColors[Math.floor(Math.random() * impactColors.length)]
+        );
+        spawnBonusPopup(`+${totalGain} PTS!`, new THREE.Vector3(frogPhys.pos.x, 1.3, frogPhys.pos.z));
+
+        frogPhys.state = "landing";
+        frogPhys.timer = 0;
+        frogPhys.scale.set(1.38, 0.65, 1.38);
+        frogPhys.wandSwing = 1.0;
+
+        renderHUD();
+
+        // Advance to next question or Level Clear
+        setTimeout(() => {
+          if (state.screen !== "playing") return;
+          if (state.questionIdx + 1 < lvl.questions.length) {
+            state.questionIdx++;
+            resetFrogHome();
+            renderHUD();
+            updateAnswerPadBadges();
+            updatePinataStar();
+          } else {
+            // Level Completed!
+            sound.playLevelComplete();
+            if (state.levelIdx + 1 < GAME_LEVELS.length) {
+              state.unlockedLevel = Math.max(state.unlockedLevel, state.levelIdx + 2);
+              saveProgress();
+              showScreen("level-clear");
+            } else {
+              state.unlockedLevel = GAME_LEVELS.length;
+              saveProgress();
+              showScreen("victory-all");
+            }
+          }
+        }, 1150);
+
+      } else {
+        // Wrong Lily Pad -> Splash!
+        state.combo = 0;
+        state.lives = Math.max(0, state.lives - 1);
+        sound.playSplash();
+        spawnWaterSplash(frogPhys.pos);
+        spawnComicPopup(
+          Math.random() > 0.5 ? "SPLASH!" : "OOPS!",
+          new THREE.Vector3(frogPhys.pos.x, 1.6, frogPhys.pos.z),
+          "#67e8f9"
+        );
+
+        frogPhys.state = "falling";
+        frogPhys.timer = 0;
+        renderHUD();
+
+        setTimeout(() => {
+          if (state.lives <= 0) {
+            showScreen("game-over");
+          } else {
+            dom.explainText.textContent = q.explanation;
+            dom.modalExplain.classList.remove("hidden");
+          }
+        }, 680);
+      }
+    }
+
+    function resetFrogHome() {
+      frogPhys.pos.copy(frogPhys.homePos);
+      frogPhys.scale.set(1, 1, 1);
+      frogPhys.yaw = Math.PI;
+      frogPhys.pitch = 0;
+      frogPhys.state = "idle";
+      frogPhys.timer = 0;
+      state.inputLocked = false;
+      updateAnswerButtonsDisabled(false);
+    }
+
+    // ========================================================================
+    // 9. UI & HUD RENDERING
+    // ========================================================================
+    function hideAllModals() {
+      [
+        dom.modalMenu, dom.modalLevels, dom.modalPause, dom.modalExplain,
+        dom.modalClear, dom.modalGameOver, dom.modalVictory, dom.modalHelp
+      ].forEach((m) => m.classList.add("hidden"));
+    }
+
+    function showScreen(screenName) {
+      state.screen = screenName;
+      state.isPaused = false;
+      hideAllModals();
+
+      const playing = screenName === "playing";
+      dom.qBanner.classList.toggle("hidden", !playing);
+      dom.bottomHud.classList.toggle("hidden", !playing);
+      dom.btnPause.classList.toggle("hidden", !playing);
+
+      if (screenName === "menu") {
+        dom.menuUnlockedCount.textContent = state.unlockedLevel;
+        if (state.highScore > 0) {
+          dom.menuHighscoreWrap.classList.remove("hidden");
+          dom.menuHighscore.textContent = state.highScore;
+        }
+        dom.modalMenu.classList.remove("hidden");
+      } else if (screenName === "level-select") {
+        buildLevelSelectGrid();
+        dom.modalLevels.classList.remove("hidden");
+      } else if (screenName === "level-clear") {
+        const lvl = GAME_LEVELS[state.levelIdx];
+        dom.clearSubtitle.textContent = `Ribbit conquered Level ${lvl.levelNumber}: ${lvl.title}!`;
+        dom.clearScore.textContent = state.score;
+        dom.clearLives.textContent = `${state.lives}/5`;
+        dom.modalClear.classList.remove("hidden");
+      } else if (screenName === "game-over") {
+        dom.gameoverScore.textContent = state.score;
+        dom.modalGameOver.classList.remove("hidden");
+      } else if (screenName === "victory-all") {
+        dom.victoryScore.textContent = state.score;
+        crownGroup.visible = true;
+        dom.modalVictory.classList.remove("hidden");
+      }
+
+      renderHUD();
+    }
+
+    function renderHUD() {
+      const lvl = GAME_LEVELS[state.levelIdx];
+      const q = lvl.questions[state.questionIdx];
+
+      dom.levelBadge.textContent = `Lvl ${lvl.levelNumber}/15`;
+      dom.levelTitle.textContent = lvl.title;
+      dom.score.textContent = state.score;
+
+      // Hearts
+      dom.hearts.innerHTML = "";
+      for (let i = 0; i < 5; i++) {
+        const span = document.createElement("span");
+        span.className = "text-base sm:text-lg transition-transform duration-200 " + (i < state.lives ? "scale-100" : "opacity-25 grayscale scale-90");
+        span.textContent = "❤️";
+        dom.hearts.appendChild(span);
+      }
+
+      // Combo badge
+      if (state.combo >= 2 && state.screen === "playing") {
+        dom.comboBadge.classList.remove("hidden");
+        dom.comboBadge.classList.add("flex");
+        dom.comboText.textContent = state.combo >= 3 ? `x${state.combo} PIÑATA!` : `x${state.combo}`;
+      } else {
+        dom.comboBadge.classList.add("hidden");
+        dom.comboBadge.classList.remove("flex");
+      }
+
+      // Question text & bottom buttons
+      dom.qProgress.textContent = `Question ${state.questionIdx + 1} of ${lvl.questions.length} • ${lvl.palette.name}`;
+      dom.qHint.textContent = `💡 ${q.subHint}`;
+      dom.qPrompt.textContent = q.prompt;
+
+      dom.answerButtons.innerHTML = "";
+      const btnColors = [
+        "from-emerald-500 to-teal-600",
+        "from-sky-500 to-blue-600",
+        "from-violet-500 to-purple-600",
+        "from-pink-500 to-rose-600"
+      ];
+      q.options.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.className = `btn-bubble rounded-xl py-2 px-2.5 bg-gradient-to-b ${btnColors[idx]} text-white font-display font-bold flex flex-col items-center justify-center leading-tight`;
+        btn.disabled = state.inputLocked;
+        btn.innerHTML = `
+          <span class="text-[10px] uppercase tracking-wider text-white/80">Pad ${idx + 1}</span>
+          <span class="text-sm sm:text-base font-extrabold truncate max-w-full">${opt}</span>
+        `;
+        btn.addEventListener("click", () => selectLilyPad(idx));
+        dom.answerButtons.appendChild(btn);
+      });
+
+      dom.btnSound.textContent = state.soundEnabled ? "🔊" : "🔇";
+    }
+
+    function updateAnswerButtonsDisabled(disabled) {
+      const btns = dom.answerButtons.querySelectorAll("button");
+      btns.forEach((b) => (b.disabled = disabled));
+    }
+
+    function buildLevelSelectGrid() {
+      dom.levelsGrid.innerHTML = "";
+      GAME_LEVELS.forEach((lvl, idx) => {
+        const locked = lvl.levelNumber > state.unlockedLevel;
+        const btn = document.createElement("button");
+        btn.disabled = locked;
+        btn.className = `btn-bubble p-2.5 rounded-2xl border text-center flex flex-col items-center justify-between min-h-[82px] ${
+          locked
+            ? "bg-slate-900/60 border-slate-800 text-slate-500"
+            : lvl.palette.golden
+              ? "bg-gradient-to-b from-amber-500/30 to-amber-900/50 border-amber-400/60 text-amber-200"
+              : "bg-slate-800/85 hover:bg-emerald-900/50 border-emerald-400/35 text-slate-100"
+        }`;
+        btn.innerHTML = `
+          <span class="font-display font-bold text-xs ${locked ? "text-slate-500" : "text-emerald-300"}">Lvl ${lvl.levelNumber}</span>
+          <span class="text-[11px] font-bold leading-tight my-1 line-clamp-2">${lvl.title}</span>
+          <span class="text-[10px]">${locked ? "🔒 Locked" : (lvl.palette.golden ? "👑 Boss" : "⭐⭐⭐")}</span>
+        `;
+        if (!locked) {
+          btn.addEventListener("click", () => startLevel(idx, true));
+        }
+        dom.levelsGrid.appendChild(btn);
+      });
+    }
+
+    function startLevel(levelIdx, resetScore = false) {
+      state.levelIdx = levelIdx;
+      state.questionIdx = 0;
+      state.lives = 5;
+      state.combo = 0;
+      if (resetScore) state.score = 0;
+      applyLevelPalette(GAME_LEVELS[levelIdx]);
+      resetFrogHome();
+      showScreen("playing");
+      updateAnswerPadBadges();
+      updatePinataStar();
+    }
+
+    function setAura(auraType) {
+      state.aura = auraType;
+      sound.playAuraSwitch();
+      rebuildWandAura(auraType);
+      document.querySelectorAll(".aura-pill").forEach((pill) => {
+        pill.classList.toggle("active", pill.dataset.aura === auraType);
+      });
+      // Quick sparkle burst around wand tip when switching!
+      wandGroup.getWorldPosition(wandTipPos);
+      wandTipPos.y += 1.0;
+      for (let i = 0; i < 8; i++) spawnTrailSparkle(wandTipPos);
+    }
+
+    function cycleAura() {
+      const list = ["lightning", "water", "snow", "music"];
+      const next = list[(list.indexOf(state.aura) + 1) % list.length];
+      setAura(next);
+    }
+
+    // ========================================================================
+    // 10. EVENT LISTENERS FOR BUTTONS & KEYBOARD
+    // ========================================================================
+    function bindUIEvents() {
+      document.getElementById("btn-play").addEventListener("click", () => startLevel(0, true));
+      document.getElementById("btn-level-select").addEventListener("click", () => showScreen("level-select"));
+      document.getElementById("btn-levels-back").addEventListener("click", () => showScreen("menu"));
+      document.getElementById("btn-menu-help").addEventListener("click", () => dom.modalHelp.classList.remove("hidden"));
+      dom.btnHelp.addEventListener("click", () => dom.modalHelp.classList.remove("hidden"));
+      document.getElementById("btn-help-close").addEventListener("click", () => dom.modalHelp.classList.add("hidden"));
+      document.getElementById("btn-help-ok").addEventListener("click", () => dom.modalHelp.classList.add("hidden"));
+
+      dom.btnSound.addEventListener("click", () => {
+        state.soundEnabled = !state.soundEnabled;
+        sound.enabled = state.soundEnabled;
+        saveProgress();
+        dom.btnSound.textContent = state.soundEnabled ? "🔊" : "🔇";
+      });
+
+      dom.btnPause.addEventListener("click", () => {
+        if (state.screen !== "playing") return;
+        state.isPaused = !state.isPaused;
+        dom.modalPause.classList.toggle("hidden", !state.isPaused);
+      });
+
+      document.getElementById("btn-resume").addEventListener("click", () => {
+        state.isPaused = false;
+        dom.modalPause.classList.add("hidden");
+      });
+      document.getElementById("btn-restart-level").addEventListener("click", () => {
+        dom.modalPause.classList.add("hidden");
+        startLevel(state.levelIdx, false);
+      });
+      document.getElementById("btn-pause-menu").addEventListener("click", () => showScreen("menu"));
+
+      document.getElementById("btn-explain-ok").addEventListener("click", () => {
+        dom.modalExplain.classList.add("hidden");
+        resetFrogHome();
+      });
+
+      document.getElementById("btn-next-level").addEventListener("click", () => {
+        startLevel(state.levelIdx + 1, false);
+      });
+
+      document.getElementById("btn-retry-level").addEventListener("click", () => {
+        startLevel(state.levelIdx, false);
+      });
+      document.getElementById("btn-gameover-menu").addEventListener("click", () => showScreen("menu"));
+      document.getElementById("btn-play-again").addEventListener("click", () => startLevel(0, true));
+
+      document.querySelectorAll(".aura-pill").forEach((pill) => {
+        pill.addEventListener("click", () => setAura(pill.dataset.aura));
+      });
+
+      // Keyboard shortcuts (1-4, A-D, E for Aura, P for Pause, Enter/Space for modals)
+      window.addEventListener("keydown", (e) => {
+        if (!dom.modalHelp.classList.contains("hidden")) {
+          if (e.key === "Escape" || e.key === "Enter") dom.modalHelp.classList.add("hidden");
+          return;
+        }
+        if (!dom.modalExplain.classList.contains("hidden")) {
+          if (e.key === "Enter" || e.key === " " || e.key === "Escape") {
+            dom.modalExplain.classList.add("hidden");
+            resetFrogHome();
+          }
+          return;
+        }
+        if (state.screen !== "playing") return;
+
+        const k = e.key.toLowerCase();
+        if (k === "p") {
+          state.isPaused = !state.isPaused;
+          dom.modalPause.classList.toggle("hidden", !state.isPaused);
+          return;
+        }
+        if (state.isPaused) return;
+        if (k === "e") cycleAura();
+        if (k === "1" || k === "a") selectLilyPad(0);
+        if (k === "2" || k === "b") selectLilyPad(1);
+        if (k === "3" || k === "c") selectLilyPad(2);
+        if (k === "4" || k === "d") selectLilyPad(3);
+      });
+    }
+
+    // ========================================================================
+    // 11. 60FPS ANIMATION LOOP
+    // ========================================================================
+    let lastTime = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000 || 0.016);
+      lastTime = now;
+      const t = now * 0.001;
+
+      // 1. Gentle 2.5D Camera Smooth Orbit
+      camOrbit.azimuth += (camOrbit.targetAzimuth - camOrbit.azimuth) * 0.08;
+      camOrbit.elev += (camOrbit.targetElev - camOrbit.elev) * 0.08;
+      const baseDist = 11.6;
+      camera.position.x = Math.sin(camOrbit.azimuth) * baseDist;
+      camera.position.z = Math.cos(camOrbit.azimuth) * baseDist;
+      camera.position.y = 9.6 + camOrbit.elev * 6.5;
+      camera.lookAt(0, 0.25, 0.35);
+
+      // 2. Animated Rippling Pond Water Waves
+      const posAttr = waterGeo.attributes.position;
+      for (let i = 0; i < posAttr.count; i++) {
+        const vx = posAttr.getX(i);
+        const vz = posAttr.getZ(i);
+        const wave = Math.sin(vx * 0.45 + t * 2.1) * 0.09 + Math.cos(vz * 0.5 + t * 1.7) * 0.08;
+        posAttr.setY(i, waterOrigZ[i] + wave);
+      }
+      posAttr.needsUpdate = true;
+
+      // Cosmic Rainbow Level 15 water shimmer
+      if (GAME_LEVELS[state.levelIdx].palette.rainbow) {
+        const hVal = (t * 0.08) % 1;
+        pondGlowLight.color.setHSL(hVal, 0.9, 0.65);
+      }
+
+      // 3. Swaying Foliage, Lotuses & Fireflies
+      foliageGroups.forEach((f) => {
+        f.group.rotation.z = Math.sin(t * 1.4 + f.phase) * 0.07;
+      });
+      lotusGroups.forEach((l) => {
+        l.group.position.y = l.baseY + Math.sin(t * 1.8 + l.phase) * 0.06;
+        l.group.rotation.y = Math.sin(t * 0.4 + l.phase) * 0.25;
+      });
+
+      const ffPos = fireflyPoints.geometry.attributes.position;
+      for (let i = 0; i < fireflyData.length; i++) {
+        const fd = fireflyData[i];
+        ffPos.setXYZ(
+          i,
+          fd.bx + Math.sin(t * fd.speed + fd.phase) * 0.7,
+          fd.by + Math.cos(t * fd.speed * 1.3 + fd.phase) * 0.45,
+          fd.bz + Math.cos(t * fd.speed * 0.8 + fd.phase) * 0.7
+        );
+      }
+      ffPos.needsUpdate = true;
+
+      // 4. Bobbing Lily Pads & Hover Glow
+      homePadGroup.group.position.y = 0.08 + Math.sin(t * 2.0) * 0.04;
+      answerPads.forEach((pad, idx) => {
+        const bob = Math.sin(t * 2.2 + pad.bobOffset) * 0.06;
+        pad.dip *= 0.88;
+        pad.group.position.y = pad.basePos.y + bob + pad.dip;
+        const isHover = idx === state.hoveredPadIdx;
+        pad.ringMat.opacity = isHover ? 0.92 : 0.42 + Math.sin(t * 3 + idx) * 0.1;
+        const targetScale = isHover ? 1.08 : 1.0;
+        pad.group.scale.x += (targetScale - pad.group.scale.x) * 0.15;
+        pad.group.scale.z += (targetScale - pad.group.scale.z) * 0.15;
+      });
+
+      // 5. Spinning Bonus Piñata Star
+      if (pinataGroup) {
+        pinataGroup.rotation.y += dt * 2.4;
+        pinataGroup.position.y = 2.35 + Math.sin(t * 3.5) * 0.22;
+      }
+
+      // 6. Animate Playful Elemental Wand Aura
+      auraObjects.forEach((a) => {
+        if (a.type === "ring") {
+          a.obj.rotation.x += dt * a.speed;
+          a.obj.rotation.y += dt * a.speed * 0.7;
+        } else if (a.type === "lightning") {
+          const ang = t * a.speed + a.angle;
+          a.obj.position.set(Math.cos(ang) * a.radius, Math.sin(ang * 2.5) * 0.2, Math.sin(ang) * a.radius);
+          a.obj.rotation.y = -ang;
+          a.obj.visible = Math.sin(t * 35 + a.angle * 5) > -0.35;
+        } else if (a.type === "snow") {
+          const ang = t * a.speed + a.angle;
+          a.obj.position.set(Math.cos(ang) * a.radius, Math.sin(t * 2.2 + a.angle) * 0.28, Math.sin(ang) * a.radius);
+        } else if (a.type === "music") {
+          const ang = t * a.speed + a.angle;
+          a.obj.position.set(Math.cos(ang) * a.radius, Math.abs(Math.sin(t * 4 + a.angle)) * 0.38 - 0.1, Math.sin(ang) * a.radius);
+        } else {
+          const ang = t * a.speed + a.angle;
+          a.obj.position.set(Math.cos(ang) * a.radius, Math.sin(t * 3 + a.angle) * 0.2, Math.sin(ang) * a.radius);
+        }
+      });
+
+      // 7. Update Frog Physics, Squash & Stretch, Wand Swing, Trails & Afterimages
+      if (!state.isPaused) {
+        updateFrog(dt, t);
+        updateParticles(dt);
+        updateAfterimages(dt);
+        updateRainbowRibbons(dt);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    function updateFrog(dt, t) {
+      frogPhys.timer += dt;
+
+      // Breathing throat/belly pulse
+      frogVisuals.belly.scale.z = 0.85 + Math.sin(t * 4.5) * 0.08;
+
+      // Expressive blinking
+      frogPhys.blinkTimer -= dt;
+      if (frogPhys.blinkTimer <= 0) {
+        frogPhys.isBlinking = !frogPhys.isBlinking;
+        frogPhys.blinkTimer = frogPhys.isBlinking ? 0.13 : (2.2 + Math.random() * 2.5);
+        frogVisuals.lids.forEach((l) => {
+          l.visible = frogPhys.isBlinking || frogPhys.state === "falling";
+          l.scale.y = frogPhys.isBlinking || frogPhys.state === "falling" ? 1.05 : 0.01;
+        });
+      }
+
+      // Wand joyful swing animation
+      if (frogPhys.wandSwing > 0) {
+        frogPhys.wandSwing = Math.max(0, frogPhys.wandSwing - dt * 2.4);
+        wandGroup.rotation.x = 0.25 + Math.sin(frogPhys.wandSwing * Math.PI * 2) * 1.15;
+        wandGroup.rotation.z = -0.35 - Math.sin(frogPhys.wandSwing * Math.PI) * 0.7;
+      } else {
+        wandGroup.rotation.x = 0.25 + Math.sin(t * 3.0) * 0.12;
+        wandGroup.rotation.z = -0.35 + Math.cos(t * 2.4) * 0.08;
+      }
+
+      if (frogPhys.state === "anticipation") {
+        // Crouch squash before leap
+        frogPhys.scale.set(1.26, 0.72, 1.26);
+        if (frogPhys.timer >= 0.14) {
+          frogPhys.state = "jumping";
+          frogPhys.timer = 0;
+          frogPhys.wandSwing = 1.0;
+          frogPhys.currentJumpRibbon = createRainbowRibbon();
+          sound.playJump();
+          sound.playWandSwish();
+          spawnComicPopup(
+            Math.random() > 0.45 ? "BOING!" : "SWISH!",
+            new THREE.Vector3(frogPhys.pos.x, 1.5, frogPhys.pos.z),
+            "#4ade80"
+          );
+        }
+      } else if (frogPhys.state === "jumping") {
+        frogPhys.jumpProgress = Math.min(1, frogPhys.jumpProgress + dt / frogPhys.jumpDuration);
+        const p = frogPhys.jumpProgress;
+
+        // Smooth parabolic 3D arc
+        frogPhys.pos.lerpVectors(frogPhys.startPos, frogPhys.targetPos, p);
+        const arcHeight = 3.7;
+        frogPhys.pos.y = 0.35 + Math.sin(p * Math.PI) * arcHeight;
+
+        // Stretch in flight
+        frogPhys.scale.set(0.84, 1.24, 0.88);
+        frogPhys.pitch = (0.5 - p) * 0.7;
+
+        // Rainbow Slash Ribbon along arc
+        appendRainbowRibbonPoint(frogPhys.currentJumpRibbon, new THREE.Vector3(frogPhys.pos.x, frogPhys.pos.y + 0.65, frogPhys.pos.z));
+
+        // Spawn 5 colorful Cartoon Afterimages spaced along the jump arc
+        if (p - frogPhys.lastAfterimageT >= 0.16 && p < 0.92) {
+          frogPhys.lastAfterimageT = p;
+          spawnCartoonAfterimage(frogPhys.pos, frogPhys.yaw, frogPhys.scale, Math.floor(p * 10));
+        }
+
+        // Continuous Starlight & Confetti Trails behind frog and swinging wand
+        frogPhys.trailTimer += dt;
+        if (frogPhys.trailTimer >= 0.032) {
+          frogPhys.trailTimer = 0;
+          spawnTrailSparkle(new THREE.Vector3(frogPhys.pos.x, frogPhys.pos.y + 0.6, frogPhys.pos.z));
+          wandGroup.getWorldPosition(wandTipPos);
+          spawnTrailSparkle(wandTipPos);
+        }
+
+        if (p >= 1) {
+          if (frogPhys.currentJumpRibbon) {
+            frogPhys.currentJumpRibbon.fading = true;
+            frogPhys.currentJumpRibbon = null;
+          }
+          frogPhys.pitch = 0;
+          evaluateLanding(frogPhys.targetedPadIdx);
+        }
+      } else if (frogPhys.state === "landing") {
+        // Springy squash recovery
+        frogPhys.scale.lerp(new THREE.Vector3(1, 1, 1), 0.16);
+      } else if (frogPhys.state === "falling") {
+        // Sink into pond water
+        frogPhys.pos.y -= dt * 2.8;
+        frogPhys.scale.multiplyScalar(0.95);
+        frogPhys.pitch += dt * 4.5;
+      } else {
+        // Idle cozy bob on home pad
+        frogPhys.pos.y = 0.35 + Math.sin(t * 2.0) * 0.04;
+        frogPhys.scale.lerp(new THREE.Vector3(1, 1, 1), 0.14);
+        frogPhys.pitch *= 0.85;
+      }
+
+      frogGroup.position.copy(frogPhys.pos);
+      frogGroup.scale.copy(frogPhys.scale);
+      frogGroup.rotation.y = frogPhys.yaw;
+      frogGroup.rotation.x = frogPhys.pitch;
+    }
+
+    function updateParticles(dt) {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life += dt;
+        if (p.life >= p.maxLife) {
+          scene.remove(p.mesh);
+          if (p.mesh.geometry) p.mesh.geometry.dispose();
+          if (p.mesh.material) p.mesh.material.dispose();
+          particles.splice(i, 1);
+          continue;
+        }
+        const ratio = 1 - p.life / p.maxLife;
+        if (p.isRipple) {
+          const s = 1 + (p.life / p.maxLife) * 3.4 * p.speedMult;
+          p.mesh.scale.set(s, s, 1);
+          p.mesh.material.opacity = ratio * 0.8;
+        } else {
+          p.vel.y += p.gravity * dt;
+          p.mesh.position.addScaledVector(p.vel, dt);
+          p.mesh.material.opacity = ratio;
+          if (p.isSprite) {
+            const sc = p.baseScale * (0.4 + ratio * 0.75);
+            p.mesh.scale.set(sc, sc, 1);
+          } else {
+            p.mesh.rotation.x += p.spin * dt;
+            p.mesh.rotation.y += p.spin * 0.7 * dt;
+          }
+        }
+      }
+    }
+
+    function updateAfterimages(dt) {
+      for (let i = afterimages.length - 1; i >= 0; i--) {
+        const a = afterimages[i];
+        a.life += dt;
+        if (a.life >= a.maxLife) {
+          scene.remove(a.group);
+          a.mat.dispose();
+          afterimages.splice(i, 1);
+          continue;
+        }
+        const ratio = 1 - a.life / a.maxLife;
+        a.mat.opacity = ratio * 0.55;
+        a.group.scale.multiplyScalar(0.985);
+      }
+    }
+
+    function updateRainbowRibbons(dt) {
+      for (let i = rainbowRibbons.length - 1; i >= 0; i--) {
+        const r = rainbowRibbons[i];
+        if (!r.fading) continue;
+        r.life += dt;
+        if (r.life >= r.maxLife) {
+          scene.remove(r.mesh);
+          r.geo.dispose();
+          r.mat.dispose();
+          rainbowRibbons.splice(i, 1);
+          continue;
+        }
+        r.mat.opacity = (1 - r.life / r.maxLife) * 0.85;
+      }
+    }
+
+    // ========================================================================
+    // 12. BOOTSTRAP ON WINDOW LOAD
+    // ========================================================================
+    window.onload = function () {
+      initThreeScene();
+      bindUIEvents();
+      handleResize();
+      showScreen("menu");
+      updateAnswerPadBadges();
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>

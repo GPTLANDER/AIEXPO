@@ -1,0 +1,1625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>FINGER CRICKET - Retro 8-Bit Arcade Edition</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Retro Arcade Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --neon-green: #39ff14;
+      --arcade-cyan: #00f3ff;
+      --arcade-yellow: #ffe600;
+      --arcade-pink: #ff007f;
+      --arcade-red: #ff3333;
+      --pitch-dark: #071a10;
+      --border-glow: #00ff66;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #030a06;
+      color: #e0f8d0;
+      font-family: 'Press Start 2P', monospace;
+      overflow-x: hidden;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .font-vt {
+      font-family: 'VT323', monospace;
+    }
+
+    /* CRT Scanlines Overlay */
+    .crt-overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100vw; height: 100vh;
+      pointer-events: none;
+      background: linear-gradient(
+        rgba(18, 16, 16, 0) 50%, 
+        rgba(0, 0, 0, 0.4) 50%
+      ), linear-gradient(
+        90deg,
+        rgba(255, 0, 0, 0.03),
+        rgba(0, 255, 0, 0.01),
+        rgba(0, 0, 255, 0.03)
+      );
+      background-size: 100% 3px, 6px 100%;
+      z-index: 99;
+      opacity: 0.85;
+    }
+
+    /* Subtle CRT vignette & flicker */
+    .crt-vignette {
+      position: fixed;
+      top: 0; left: 0; width: 100vw; height: 100vh;
+      pointer-events: none;
+      box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.85);
+      z-index: 100;
+    }
+
+    /* Pixelated borders & glowing shadows */
+    .arcade-box {
+      border: 4px solid #1a5e35;
+      box-shadow: 0 0 15px rgba(26, 94, 53, 0.7), inset 0 0 10px rgba(0, 255, 102, 0.2);
+      background-color: rgba(5, 23, 14, 0.95);
+    }
+
+    .arcade-box-glow {
+      border: 4px solid var(--neon-green);
+      box-shadow: 0 0 20px rgba(57, 255, 20, 0.5), inset 0 0 12px rgba(57, 255, 20, 0.2);
+    }
+
+    .arcade-btn {
+      font-family: 'Press Start 2P', monospace;
+      border: 3px solid #23864c;
+      background: #0f3d23;
+      color: #99ffb2;
+      box-shadow: 0 6px 0 #051c0f, 0 8px 12px rgba(0, 0, 0, 0.6);
+      transition: all 0.08s ease-in-out;
+      cursor: pointer;
+    }
+
+    .arcade-btn:hover:not(:disabled) {
+      background: #196339;
+      color: #ffffff;
+      border-color: var(--neon-green);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 0 #051c0f, 0 0 16px rgba(57, 255, 20, 0.6);
+    }
+
+    .arcade-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #051c0f;
+    }
+
+    .arcade-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      border-color: #334433;
+      background: #111a14;
+      color: #556655;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .num-btn {
+      width: 48px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      border-radius: 6px;
+    }
+
+    @media (min-width: 640px) {
+      .num-btn {
+        width: 58px;
+        height: 58px;
+        font-size: 20px;
+      }
+    }
+
+    /* Hand container animations */
+    .hand-idle {
+      animation: handIdle 2.6s ease-in-out infinite alternate;
+    }
+
+    @keyframes handIdle {
+      0% { transform: translateY(0px) rotate(0deg); }
+      100% { transform: translateY(-6px) rotate(-1.5deg); }
+    }
+
+    .hand-shake {
+      animation: handShake 0.12s linear infinite;
+    }
+
+    @keyframes handShake {
+      0% { transform: translate(2px, 1px) rotate(0deg); }
+      25% { transform: translate(-2px, -2px) rotate(-1deg); }
+      50% { transform: translate(-3px, 0px) rotate(1deg); }
+      75% { transform: translate(3px, 2px) rotate(0deg); }
+      100% { transform: translate(1px, -1px) rotate(1deg); }
+    }
+
+    .hand-thrust-down {
+      animation: thrustDown 0.35s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+    }
+    @keyframes thrustDown {
+      0% { transform: translateY(-50px) scale(0.85); opacity: 0.5; }
+      100% { transform: translateY(0px) scale(1); opacity: 1; }
+    }
+
+    .hand-thrust-up {
+      animation: thrustUp 0.35s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+    }
+    @keyframes thrustUp {
+      0% { transform: translateY(50px) scale(0.85); opacity: 0.5; }
+      100% { transform: translateY(0px) scale(1); opacity: 1; }
+    }
+
+    .pulse-glow {
+      animation: pulseGlow 1s ease-in-out infinite alternate;
+    }
+    @keyframes pulseGlow {
+      from { text-shadow: 0 0 4px var(--neon-green), 0 0 10px var(--neon-green); }
+      to { text-shadow: 0 0 12px var(--neon-green), 0 0 24px var(--neon-green); }
+    }
+
+    /* Confetti Particle Canvas */
+    #confettiCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 80;
+    }
+  </style>
+</head>
+<body class="p-2 sm:p-4 text-xs select-none">
+  <!-- Scanline & Vignette elements -->
+  <div class="crt-overlay"></div>
+  <div class="crt-vignette"></div>
+
+  <!-- Particle canvas for Celebrations -->
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- Arcade Cabinet Container -->
+  <div class="relative w-full max-w-4xl mx-auto arcade-box rounded-xl p-3 sm:p-5 flex flex-col justify-between min-h-[92vh] z-10">
+    
+    <!-- TOP HEADER / TICKER BAR -->
+    <header class="flex flex-wrap items-center justify-between border-b-2 border-emerald-800 pb-2 mb-2 gap-2">
+      <div class="flex items-center space-x-2">
+        <span class="inline-block w-3 h-3 bg-red-500 rounded-full animate-ping"></span>
+        <h1 class="text-sm sm:text-base tracking-wider text-emerald-400 font-bold uppercase drop-shadow-[0_0_8px_rgba(0,255,100,0.7)]">
+          FINGER CRICKET <span class="text-amber-400 text-xs">8-BIT</span>
+        </h1>
+      </div>
+
+      <div class="flex items-center space-x-3 text-[10px] text-gray-300">
+        <div id="soundToggleBtn" class="cursor-pointer px-2 py-1 bg-emerald-950 border border-emerald-600 rounded text-emerald-300 hover:text-white hover:border-emerald-400">
+          🔊 SFX: <span id="soundStatusText">ON</span>
+        </div>
+        <div id="menuReturnBtn" class="cursor-pointer px-2 py-1 bg-red-950 border border-red-700 rounded text-red-300 hover:text-white hidden">
+          ✖ MENU
+        </div>
+      </div>
+    </header>
+
+    <!-- ============================================== -->
+    <!-- VIEW 1: MAIN MENU SCREEN                       -->
+    <!-- ============================================== -->
+    <section id="menuScreen" class="flex flex-col items-center justify-center flex-1 py-4 text-center">
+      <div class="mb-6 relative">
+        <div class="text-3xl sm:text-5xl text-yellow-400 tracking-wider font-extrabold drop-shadow-[0_0_15px_rgba(255,230,0,0.8)]">
+          FINGER<br><span class="text-emerald-400">CRICKET</span>
+        </div>
+        <p class="text-[10px] sm:text-xs text-cyan-300 mt-2 font-vt tracking-widest text-lg">
+          CLASSIC 0–6 SCHOOLYARD TEST &bull; 8-BIT CHAMPIONSHIP
+        </p>
+      </div>
+
+      <!-- Retro Stadium Pitch Illustration / Logo -->
+      <div class="w-48 h-32 sm:w-64 sm:h-36 mx-auto mb-6 bg-emerald-950/70 border-2 border-emerald-500 rounded-lg p-2 flex items-center justify-center relative shadow-[0_0_20px_rgba(16,185,129,0.3)]">
+        <svg class="w-full h-full" viewBox="0 0 200 120" fill="none">
+          <!-- Pitch Grass Lines -->
+          <rect x="10" y="10" width="180" height="100" rx="6" fill="#064e3b" stroke="#34d399" stroke-width="2"/>
+          <path d="M 60 10 L 60 110 M 140 10 L 140 110" stroke="#047857" stroke-width="2" stroke-dasharray="4 4"/>
+          <!-- Pitch Strip -->
+          <rect x="75" y="16" width="50" height="88" fill="#d97706" opacity="0.6"/>
+          <line x1="75" y1="30" x2="125" y2="30" stroke="#ffffff" stroke-width="2"/>
+          <line x1="75" y1="90" x2="125" y2="90" stroke="#ffffff" stroke-width="2"/>
+          <!-- Stumps -->
+          <circle cx="95" cy="28" r="2" fill="#fff"/>
+          <circle cx="100" cy="28" r="2" fill="#fff"/>
+          <circle cx="105" cy="28" r="2" fill="#fff"/>
+          <circle cx="95" cy="92" r="2" fill="#fff"/>
+          <circle cx="100" cy="92" r="2" fill="#fff"/>
+          <circle cx="105" cy="92" r="2" fill="#fff"/>
+          <!-- Hand Icon Silhouette Overlay -->
+          <text x="100" y="66" text-anchor="middle" font-family="'Press Start 2P'" font-size="16" fill="#facc15">🏏 0-6</text>
+        </svg>
+      </div>
+
+      <!-- Mode Select Buttons -->
+      <div class="w-full max-w-xs space-y-3">
+        <button id="startAiBtn" class="arcade-btn w-full py-3 text-xs tracking-wider rounded">
+          1P VS AI BOT
+        </button>
+        <button id="start2pBtn" class="arcade-btn w-full py-3 text-xs tracking-wider rounded border-cyan-600 bg-cyan-950/80 text-cyan-300 hover:border-cyan-400">
+          2P PASS & PLAY
+        </button>
+        <button id="howToPlayBtn" class="arcade-btn w-full py-2 text-[10px] rounded border-amber-600 bg-amber-950/60 text-amber-300 hover:border-amber-400">
+          HOW TO PLAY
+        </button>
+      </div>
+
+      <!-- AI Difficulty Selection Modal/Bar -->
+      <div id="aiDifficultySettings" class="mt-4 pt-4 border-t border-emerald-900 w-full max-w-sm flex items-center justify-between text-[10px]">
+        <span class="text-gray-400">AI LEVEL:</span>
+        <div class="flex space-x-1">
+          <button data-diff="EASY" class="diff-btn px-2 py-1 rounded border border-emerald-700 bg-emerald-900 text-emerald-300 text-[9px]">EASY</button>
+          <button data-diff="MEDIUM" class="diff-btn px-2 py-1 rounded border border-emerald-500 bg-emerald-700 text-white font-bold text-[9px]">MED</button>
+          <button data-diff="HARD" class="diff-btn px-2 py-1 rounded border border-red-700 bg-red-950 text-red-300 text-[9px]">HARD</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================== -->
+    <!-- VIEW 2: TOSS SCREEN                            -->
+    <!-- ============================================== -->
+    <section id="tossScreen" class="hidden flex-col items-center justify-center flex-1 py-4 text-center">
+      <h2 class="text-base sm:text-xl text-yellow-300 mb-2">OFFICIAL MATCH TOSS</h2>
+      <p id="tossPromptText" class="text-xs text-gray-300 mb-6 font-vt text-xl">PLAYER 1: CALL HEADS OR TAILS</p>
+
+      <div class="relative w-28 h-28 my-4 flex items-center justify-center">
+        <!-- Animated 8-bit Coin -->
+        <div id="tossCoin" class="w-24 h-24 rounded-full border-4 border-yellow-200 bg-gradient-to-tr from-amber-600 to-yellow-400 shadow-[0_0_25px_rgba(255,215,0,0.8)] flex items-center justify-center text-3xl font-bold text-amber-950">
+          🪙
+        </div>
+      </div>
+
+      <div id="tossCallButtons" class="flex space-x-4 my-4">
+        <button id="callHeadsBtn" class="arcade-btn px-4 py-3 rounded text-xs">HEADS</button>
+        <button id="callTailsBtn" class="arcade-btn px-4 py-3 rounded text-xs border-amber-600 bg-amber-950 text-amber-300">TAILS</button>
+      </div>
+
+      <div id="tossChoiceButtons" class="hidden flex-col items-center space-y-3 my-4">
+        <p id="tossWinnerText" class="text-sm text-green-300 font-bold mb-2">YOU WON THE TOSS!</p>
+        <div class="flex space-x-4">
+          <button id="chooseBatBtn" class="arcade-btn px-4 py-3 rounded text-xs text-yellow-300 border-yellow-500">🏏 BAT FIRST</button>
+          <button id="chooseBowlBtn" class="arcade-btn px-4 py-3 rounded text-xs text-cyan-300 border-cyan-500">⚾ BOWL FIRST</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================== -->
+    <!-- VIEW 3: ACTIVE GAMEPLAY ARENA                  -->
+    <!-- ============================================== -->
+    <section id="gameScreen" class="hidden flex-col justify-between flex-1 relative">
+      
+      <!-- SCOREBOARD / MATCH BANNER -->
+      <div class="bg-black/90 border-2 border-emerald-500 rounded-lg p-2.5 mb-2 shadow-[0_0_15px_rgba(16,185,129,0.3)]">
+        <div class="grid grid-cols-3 items-center text-center gap-1">
+          <!-- Innings & Target info -->
+          <div class="text-left">
+            <span class="text-[9px] text-gray-400 block">INNINGS</span>
+            <span id="inningsBadge" class="text-xs text-yellow-400 font-bold">1st INNINGS</span>
+            <div id="targetDisplay" class="text-[9px] text-cyan-300 font-vt text-base hidden">TGT: <span id="targetValue">--</span></div>
+          </div>
+
+          <!-- Current Score & Runrate -->
+          <div class="border-x border-emerald-800 px-2">
+            <span class="text-[9px] text-gray-400 block tracking-widest">RUNS</span>
+            <div class="text-2xl sm:text-3xl text-emerald-300 font-vt tracking-wider font-extrabold" id="scoreboardScore">
+              0
+            </div>
+            <div class="text-[8px] text-gray-400">BALLS: <span id="ballsCount" class="text-white">0</span></div>
+          </div>
+
+          <!-- Batting vs Bowling status -->
+          <div class="text-right">
+            <span class="text-[9px] text-gray-400 block">ON STRIKE</span>
+            <span id="currentBatterName" class="text-[10px] sm:text-xs text-amber-300 block truncate font-bold">PLAYER 1</span>
+            <span id="chaseRequiredText" class="text-[8px] text-pink-400 block font-vt text-sm">--</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- CENTRAL NOTIFICATION BANNER (Suspense / Dot ball / 4 / 6 / OUT) -->
+      <div id="matchEventBanner" class="h-8 flex items-center justify-center my-1 text-center overflow-hidden">
+        <span id="bannerText" class="text-xs sm:text-sm text-cyan-300 tracking-wider uppercase font-bold">
+          MAKE YOUR CALL (0 TO 6)
+        </span>
+      </div>
+
+      <!-- MAIN PLAYING FIELD (SPLIT SCREEN FOR 2 HANDS) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 flex-1 items-stretch my-1">
+        
+        <!-- ZONE 1: OPPONENT / TOP / PLAYER 2 -->
+        <div id="zoneOpponent" class="arcade-box rounded-lg p-2.5 flex flex-col justify-between items-center relative overflow-hidden bg-emerald-950/40">
+          <div class="w-full flex justify-between items-center border-b border-emerald-900 pb-1">
+            <div class="flex items-center space-x-1.5">
+              <span id="p2RoleIcon" class="text-sm">⚾</span>
+              <span id="p2Name" class="text-[10px] sm:text-xs font-bold text-cyan-300">AI BOT</span>
+            </div>
+            <span id="p2RoleBadge" class="px-1.5 py-0.5 text-[8px] rounded bg-cyan-900/80 text-cyan-200 border border-cyan-600">
+              BOWLER
+            </span>
+          </div>
+
+          <!-- Hand Display Stage: Opponent -->
+          <div class="relative w-full h-36 sm:h-44 flex flex-col items-center justify-center my-1">
+            <div id="p2HandContainer" class="w-28 sm:w-36 h-28 sm:h-36 hand-idle transition-all duration-200">
+              <!-- Procedural SVG Hand gets rendered here -->
+              <svg id="p2HandSvg" class="w-full h-full drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)]" viewBox="0 0 100 100">
+                <!-- Fallback / default -->
+              </svg>
+            </div>
+
+            <!-- Suspense Mystery Box / Hidden status -->
+            <div id="p2HiddenOverlay" class="absolute inset-0 flex flex-col items-center justify-center bg-emerald-950/90 rounded-md border-2 border-dashed border-emerald-600 transition-opacity duration-150">
+              <span class="text-2xl animate-pulse">❓</span>
+              <span id="p2SecretStatus" class="text-[9px] text-emerald-300 mt-2 tracking-widest">THINKING...</span>
+            </div>
+
+            <!-- Number value badge revealed on countdown -->
+            <div id="p2NumberBadge" class="absolute bottom-0 bg-cyan-950 border-2 border-cyan-400 px-3 py-1 rounded text-cyan-300 text-xs font-bold shadow-lg hidden">
+              RUN: <span id="p2RevealedNum">0</span>
+            </div>
+          </div>
+
+          <!-- 2-Player Pass Mode: P2 Hidden Input Controls -->
+          <div id="p2InputControls" class="w-full hidden pt-2 border-t border-emerald-900">
+            <div id="p2LockCover" class="text-center py-2 bg-black/60 rounded border border-emerald-700">
+              <span class="text-[9px] text-emerald-400">PLAYER 2: TAP TO PICK NUMBER</span>
+            </div>
+            <div id="p2ButtonsContainer" class="flex justify-center gap-1 sm:gap-2 mt-1 hidden">
+              <!-- Dynamically duplicated for pass & play -->
+            </div>
+          </div>
+        </div>
+
+        <!-- ZONE 2: HUMAN PLAYER / BOTTOM / PLAYER 1 -->
+        <div id="zonePlayer" class="arcade-box rounded-lg p-2.5 flex flex-col justify-between items-center relative overflow-hidden bg-emerald-950/40">
+          <div class="w-full flex justify-between items-center border-b border-emerald-900 pb-1">
+            <div class="flex items-center space-x-1.5">
+              <span id="p1RoleIcon" class="text-sm">🏏</span>
+              <span id="p1Name" class="text-[10px] sm:text-xs font-bold text-yellow-300">PLAYER 1</span>
+            </div>
+            <span id="p1RoleBadge" class="px-1.5 py-0.5 text-[8px] rounded bg-yellow-900/80 text-yellow-200 border border-yellow-600">
+              BATTER
+            </span>
+          </div>
+
+          <!-- Hand Display Stage: Player 1 -->
+          <div class="relative w-full h-36 sm:h-44 flex flex-col items-center justify-center my-1">
+            <div id="p1HandContainer" class="w-28 sm:w-36 h-28 sm:h-36 hand-idle transition-all duration-200">
+              <!-- Procedural SVG Hand gets rendered here -->
+              <svg id="p1HandSvg" class="w-full h-full drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)]" viewBox="0 0 100 100">
+                <!-- Fallback / default -->
+              </svg>
+            </div>
+
+            <!-- Suspense Mystery Box / Hidden status for Player 1 during 2P pass -->
+            <div id="p1HiddenOverlay" class="absolute inset-0 flex flex-col items-center justify-center bg-emerald-950/90 rounded-md border-2 border-dashed border-emerald-600 transition-opacity duration-150 hidden">
+              <span class="text-2xl animate-pulse">🔒</span>
+              <span id="p1SecretStatus" class="text-[9px] text-yellow-300 mt-2 tracking-widest">LOCKED IN</span>
+            </div>
+
+            <!-- Number value badge revealed on countdown -->
+            <div id="p1NumberBadge" class="absolute bottom-0 bg-yellow-950 border-2 border-yellow-400 px-3 py-1 rounded text-yellow-300 text-xs font-bold shadow-lg hidden">
+              CALL: <span id="p1RevealedNum">0</span>
+            </div>
+          </div>
+
+          <!-- Number selector keypad (0 to 6) -->
+          <div id="p1InputControls" class="w-full pt-1">
+            <div class="text-[8px] text-center text-gray-400 mb-1">CHOOSE YOUR FINGERS [0 - 6]:</div>
+            <div class="flex justify-center items-center gap-1 sm:gap-2">
+              <button class="arcade-btn num-btn" data-val="0">0</button>
+              <button class="arcade-btn num-btn" data-val="1">1</button>
+              <button class="arcade-btn num-btn" data-val="2">2</button>
+              <button class="arcade-btn num-btn" data-val="3">3</button>
+              <button class="arcade-btn num-btn" data-val="4">4</button>
+              <button class="arcade-btn num-btn" data-val="5">5</button>
+              <button class="arcade-btn num-btn" data-val="6">6</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- INNINGS TRANSITION MODAL (In-between innings break) -->
+      <div id="inningsBreakModal" class="absolute inset-0 bg-black/95 z-40 flex flex-col items-center justify-center text-center p-4 rounded-lg hidden">
+        <div class="text-xl sm:text-2xl text-red-500 font-bold mb-2 tracking-wider">BATTER IS OUT!</div>
+        <p id="inningsSummaryText" class="text-xs sm:text-sm text-yellow-300 font-vt text-xl mb-4 leading-relaxed">
+          INNINGS 1 CONCLUDED.<br>TARGET SET TO: 24 RUNS.
+        </p>
+        <button id="startInnings2Btn" class="arcade-btn px-6 py-3 rounded text-xs text-emerald-300 border-emerald-500">
+          BEGIN 2ND INNINGS &gt;&gt;
+        </button>
+      </div>
+
+      <!-- 2-PLAYER HAND-OFF / PRIVACY MODAL -->
+      <div id="handoffModal" class="absolute inset-0 bg-black/95 z-50 flex flex-col items-center justify-center text-center p-4 rounded-lg hidden">
+        <span class="text-4xl mb-3">📱 🔄</span>
+        <h3 id="handoffTitle" class="text-sm sm:text-base text-yellow-300 mb-2">PASS DEVICE TO PLAYER 2</h3>
+        <p class="text-[10px] sm:text-xs text-gray-300 max-w-xs mb-6 font-vt text-lg">
+          Player 1 has locked in their fingers secretly. When Player 2 is ready, tap below.
+        </p>
+        <button id="handoffReadyBtn" class="arcade-btn px-6 py-3 rounded text-xs text-cyan-300 border-cyan-400">
+          PLAYER 2 READY
+        </button>
+      </div>
+
+    </section>
+
+    <!-- ============================================== -->
+    <!-- VIEW 4: MATCH RESULT & STATS MODAL             -->
+    <!-- ============================================== -->
+    <section id="matchSummaryModal" class="absolute inset-0 bg-black/95 z-50 flex flex-col items-center justify-center p-4 rounded-lg hidden text-center">
+      <div class="w-full max-w-lg border-2 border-emerald-500 bg-emerald-950/80 p-4 rounded-lg shadow-[0_0_30px_rgba(57,255,20,0.4)]">
+        <span class="text-4xl mb-1 block">🏆</span>
+        <h2 id="winnerText" class="text-base sm:text-2xl text-yellow-300 font-extrabold mb-1">
+          PLAYER 1 WINS!
+        </h2>
+        <p id="winReasonText" class="text-xs text-gray-300 font-vt text-xl mb-4">
+          Defended target by 6 runs
+        </p>
+
+        <!-- Stats breakdown table -->
+        <div class="grid grid-cols-2 gap-3 text-left bg-black/80 p-3 rounded border border-emerald-800 mb-4 text-[9px] sm:text-xs">
+          <div>
+            <div id="p1StatsTitle" class="text-yellow-400 font-bold border-b border-gray-700 pb-1 mb-1">PLAYER 1</div>
+            <div class="flex justify-between"><span>SCORE:</span> <span id="p1FinalScore" class="text-white">0</span></div>
+            <div class="flex justify-between"><span>BALLS:</span> <span id="p1FinalBalls" class="text-white">0</span></div>
+            <div class="flex justify-between"><span>BOUNDARIES (4s/6s):</span> <span id="p1FinalBoundaries" class="text-emerald-400">0 / 0</span></div>
+          </div>
+          <div>
+            <div id="p2StatsTitle" class="text-cyan-400 font-bold border-b border-gray-700 pb-1 mb-1">AI BOT</div>
+            <div class="flex justify-between"><span>SCORE:</span> <span id="p2FinalScore" class="text-white">0</span></div>
+            <div class="flex justify-between"><span>BALLS:</span> <span id="p2FinalBalls" class="text-white">0</span></div>
+            <div class="flex justify-between"><span>BOUNDARIES (4s/6s):</span> <span id="p2FinalBoundaries" class="text-emerald-400">0 / 0</span></div>
+          </div>
+        </div>
+
+        <div class="flex justify-center space-x-3">
+          <button id="rematchBtn" class="arcade-btn px-4 py-2 text-xs rounded text-emerald-300 border-emerald-500">
+            PLAY AGAIN
+          </button>
+          <button id="returnMenuFromStatsBtn" class="arcade-btn px-4 py-2 text-xs rounded text-gray-300 border-gray-600 bg-gray-900">
+            MAIN MENU
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================== -->
+    <!-- VIEW 5: HOW TO PLAY MODAL                      -->
+    <!-- ============================================== -->
+    <div id="howToPlayModal" class="absolute inset-0 bg-black/95 z-50 flex flex-col items-center justify-center p-4 rounded-lg hidden text-left">
+      <div class="w-full max-w-md border-2 border-amber-500 bg-emerald-950 p-4 rounded text-[10px] sm:text-xs space-y-3 leading-relaxed">
+        <h3 class="text-base text-yellow-300 font-bold text-center border-b border-amber-800 pb-2">CRICKET 0-6 RULES</h3>
+        <p>1. <b class="text-emerald-300">Simultaneous Call:</b> Both Batter and Bowler pick numbers from 0 to 6 at the exact same moment.</p>
+        <p>2. <b class="text-red-400">The Dismissal (OUT):</b> If both players show the same number (e.g., 3 and 3, or 6 and 6), the Batter is OUT!</p>
+        <p>3. <b class="text-yellow-300">Scoring Runs:</b> If the numbers are different, the Batter scores the runs shown on the Batter's hand.</p>
+        <p>4. <b class="text-cyan-300">Dot Ball (0):</b> Selecting 0 scores zero runs safely, unless the bowler also throws 0, which results in OUT!</p>
+        <p>5. <b class="text-pink-300">Two Innings:</b> Once the 1st batter is dismissed, roles switch. 2nd batter must beat the Target (1st Score + 1).</p>
+        <div class="text-center pt-2">
+          <button id="closeHowToBtn" class="arcade-btn px-6 py-2 text-xs rounded text-yellow-300 border-yellow-500">GOT IT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FOOTER STATUS / KEYBOARD HINT -->
+    <footer class="mt-2 pt-2 border-t border-emerald-900 flex justify-between items-center text-[8px] sm:text-[9px] text-emerald-500 font-mono">
+      <span>KEYS: [0-6] NUMBER | [SPACE] TOSS/REVEAL</span>
+      <span class="tracking-widest">RETRO-SYNTH CHIPTUNE v1.0</span>
+    </footer>
+
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- JAVASCRIPT GAME ENGINE, SVG BUILDER & CHIPTUNE AUDIO      -->
+  <!-- ========================================================= -->
+  <script>
+    /* =========================================================
+     * 1. 8-BIT PROCEDURAL SVG HAND GENERATOR
+     * Renders crisp vector hands representing fingers 0 through 6
+     * ========================================================= */
+    const HandSvgBuilder = {
+      // Color palette for retro skin and arcade wristbands
+      colors: {
+        skin: "#f6c28b",
+        skinShadow: "#cf8e51",
+        outline: "#231105",
+        cuffP1: "#eab308", // Yellow
+        cuffP2: "#06b6d4", // Cyan
+        nail: "#fff1e6"
+      },
+
+      /**
+       * Generates SVG paths for finger gestures (0 to 6)
+       * @param {number} fingers - Number of fingers (0-6)
+       * @param {boolean} isOpponent - Flip orientation for opponent side
+       * @param {string} cuffColor - Wristband accent color
+       */
+      createHandSvg: function(fingers, isOpponent = false, cuffColor = "#eab308") {
+        const c = this.colors;
+        const transform = isOpponent ? "transform='scale(1, -1) translate(0, -100)'" : "";
+        
+        // 6 is special: Two hands (5 fingers on left hand + 1 thumb on right hand)
+        if (fingers === 6) {
+          return `
+            <g ${transform}>
+              <!-- Main Hand: 5 Open fingers -->
+              <g transform="translate(-10, 0) scale(0.85)">
+                <!-- Wrist -->
+                <rect x="35" y="70" width="30" height="25" fill="${cuffColor}" stroke="${c.outline}" stroke-width="3" rx="4"/>
+                <line x1="35" y1="80" x2="65" y2="80" stroke="${c.outline}" stroke-width="2"/>
+                <!-- Palm -->
+                <path d="M 28 45 Q 26 72 38 72 L 62 72 Q 74 72 72 45 Z" fill="${c.skin}" stroke="${c.outline}" stroke-width="3"/>
+                <!-- Thumb -->
+                <path d="M 28 56 Q 14 50 20 40 Q 25 32 32 44 Z" fill="${c.skin}" stroke="${c.outline}" stroke-width="3"/>
+                <!-- 4 Extended Fingers -->
+                <rect x="32" y="16" width="8.5" height="34" rx="4" fill="${c.skin}" stroke="${c.outline}" stroke-width="2.5"/>
+                <rect x="42" y="10" width="8.5" height="38" rx="4" fill="${c.skin}" stroke="${c.outline}" stroke-width="2.5"/>
+                <rect x="52" y="13" width="8.5" height="35" rx="4" fill="${c.skin}" stroke="${c.outline}" stroke-width="2.5"/>
+                <rect x="62" y="21" width="8" height="28" rx="4" fill="${c.skin}" stroke="${c.outline}" stroke-width="2.5"/>
+              </g>
+
+              <!-- Secondary Hand: 1 Finger / Thumbs up gesture -->
+              <g transform="translate(48, 12) scale(0.65)">
+                <rect x="35" y="70" width="28" height="25" fill="${cuffColor}" stroke="${c.outline}" stroke-width="3" rx="4"/>
+                <!-- Fist base -->
+                <rect x="25" y="40" width="38" height="32" rx="10" fill="${c.skin}" stroke="${c.outline}" stroke-width="3"/>
+                <!-- 1 Pointed Index finger -->
+                <rect x="30" y="10" width="11" height="36" rx="5" fill="${c.skin}" stroke="${c.outline}" stroke-width="3"/>
+              </g>
+            </g>
+          `;
+        }
+
+        // Fingers 0 to 5 on a single well-drawn retro hand
+        let fingersSvg = "";
+
+        switch (fingers) {
+          case 0:
+            // Closed Solid Fist
+            fingersSvg = `
+              <!-- Knuckles & Curled fingers -->
+              <path d="M 28 42 C 28 32, 72 32, 72 42 C 75 52, 73 66, 68 70 L 32 70 C 27 66, 25 52, 28 42 Z" fill="${c.skin}" stroke="${c.outline}" stroke-width="3"/>
+              <!-- Folded finger knuckle creases -->
+              <line x1="33" y1="36" x2="33" y2="52" stroke="${c.outline}" stroke-width="2.5"/>
+              <line x1="44" y1="34" x2="44" y2="52" stroke="${c.outline}" stroke-width="2.5"/>
+              <line x1="55" y1="34" x2="55" y2="52" stroke="${c.outline}" stroke-width="2.5"/>
+              <line x1="66" y1="38" x2="66" y2="52" stroke="${c.outline}" stroke-width="2.5"/>
+              <!-- Folded Thumb across fingers -->
+              <path d="M 25 54 Q 38 64 56 56 Q 59 48 50 46 L 27 46 Z" fill="${c.skinShadow}" stroke="${c.outline}" stroke-width="3"/>
+            `;
+            break;
+
+          case 1:
+            // Single Index Finger Raised
+            fingersSvg = `
+              <!-- Fist Body -->
+              <rect x="28" y="44" width="44" height="28" rx="8" fill="${c.skin}" stroke="${c.outline}" stroke-width="3"/>
+              <!-- Extended Index Finger -->
+              <rect x="32" y="10" width="10" height="38" rx="5" fill="${c.skin}" stroke="${c.outline}" stroke-width="3"/>
+              <!-- Folded Remaining fingers -->
+              <path d="M 44 48 Q 68 48 68 62" stroke="${c.outline}" stroke-width="2.5" fill="none"/>
+              <line x1="54" y1="48" x2="54" y2="62" stroke="${c.outline}" stroke-width="2"/>
+              <line x1="64" y1="50" x2="64" y2="62" stroke="${c.outline}" stroke-width="2"/>
+              <!-- Thumb over middle -->
+              <path d="M 26 55 Q 36 62 48 55" stroke="${c.outline}" stroke-width="3" fill="${c.skinShadow}"/>
+            `;
+            break;
+
+          case 2:
+            // Two Fingers: Index & Middle (V / Peace gesture)
+            fingersSvg = `
+              <!-- Fist Base -->
+              <rect x="28" y="44" width="44" height="28" rx="8" fill="${c.skin}" stroke="${c.outline}" stroke-width="3"/>
+              <!-- Index Finger (slanted left) -->
+              <rect x="33" y="12" width="9.5" height="38" rx="5" fill="${c.skin}" stroke="${c.outline}" stroke-width="3" transform="rotate(-7 37 40)"/>
+              <!-- Middle Finger (slanted right) -->
+              <rect x="47" y="10" width="9.5" height="40" rx="5" fill="${c.skin}" stroke="${c.outline}" stroke-width="3" transform="rotate(7 52 40)"/>
+              <!-- Folded Ring & Pinky -->
+              <path d="M 58 48 Q 70 50 70 62" stroke="${c.outline}" stroke-width="2.5" fill="none"/>
+              <!-- Thumb fold -->
+              <path d="M 26 55 Q 36 62 48 55" stroke="${c.outline}" stroke-width="3" fill="${c.skinShadow}"/>
+            `;
+            break;
+
+          case 3:
+            // Three Fingers: Index, Middle, Ring
+            fingersSvg = `
+              <!-- Fist Base -->
+              <rect x="28" y="44" width="44" height="28" rx="8" fill="${c.skin}" stroke="${c.outline}" stroke-width="3"/>
+              <!-- 3 Upright Fingers -->
+              <rect x="32" y="14" width="9" height="36" rx="4.5" fill="${c.skin}" stroke="${c.outline}" stroke-width="3"/>
+              <rect x="43" y="10" width="9" height="40" rx="4.5" fill="${c.skin}" stroke="${c.outline}" stroke-width="3"/>
+              <rect x="54" y="13" width="9" height="37" rx="4.5" fill="${c.skin}" stroke="${c.outline}" stroke-width="3"/>
+              <!-- Folded Pinky -->
+              <rect x="64" y="48" width="8" height="15" rx="4" fill="${c.skinShadow}" stroke="${c.outline}" stroke-width="2.5"/>
+              <!-- Folded Thumb -->
+              <path d="M 26 55 Q 36 62 48 55" stroke="${c.outline}" stroke-width="3" fill="${c.skinShadow}"/>
+            `;
+            break;
+
+          case 4:
+            // Four Fingers Raised (Thumb folded)
+            fingersSvg = `
+              <!-- Palm base -->
+              <path d="M 28 45 Q 26 72 38 72 L 62 72 Q 74 72 72 45 Z" fill="${c.skin}" stroke="${c.outline}" stroke-width="3"/>
+              <!-- 4 Fingers -->
+              <rect x="30" y="15" width="8.5" height="36" rx="4" fill="${c.skin}" stroke="${c.outline}" stroke-width="2.5"/>
+              <rect x="40" y="10" width="8.5" height="40" rx="4" fill="${c.skin}" stroke="${c.outline}" stroke-width="2.5"/>
+              <rect x="50" y="12" width="8.5" height="38" rx="4" fill="${c.skin}" stroke="${c.outline}" stroke-width="2.5"/>
+              <rect x="60" y="19" width="8" height="32" rx="4" fill="${c.skin}" stroke="${c.outline}" stroke-width="2.5"/>
+              <!-- Folded Thumb tucked in -->
+              <path d="M 26 56 Q 38 52 44 58 Q 42 66 30 64 Z" fill="${c.skinShadow}" stroke="${c.outline}" stroke-width="2.5"/>
+            `;
+            break;
+
+          case 5:
+            // Open Palm (All 5 fingers extended)
+            fingersSvg = `
+              <!-- Palm -->
+              <path d="M 28 45 Q 26 72 38 72 L 62 72 Q 74 72 72 45 Z" fill="${c.skin}" stroke="${c.outline}" stroke-width="3"/>
+              <!-- Thumb Spread Out -->
+              <path d="M 28 55 Q 12 48 18 36 Q 25 30 32 44 Z" fill="${c.skin}" stroke="${c.outline}" stroke-width="3"/>
+              <!-- 4 Fingers Extended -->
+              <rect x="32" y="14" width="8.5" height="36" rx="4" fill="${c.skin}" stroke="${c.outline}" stroke-width="2.5"/>
+              <rect x="42" y="9" width="8.5" height="41" rx="4" fill="${c.skin}" stroke="${c.outline}" stroke-width="2.5"/>
+              <rect x="52" y="12" width="8.5" height="38" rx="4" fill="${c.skin}" stroke="${c.outline}" stroke-width="2.5"/>
+              <rect x="62" y="20" width="8" height="30" rx="4" fill="${c.skin}" stroke="${c.outline}" stroke-width="2.5"/>
+            `;
+            break;
+        }
+
+        return `
+          <g ${transform}>
+            <!-- Wrist and Athletic Sweatband -->
+            <rect x="35" y="70" width="30" height="26" rx="4" fill="${cuffColor}" stroke="${c.outline}" stroke-width="3"/>
+            <line x1="35" y1="80" x2="65" y2="80" stroke="#000" stroke-width="2" opacity="0.3"/>
+            <line x1="35" y1="88" x2="65" y2="88" stroke="#fff" stroke-width="2" opacity="0.4"/>
+            <!-- Rendered Fingers and Palm -->
+            ${fingersSvg}
+          </g>
+        `;
+      }
+    };
+
+    /* =========================================================
+     * 2. CHIPTUNE RETRO AUDIO SYNTHESIZER (Web Audio API)
+     * Generates rich 8-bit sound effects without any external audio files
+     * ========================================================= */
+    const SoundEngine = {
+      ctx: null,
+      enabled: true,
+
+      init: function() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioContext();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      },
+
+      toggle: function() {
+        this.enabled = !this.enabled;
+        return this.enabled;
+      },
+
+      // Short 8-bit blip for buttons
+      playBlip: function(freq = 440, type = "square") {
+        if (!this.enabled) return;
+        this.init();
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.08);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + 0.08);
+        } catch(e) {}
+      },
+
+      // Suspense tension drum / roll
+      playSuspenseTick: function(step = 1) {
+        if (!this.enabled) return;
+        this.init();
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "triangle";
+          const baseFreq = 220 + (step * 80);
+          osc.frequency.setValueAtTime(baseFreq, this.ctx.currentTime);
+          gain.gain.setValueAtTime(0.18, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.12);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + 0.12);
+        } catch(e) {}
+      },
+
+      // Runs scored fanfare
+      playScoreRuns: function(runs) {
+        if (!this.enabled) return;
+        this.init();
+        try {
+          const now = this.ctx.currentTime;
+          if (runs === 0) {
+            // Dot ball: dull thud
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(140, now);
+            osc.frequency.exponentialRampToValueAtTime(60, now + 0.15);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(now + 0.15);
+          } else if (runs === 4 || runs === 6) {
+            // Boundary cheer / arcade chord
+            const notes = runs === 6 ? [330, 440, 554, 659] : [261, 329, 392, 523];
+            notes.forEach((freq, idx) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = "square";
+              osc.frequency.setValueAtTime(freq, now + idx * 0.05);
+              gain.gain.setValueAtTime(0.12, now + idx * 0.05);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.05 + 0.22);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now + idx * 0.05);
+              osc.stop(now + idx * 0.05 + 0.25);
+            });
+          } else {
+            // Single / normal run
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = "square";
+            osc.frequency.setValueAtTime(320 + runs * 50, now);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(now + 0.14);
+          }
+        } catch(e) {}
+      },
+
+      // WICKET: Descending retro alarm noise
+      playWicket: function() {
+        if (!this.enabled) return;
+        this.init();
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(480, now);
+          osc.frequency.linearRampToValueAtTime(80, now + 0.45);
+          gain.gain.setValueAtTime(0.25, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(now + 0.45);
+        } catch(e) {}
+      },
+
+      // Victory Fanfare
+      playVictory: function() {
+        if (!this.enabled) return;
+        this.init();
+        try {
+          const now = this.ctx.currentTime;
+          const victoryMelody = [
+            { f: 261, d: 0.12 }, { f: 329, d: 0.12 }, { f: 392, d: 0.12 },
+            { f: 523, d: 0.25 }, { f: 392, d: 0.12 }, { f: 523, d: 0.45 }
+          ];
+          let time = now;
+          victoryMelody.forEach(note => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(note.f, time);
+            gain.gain.setValueAtTime(0.2, time);
+            gain.gain.exponentialRampToValueAtTime(0.001, time + note.d);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(time);
+            osc.stop(time + note.d);
+            time += note.d + 0.03;
+          });
+        } catch(e) {}
+      }
+    };
+
+    /* =========================================================
+     * 3. AI OPPONENT ENGINE
+     * Implements Easy, Medium, and Markov / Frequency Hard Logic
+     * ========================================================= */
+    const AiOpponent = {
+      difficulty: "MEDIUM",
+      playerHistory: [],
+
+      reset: function() {
+        this.playerHistory = [];
+      },
+
+      recordPlayerChoice: function(choice) {
+        this.playerHistory.push(choice);
+      },
+
+      generateChoice: function(aiRole) {
+        if (this.difficulty === "EASY") {
+          // Pure Uniform Randomness
+          return Math.floor(Math.random() * 7);
+        }
+
+        if (this.difficulty === "MEDIUM") {
+          // 70% random, 30% biased towards recent behavior
+          if (this.playerHistory.length > 2 && Math.random() < 0.35) {
+            const last = this.playerHistory[this.playerHistory.length - 1];
+            if (aiRole === "BOWLER") {
+              // Try to bowl same number as player's last pick to catch them
+              return last;
+            } else {
+              // Batter avoids what player previously bowled
+              const avoid = last;
+              const candidates = [1, 2, 3, 4, 5, 6].filter(n => n !== avoid);
+              return candidates[Math.floor(Math.random() * candidates.length)];
+            }
+          }
+          return Math.floor(Math.random() * 7);
+        }
+
+        // HARD: Adaptive frequency / counter engine
+        if (this.playerHistory.length < 3) {
+          // Play safe aggressive runs or pure random initially
+          return Math.random() < 0.5 ? Math.floor(Math.random() * 7) : (aiRole === "BATTER" ? 4 : 6);
+        }
+
+        // Frequency mapping
+        const freq = [0, 0, 0, 0, 0, 0, 0];
+        this.playerHistory.forEach(num => freq[num]++);
+
+        if (aiRole === "BOWLER") {
+          // Predict player will choose either their most frequent number or 4 / 6
+          const mostFrequent = freq.indexOf(Math.max(...freq));
+          const roll = Math.random();
+          if (roll < 0.45) return mostFrequent;
+          if (roll < 0.70) return Math.random() < 0.5 ? 4 : 6;
+          return Math.floor(Math.random() * 7);
+        } else {
+          // AI is BATTER: Avoid the bowler's most frequent catch traps
+          const mostFrequent = freq.indexOf(Math.max(...freq));
+          const safeOptions = [1, 2, 3, 4, 5, 6].filter(n => n !== mostFrequent);
+          if (Math.random() < 0.65) {
+            return safeOptions[Math.floor(Math.random() * safeOptions.length)];
+          }
+          return Math.floor(Math.random() * 7);
+        }
+      }
+    };
+
+    /* =========================================================
+     * 4. CONFETTI & PARTICLES ENGINE
+     * Retro pixel explosion canvas celebration
+     * ========================================================= */
+    const ParticleEngine = {
+      canvas: document.getElementById('confettiCanvas'),
+      ctx: null,
+      particles: [],
+      animId: null,
+
+      init: function() {
+        this.ctx = this.canvas.getContext('2d');
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+      },
+
+      resize: function() {
+        this.canvas.width = this.canvas.parentElement.clientWidth;
+        this.canvas.height = this.canvas.parentElement.clientHeight;
+      },
+
+      burst: function(count = 70) {
+        this.resize();
+        const colors = ['#39ff14', '#00f3ff', '#ffe600', '#ff007f', '#ffffff'];
+        for (let i = 0; i < count; i++) {
+          this.particles.push({
+            x: this.canvas.width / 2,
+            y: this.canvas.height / 2,
+            vx: (Math.random() - 0.5) * 14,
+            vy: (Math.random() - 0.8) * 15,
+            size: Math.random() * 6 + 4,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            life: 1,
+            decay: Math.random() * 0.02 + 0.015
+          });
+        }
+        if (!this.animId) {
+          this.loop();
+        }
+      },
+
+      loop: function() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.35; // gravity
+          p.life -= p.decay;
+
+          this.ctx.fillStyle = p.color;
+          this.ctx.fillRect(p.x, p.y, p.size, p.size);
+
+          if (p.life <= 0 || p.y > this.canvas.height) {
+            this.particles.splice(i, 1);
+          }
+        }
+
+        if (this.particles.length > 0) {
+          this.animId = requestAnimationFrame(() => this.loop());
+        } else {
+          this.animId = null;
+        }
+      }
+    };
+
+    /* =========================================================
+     * 5. CORE GAME CONTROLLER & STATE MACHINE
+     * ========================================================= */
+    const Game = {
+      mode: "AI", // "AI" or "TWO_PLAYER"
+      phase: "MENU",
+      innings: 1,
+      target: null,
+      currentRound: 0,
+      
+      // Players state
+      p1: {
+        name: "PLAYER 1",
+        role: "BATTER", // "BATTER" or "BOWLER"
+        score: 0,
+        balls: 0,
+        fours: 0,
+        sixes: 0,
+        selection: null,
+        isConfirmed: false
+      },
+      p2: {
+        name: "AI BOT",
+        role: "BOWLER",
+        score: 0,
+        balls: 0,
+        fours: 0,
+        sixes: 0,
+        selection: null,
+        isConfirmed: false
+      },
+
+      tossWinner: null,
+      tossChoice: null,
+      isInputLocked: false,
+
+      init: function() {
+        ParticleEngine.init();
+        this.renderHands(0, 0);
+        this.bindEvents();
+      },
+
+      // Update the visual SVGs for both players
+      renderHands: function(p1Fingers = 0, p2Fingers = 0) {
+        const p1Svg = document.getElementById('p1HandSvg');
+        const p2Svg = document.getElementById('p2HandSvg');
+        if (p1Svg) p1Svg.innerHTML = HandSvgBuilder.createHandSvg(p1Fingers, false, HandSvgBuilder.colors.cuffP1);
+        if (p2Svg) p2Svg.innerHTML = HandSvgBuilder.createHandSvg(p2Fingers, true, HandSvgBuilder.colors.cuffP2);
+      },
+
+      bindEvents: function() {
+        // Audio Toggle
+        document.getElementById('soundToggleBtn').addEventListener('click', () => {
+          const on = SoundEngine.toggle();
+          document.getElementById('soundStatusText').innerText = on ? 'ON' : 'OFF';
+          SoundEngine.playBlip(550);
+        });
+
+        // Difficulty Buttons
+        document.querySelectorAll('.diff-btn').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            document.querySelectorAll('.diff-btn').forEach(b => {
+              b.classList.remove('bg-emerald-700', 'text-white', 'font-bold');
+              b.classList.add('bg-emerald-950', 'text-emerald-300');
+            });
+            btn.classList.add('bg-emerald-700', 'text-white', 'font-bold');
+            AiOpponent.difficulty = btn.dataset.diff;
+            SoundEngine.playBlip(600);
+          });
+        });
+
+        // Menu navigation
+        document.getElementById('startAiBtn').addEventListener('click', () => {
+          SoundEngine.playBlip(700);
+          this.mode = "AI";
+          this.p2.name = `AI (${AiOpponent.difficulty})`;
+          this.startTossSequence();
+        });
+
+        document.getElementById('start2pBtn').addEventListener('click', () => {
+          SoundEngine.playBlip(700);
+          this.mode = "TWO_PLAYER";
+          this.p2.name = "PLAYER 2";
+          this.startTossSequence();
+        });
+
+        document.getElementById('howToPlayBtn').addEventListener('click', () => {
+          SoundEngine.playBlip(400);
+          document.getElementById('howToPlayModal').classList.remove('hidden');
+        });
+
+        document.getElementById('closeHowToBtn').addEventListener('click', () => {
+          SoundEngine.playBlip(400);
+          document.getElementById('howToPlayModal').classList.add('hidden');
+        });
+
+        document.getElementById('menuReturnBtn').addEventListener('click', () => {
+          SoundEngine.playBlip(300);
+          this.resetToMainMenu();
+        });
+
+        // Toss actions
+        document.getElementById('callHeadsBtn').addEventListener('click', () => this.handleTossCall('HEADS'));
+        document.getElementById('callTailsBtn').addEventListener('click', () => this.handleTossCall('TAILS'));
+        document.getElementById('chooseBatBtn').addEventListener('click', () => this.handleTossDecision('BAT'));
+        document.getElementById('chooseBowlBtn').addEventListener('click', () => this.handleTossDecision('BOWL'));
+
+        // Number Pad Clicks (Player 1)
+        document.querySelectorAll('#p1InputControls .num-btn').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            const val = parseInt(btn.dataset.val, 10);
+            this.handlePlayerInput(1, val);
+          });
+        });
+
+        // Pass & Play device ready button
+        document.getElementById('handoffReadyBtn').addEventListener('click', () => {
+          SoundEngine.playBlip(650);
+          document.getElementById('handoffModal').classList.add('hidden');
+          this.promptPlayer2PassSelection();
+        });
+
+        // Next Innings & Rematch
+        document.getElementById('startInnings2Btn').addEventListener('click', () => {
+          SoundEngine.playBlip(500);
+          document.getElementById('inningsBreakModal').classList.add('hidden');
+          this.startSecondInnings();
+        });
+
+        document.getElementById('rematchBtn').addEventListener('click', () => {
+          SoundEngine.playBlip(600);
+          document.getElementById('matchSummaryModal').classList.add('hidden');
+          this.startTossSequence();
+        });
+
+        document.getElementById('returnMenuFromStatsBtn').addEventListener('click', () => {
+          SoundEngine.playBlip(300);
+          document.getElementById('matchSummaryModal').classList.add('hidden');
+          this.resetToMainMenu();
+        });
+
+        // Keyboard Controls
+        window.addEventListener('keydown', (e) => {
+          if (this.isInputLocked) return;
+
+          // Numbers 0 to 6
+          if (['0', '1', '2', '3', '4', '5', '6'].includes(e.key)) {
+            const val = parseInt(e.key, 10);
+            if (this.phase === "SELECTING") {
+              this.handlePlayerInput(1, val);
+            }
+          }
+
+          // Space key confirms modals or continues
+          if (e.code === 'Space') {
+            if (!document.getElementById('inningsBreakModal').classList.contains('hidden')) {
+              document.getElementById('startInnings2Btn').click();
+            } else if (!document.getElementById('handoffModal').classList.contains('hidden')) {
+              document.getElementById('handoffReadyBtn').click();
+            } else if (!document.getElementById('matchSummaryModal').classList.contains('hidden')) {
+              document.getElementById('rematchBtn').click();
+            }
+          }
+        });
+      },
+
+      resetToMainMenu: function() {
+        this.phase = "MENU";
+        document.getElementById('menuScreen').classList.remove('hidden');
+        document.getElementById('tossScreen').classList.add('hidden');
+        document.getElementById('gameScreen').classList.add('hidden');
+        document.getElementById('menuReturnBtn').classList.add('hidden');
+        document.getElementById('matchSummaryModal').classList.add('hidden');
+        document.getElementById('inningsBreakModal').classList.add('hidden');
+        document.getElementById('handoffModal').classList.add('hidden');
+      },
+
+      /* ----------------------------------------------------
+       * TOSS HANDLING
+       * ---------------------------------------------------- */
+      startTossSequence: function() {
+        this.phase = "TOSS";
+        AiOpponent.reset();
+        document.getElementById('menuScreen').classList.add('hidden');
+        document.getElementById('gameScreen').classList.add('hidden');
+        document.getElementById('tossScreen').classList.remove('hidden');
+        document.getElementById('menuReturnBtn').classList.remove('hidden');
+
+        document.getElementById('tossCallButtons').classList.remove('hidden');
+        document.getElementById('tossChoiceButtons').classList.add('hidden');
+        document.getElementById('tossPromptText').innerText = `${this.p1.name}: CALL HEADS OR TAILS`;
+      },
+
+      handleTossCall: function(call) {
+        SoundEngine.playBlip(500);
+        document.getElementById('tossCallButtons').classList.add('hidden');
+        const coin = document.getElementById('tossCoin');
+        coin.classList.add('animate-spin');
+
+        setTimeout(() => {
+          coin.classList.remove('animate-spin');
+          const outcome = Math.random() < 0.5 ? 'HEADS' : 'TAILS';
+          coin.innerText = outcome === 'HEADS' ? '🪙 H' : '🪙 T';
+
+          const won = (call === outcome);
+          this.tossWinner = won ? 1 : 2;
+
+          SoundEngine.playScoreRuns(won ? 4 : 0);
+
+          if (won) {
+            document.getElementById('tossPromptText').innerText = `RESULT: ${outcome}! YOU WON THE TOSS!`;
+            document.getElementById('tossWinnerText').innerText = `${this.p1.name} WON THE TOSS`;
+            document.getElementById('tossChoiceButtons').classList.remove('hidden');
+          } else {
+            // Opponent won toss
+            const oppChoice = Math.random() < 0.5 ? 'BAT' : 'BOWL';
+            document.getElementById('tossPromptText').innerText = `RESULT: ${outcome}! ${this.p2.name} WON THE TOSS & CHOSE TO ${oppChoice}!`;
+            setTimeout(() => {
+              this.applyTossDecision(oppChoice === 'BAT' ? 2 : 1);
+            }, 1400);
+          }
+        }, 800);
+      },
+
+      handleTossDecision: function(choice) {
+        SoundEngine.playBlip(600);
+        document.getElementById('tossChoiceButtons').classList.add('hidden');
+        this.applyTossDecision(choice === 'BAT' ? 1 : 2);
+      },
+
+      applyTossDecision: function(batterPlayerId) {
+        if (batterPlayerId === 1) {
+          this.p1.role = "BATTER";
+          this.p2.role = "BOWLER";
+        } else {
+          this.p1.role = "BOWLER";
+          this.p2.role = "BATTER";
+        }
+        this.startMatch();
+      },
+
+      /* ----------------------------------------------------
+       * MATCH START & ROUND LOOP
+       * ---------------------------------------------------- */
+      startMatch: function() {
+        this.innings = 1;
+        this.target = null;
+        this.currentRound = 0;
+        this.p1.score = 0; this.p1.balls = 0; this.p1.fours = 0; this.p1.sixes = 0;
+        this.p2.score = 0; this.p2.balls = 0; this.p2.fours = 0; this.p2.sixes = 0;
+
+        document.getElementById('tossScreen').classList.add('hidden');
+        document.getElementById('gameScreen').classList.remove('hidden');
+        document.getElementById('targetDisplay').classList.add('hidden');
+
+        this.updateScoreboardUI();
+        this.prepareNextBall();
+      },
+
+      prepareNextBall: function() {
+        this.phase = "SELECTING";
+        this.isInputLocked = false;
+        this.p1.selection = null;
+        this.p1.isConfirmed = false;
+        this.p2.selection = null;
+        this.p2.isConfirmed = false;
+
+        // Reset overlays and hand positions
+        document.getElementById('p1HiddenOverlay').classList.add('hidden');
+        document.getElementById('p2HiddenOverlay').classList.remove('hidden');
+        document.getElementById('p2SecretStatus').innerText = this.mode === "AI" ? "AI READY..." : "WAITING FOR P1...";
+        document.getElementById('p1NumberBadge').classList.add('hidden');
+        document.getElementById('p2NumberBadge').classList.add('hidden');
+
+        const p1Hand = document.getElementById('p1HandContainer');
+        const p2Hand = document.getElementById('p2HandContainer');
+        p1Hand.className = "w-28 sm:w-36 h-28 sm:h-36 hand-idle transition-all duration-200";
+        p2Hand.className = "w-28 sm:w-36 h-28 sm:h-36 hand-idle transition-all duration-200";
+
+        // Show default neutral fist
+        this.renderHands(0, 0);
+
+        // Re-enable Player 1 keypad
+        document.querySelectorAll('#p1InputControls .num-btn').forEach(b => {
+          b.disabled = false;
+          b.classList.remove('border-yellow-400', 'bg-yellow-700');
+        });
+
+        // Set Banner Text
+        const activeBatter = this.getActiveBatter();
+        document.getElementById('bannerText').innerText = `${activeBatter.name} BATTING • SELECT [0 - 6]`;
+        document.getElementById('bannerText').className = "text-xs sm:text-sm text-cyan-300 tracking-wider uppercase font-bold";
+
+        // If Playing VS AI: Generate AI selection secretly right now
+        if (this.mode === "AI") {
+          this.p2.selection = AiOpponent.generateChoice(this.p2.role);
+          this.p2.isConfirmed = true;
+        }
+      },
+
+      /* ----------------------------------------------------
+       * INPUT PROCESSING (Single & Local Two-Player Pass)
+       * ---------------------------------------------------- */
+      handlePlayerInput: function(playerId, val) {
+        if (this.isInputLocked) return;
+        SoundEngine.playBlip(440 + val * 40);
+
+        if (playerId === 1) {
+          this.p1.selection = val;
+          this.p1.isConfirmed = true;
+
+          // Visually mark button
+          document.querySelectorAll('#p1InputControls .num-btn').forEach(b => {
+            if (parseInt(b.dataset.val, 10) === val) {
+              b.classList.add('border-yellow-400', 'bg-yellow-700');
+            }
+            b.disabled = true;
+          });
+
+          if (this.mode === "AI") {
+            // Immediate Reveal Sequence
+            AiOpponent.recordPlayerChoice(val);
+            this.startSimultaneousReveal();
+          } else {
+            // Pass & Play Mode: Conceal P1 selection & prompt Hand-off
+            document.getElementById('p1HiddenOverlay').classList.remove('hidden');
+            document.getElementById('handoffTitle').innerText = `PASS DEVICE TO ${this.p2.name}`;
+            document.getElementById('handoffModal').classList.remove('hidden');
+          }
+        } else if (playerId === 2) {
+          // Player 2 selected in pass mode
+          this.p2.selection = val;
+          this.p2.isConfirmed = true;
+          document.getElementById('handoffModal').classList.add('hidden');
+          this.startSimultaneousReveal();
+        }
+      },
+
+      promptPlayer2PassSelection: function() {
+        // Show interactive modal keypad specifically for Player 2
+        this.createPlayer2KeypadModal();
+      },
+
+      createPlayer2KeypadModal: function() {
+        // Dynamic lightweight prompt to select Player 2's number secretly
+        const modal = document.createElement('div');
+        modal.id = "p2SecretPadModal";
+        modal.className = "absolute inset-0 bg-black/95 z-50 flex flex-col items-center justify-center p-4 rounded-lg";
+        modal.innerHTML = `
+          <div class="arcade-box p-4 rounded-lg text-center max-w-xs w-full">
+            <h4 class="text-xs text-cyan-300 font-bold mb-3">${this.p2.name}: PICK YOUR NUMBER</h4>
+            <div class="flex justify-center gap-2 mb-3">
+              ${[0,1,2,3,4,5,6].map(n => `<button class="arcade-btn num-btn p2-modal-num" data-n="${n}">${n}</button>`).join('')}
+            </div>
+            <p class="text-[9px] text-gray-400">Choice will stay hidden until reveal!</p>
+          </div>
+        `;
+        document.getElementById('gameScreen').appendChild(modal);
+
+        modal.querySelectorAll('.p2-modal-num').forEach(b => {
+          b.addEventListener('click', () => {
+            const num = parseInt(b.dataset.n, 10);
+            modal.remove();
+            this.handlePlayerInput(2, num);
+          });
+        });
+      },
+
+      /* ----------------------------------------------------
+       * SIMULTANEOUS REVEAL ANIMATION (Suspense -> Reveal)
+       * ---------------------------------------------------- */
+      startSimultaneousReveal: function() {
+        this.phase = "REVEALING";
+        this.isInputLocked = true;
+
+        const p1Hand = document.getElementById('p1HandContainer');
+        const p2Hand = document.getElementById('p2HandContainer');
+        const banner = document.getElementById('bannerText');
+
+        // Step 1: Suspense Shake (0.0s - 0.7s)
+        p1Hand.className = "w-28 sm:w-36 h-28 sm:h-36 hand-shake";
+        p2Hand.className = "w-28 sm:w-36 h-28 sm:h-36 hand-shake";
+        banner.innerText = "3.. 2.. 1.. REVEAL!";
+        banner.className = "text-xs sm:text-sm text-yellow-400 pulse-glow font-bold";
+
+        let ticks = 0;
+        const tickTimer = setInterval(() => {
+          ticks++;
+          SoundEngine.playSuspenseTick(ticks);
+          if (ticks >= 3) clearInterval(tickTimer);
+        }, 220);
+
+        // Step 2: Instant simultaneous thrust & finger pose display (at 0.75s)
+        setTimeout(() => {
+          document.getElementById('p1HiddenOverlay').classList.add('hidden');
+          document.getElementById('p2HiddenOverlay').classList.add('hidden');
+
+          // Animate gestures
+          this.renderHands(this.p1.selection, this.p2.selection);
+          p1Hand.className = "w-28 sm:w-36 h-28 sm:h-36 hand-thrust-up";
+          p2Hand.className = "w-28 sm:w-36 h-28 sm:h-36 hand-thrust-down";
+
+          // Show numeric badges
+          const p1Badge = document.getElementById('p1NumberBadge');
+          const p2Badge = document.getElementById('p2NumberBadge');
+          document.getElementById('p1RevealedNum').innerText = this.p1.selection;
+          document.getElementById('p2RevealedNum').innerText = this.p2.selection;
+          p1Badge.classList.remove('hidden');
+          p2Badge.classList.remove('hidden');
+
+          // Step 3: Evaluate Cricket Rules Outcome
+          this.evaluateRoundOutcome();
+        }, 750);
+      },
+
+      /* ----------------------------------------------------
+       * EVALUATION & RULES ENGINE
+       * ---------------------------------------------------- */
+      evaluateRoundOutcome: function() {
+        const batter = this.getActiveBatter();
+        const bowler = this.getActiveBowler();
+        const bPick = batter.selection;
+        const wPick = bowler.selection;
+
+        batter.balls++;
+        this.currentRound++;
+
+        const isOut = (bPick === wPick);
+
+        setTimeout(() => {
+          if (isOut) {
+            // ================== OUT ==================
+            SoundEngine.playWicket();
+            this.handleWicket(batter);
+          } else {
+            // ================== RUNS SCORED ==================
+            const runsScored = bPick;
+            batter.score += runsScored;
+            if (runsScored === 4) batter.fours++;
+            if (runsScored === 6) batter.sixes++;
+
+            SoundEngine.playScoreRuns(runsScored);
+            this.handleRunsScored(batter, runsScored);
+          }
+        }, 400);
+      },
+
+      handleRunsScored: function(batter, runs) {
+        const banner = document.getElementById('bannerText');
+
+        if (runs === 0) {
+          banner.innerText = "DOT BALL! (0 RUNS)";
+          banner.className = "text-xs sm:text-sm text-gray-400 font-bold";
+        } else if (runs === 6) {
+          banner.innerText = "💥 MAXIMUM! MASSIVE 6 RUNS! 💥";
+          banner.className = "text-xs sm:text-sm text-yellow-300 font-extrabold pulse-glow";
+          ParticleEngine.burst(50);
+        } else if (runs === 4) {
+          banner.innerText = "⚡ CRACKING 4 RUNS! ⚡";
+          banner.className = "text-xs sm:text-sm text-emerald-300 font-bold";
+          ParticleEngine.burst(30);
+        } else {
+          banner.innerText = `+${runs} RUN${runs > 1 ? 'S' : ''} ADDED!`;
+          banner.className = "text-xs sm:text-sm text-emerald-400 font-bold";
+        }
+
+        this.updateScoreboardUI();
+
+        // Check if 2nd Innings Target has been chased down
+        if (this.innings === 2 && batter.score >= this.target) {
+          setTimeout(() => {
+            this.concludeMatch(batter.name + " WINS!", `Successfully chased the target of ${this.target} runs!`);
+          }, 1200);
+          return;
+        }
+
+        // Continue next ball after brief celebration delay
+        setTimeout(() => {
+          this.prepareNextBall();
+        }, 1300);
+      },
+
+      handleWicket: function(dismissedBatter) {
+        const banner = document.getElementById('bannerText');
+        banner.innerText = `🚨 HOWZAT!! ${dismissedBatter.name} IS OUT! 🚨`;
+        banner.className = "text-xs sm:text-sm text-red-500 font-extrabold pulse-glow";
+
+        this.updateScoreboardUI();
+
+        setTimeout(() => {
+          if (this.innings === 1) {
+            this.transitionToInningsBreak();
+          } else {
+            // Second Innings Over: Determine Match Outcome
+            this.concludeSecondInnings();
+          }
+        }, 1400);
+      },
+
+      /* ----------------------------------------------------
+       * INNINGS TRANSITIONS
+       * ---------------------------------------------------- */
+      transitionToInningsBreak: function() {
+        const firstInningsBatter = this.getActiveBatter();
+        this.target = firstInningsBatter.score + 1;
+
+        const summary = document.getElementById('inningsSummaryText');
+        summary.innerHTML = `
+          ${firstInningsBatter.name} SCORED ${firstInningsBatter.score} RUNS (${firstInningsBatter.balls} BALLS).<br>
+          <span class="text-yellow-400">TARGET FOR 2ND INNINGS: ${this.target} RUNS</span>
+        `;
+        document.getElementById('inningsBreakModal').classList.remove('hidden');
+      },
+
+      startSecondInnings: function() {
+        this.innings = 2;
+        // Swap batting and bowling roles
+        const temp = this.p1.role;
+        this.p1.role = this.p2.role;
+        this.p2.role = temp;
+
+        document.getElementById('targetDisplay').classList.remove('hidden');
+        document.getElementById('targetValue').innerText = this.target;
+
+        this.updateScoreboardUI();
+        this.prepareNextBall();
+      },
+
+      concludeSecondInnings: function() {
+        const batter = this.getActiveBatter();
+        const bowler = this.getActiveBowler();
+
+        if (batter.score > bowler.score) {
+          this.concludeMatch(`${batter.name} WINS!`, `Chased down ${this.target} runs in ${batter.balls} balls!`);
+        } else if (batter.score === bowler.score) {
+          this.concludeMatch("IT'S A HISTORIC TIE!", `Both teams finished dead-even on ${batter.score} runs!`);
+        } else {
+          const margin = bowler.score - batter.score;
+          this.concludeMatch(`${bowler.name} WINS!`, `Defended the total by ${margin} run${margin > 1 ? 's' : ''}!`);
+        }
+      },
+
+      /* ----------------------------------------------------
+       * MATCH COMPLETION & STATS
+       * ---------------------------------------------------- */
+      concludeMatch: function(title, subtitle) {
+        this.phase = "GAME_OVER";
+        SoundEngine.playVictory();
+        ParticleEngine.burst(90);
+
+        document.getElementById('winnerText').innerText = title;
+        document.getElementById('winReasonText').innerText = subtitle;
+
+        // Populate Stats
+        document.getElementById('p1StatsTitle').innerText = this.p1.name;
+        document.getElementById('p1FinalScore').innerText = this.p1.score;
+        document.getElementById('p1FinalBalls').innerText = this.p1.balls;
+        document.getElementById('p1FinalBoundaries').innerText = `${this.p1.fours} / ${this.p1.sixes}`;
+
+        document.getElementById('p2StatsTitle').innerText = this.p2.name;
+        document.getElementById('p2FinalScore').innerText = this.p2.score;
+        document.getElementById('p2FinalBalls').innerText = this.p2.balls;
+        document.getElementById('p2FinalBoundaries').innerText = `${this.p2.fours} / ${this.p2.sixes}`;
+
+        document.getElementById('matchSummaryModal').classList.remove('hidden');
+      },
+
+      /* ----------------------------------------------------
+       * UI & SCOREBOARD SYNCHRONIZATION
+       * ---------------------------------------------------- */
+      updateScoreboardUI: function() {
+        const batter = this.getActiveBatter();
+        const bowler = this.getActiveBowler();
+
+        // Header scoreboard values
+        document.getElementById('scoreboardScore').innerText = batter.score;
+        document.getElementById('ballsCount').innerText = batter.balls;
+        document.getElementById('currentBatterName').innerText = batter.name;
+        document.getElementById('inningsBadge').innerText = `${this.innings === 1 ? '1st' : '2nd'} INNINGS`;
+
+        if (this.innings === 2 && this.target !== null) {
+          const needed = this.target - batter.score;
+          document.getElementById('chaseRequiredText').innerText = needed > 0 ? `NEED ${needed} TO WIN` : 'TARGET REACHED';
+        } else {
+          document.getElementById('chaseRequiredText').innerText = 'SETTING TARGET';
+        }
+
+        // Zone roles & names
+        document.getElementById('p1Name').innerText = this.p1.name;
+        document.getElementById('p2Name').innerText = this.p2.name;
+
+        document.getElementById('p1RoleBadge').innerText = this.p1.role;
+        document.getElementById('p1RoleBadge').className = this.p1.role === "BATTER" 
+          ? "px-1.5 py-0.5 text-[8px] rounded bg-yellow-900/80 text-yellow-200 border border-yellow-600" 
+          : "px-1.5 py-0.5 text-[8px] rounded bg-cyan-900/80 text-cyan-200 border border-cyan-600";
+        document.getElementById('p1RoleIcon').innerText = this.p1.role === "BATTER" ? "🏏" : "⚾";
+
+        document.getElementById('p2RoleBadge').innerText = this.p2.role;
+        document.getElementById('p2RoleBadge').className = this.p2.role === "BATTER" 
+          ? "px-1.5 py-0.5 text-[8px] rounded bg-yellow-900/80 text-yellow-200 border border-yellow-600" 
+          : "px-1.5 py-0.5 text-[8px] rounded bg-cyan-900/80 text-cyan-200 border border-cyan-600";
+        document.getElementById('p2RoleIcon').innerText = this.p2.role === "BATTER" ? "🏏" : "⚾";
+      },
+
+      getActiveBatter: function() {
+        return this.p1.role === "BATTER" ? this.p1 : this.p2;
+      },
+
+      getActiveBowler: function() {
+        return this.p1.role === "BOWLER" ? this.p1 : this.p2;
+      }
+    };
+
+    // Initialize once DOM is ready
+    window.addEventListener('DOMContentLoaded', () => {
+      Game.init();
+    });
+  </script>
+</body>
+</html>

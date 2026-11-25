@@ -1,0 +1,1990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Teddy's Balloon Math</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    body {
+      background: #7ec0ee;
+      font-family: 'Quicksand', sans-serif;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    #game-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 1200px;
+      max-height: 800px;
+      aspect-ratio: 16 / 10;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.25);
+      border-radius: 20px;
+      overflow: hidden;
+      background: #87ceeb;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Modern Overlay UI Styles */
+    .overlay-screen {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.75);
+      backdrop-filter: blur(6px);
+      z-index: 20;
+      transition: opacity 0.3s ease;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    h1.game-title {
+      font-family: 'Fredoka One', cursive;
+      font-size: clamp(2rem, 5vw, 3.8rem);
+      color: #b33939;
+      text-shadow: 3px 3px 0 #ffeaa7, 5px 5px 0 #d63031;
+      margin-bottom: 8px;
+      letter-spacing: 1px;
+    }
+
+    h2.subtitle {
+      font-family: 'Fredoka One', cursive;
+      font-size: clamp(1rem, 2.5vw, 1.5rem);
+      color: #33d9b2;
+      text-shadow: 2px 2px 0 #218c74;
+      margin-bottom: 24px;
+    }
+
+    .btn {
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.15rem;
+      padding: 12px 28px;
+      border: none;
+      border-radius: 30px;
+      background: linear-gradient(180deg, #ff9ff3, #f368e0);
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #c23616, 0 8px 15px rgba(0,0,0,0.2);
+      transition: all 0.15s ease;
+      margin: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #c23616, 0 4px 6px rgba(0,0,0,0.15);
+    }
+
+    .btn-green {
+      background: linear-gradient(180deg, #2ed573, #1e90ff);
+      box-shadow: 0 6px 0 #0984e3, 0 8px 15px rgba(0,0,0,0.2);
+    }
+    .btn-green:active {
+      box-shadow: 0 2px 0 #0984e3;
+    }
+
+    .btn-orange {
+      background: linear-gradient(180deg, #ffa502, #ff6348);
+      box-shadow: 0 6px 0 #d35400, 0 8px 15px rgba(0,0,0,0.2);
+    }
+    .btn-orange:active {
+      box-shadow: 0 2px 0 #d35400;
+    }
+
+    .btn-small {
+      font-size: 0.95rem;
+      padding: 8px 16px;
+      border-radius: 20px;
+    }
+
+    .hud {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-chip {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(4px);
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.1rem;
+      color: #2c3e50;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+      border: 3px solid #ffda79;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .hud-hearts {
+      color: #ff4757;
+      letter-spacing: 2px;
+      font-size: 1.3rem;
+    }
+
+    .top-controls {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #ffda79;
+      font-size: 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+      pointer-events: auto;
+      transition: 0.15s;
+    }
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* Modal cards */
+    .card {
+      background: #ffffff;
+      border-radius: 24px;
+      padding: 24px;
+      max-width: 500px;
+      width: 90%;
+      border: 5px solid #70a1ff;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+    }
+
+    .grid-levels {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      max-height: 250px;
+      overflow-y: auto;
+      padding: 10px;
+      margin: 15px 0;
+      background: #f1f2f6;
+      border-radius: 12px;
+    }
+
+    .level-btn {
+      padding: 10px 4px;
+      font-family: 'Fredoka One', cursive;
+      border-radius: 12px;
+      border: 2px solid #747d8c;
+      background: #ced6e0;
+      color: #57606f;
+      cursor: not-allowed;
+      font-size: 0.9rem;
+    }
+
+    .level-btn.unlocked {
+      background: #2ed573;
+      border-color: #26af5f;
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #1e824c;
+    }
+    .level-btn.unlocked:active {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+
+    /* Virtual Joystick for Touch / Mobile */
+    #touch-controls {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      width: 130px;
+      height: 130px;
+      pointer-events: auto;
+      z-index: 12;
+      display: none;
+    }
+
+    .joystick-base {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.4);
+      border: 3px solid rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(4px);
+      position: relative;
+    }
+
+    .joystick-knob {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ff9ff3, #f368e0);
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+    }
+
+    @media (hover: none) and (pointer: coarse) {
+      #touch-controls {
+        display: block;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="game-container">
+    <canvas id="gameCanvas" width="1200" height="750"></canvas>
+
+    <!-- IN-GAME HUD -->
+    <div class="hud" id="hud" style="display: none;">
+      <div class="hud-chip">
+        <span>⭐</span>
+        <span id="hud-score">0</span>
+      </div>
+
+      <div class="hud-chip">
+        <span>🎯 Level <span id="hud-level">1</span></span>
+      </div>
+
+      <div class="hud-chip">
+        <span>🎈</span>
+        <span id="hud-progress">0/5</span>
+      </div>
+
+      <div class="hud-chip" id="hud-hearts-container">
+        <span class="hud-hearts" id="hud-hearts">❤️❤️❤️</span>
+      </div>
+
+      <div class="top-controls">
+        <button class="icon-btn" id="btn-audio" title="Mute/Unmute">🔊</button>
+        <button class="icon-btn" id="btn-pause" title="Pause">⏸️</button>
+      </div>
+    </div>
+
+    <!-- TOUCH JOYSTICK -->
+    <div id="touch-controls">
+      <div class="joystick-base" id="joy-base">
+        <div class="joystick-knob" id="joy-knob"></div>
+      </div>
+    </div>
+
+    <!-- MAIN MENU OVERLAY -->
+    <div class="overlay-screen" id="screen-menu">
+      <h1 class="game-title">TEDDY'S BALLOON MATH</h1>
+      <h2 class="subtitle">A Whimsical Multiplication Adventure! 🎈🐻</h2>
+      <div style="max-width: 440px; margin-bottom: 20px; font-weight: 700; color: #2f3542; font-size: 1.05rem;">
+        Guide Teddy through the sunny meadow! Collect the balloon with the correct answer to grow Teddy's giant balloon bouquet!
+      </div>
+      <div>
+        <button class="btn btn-green" id="btn-play">▶ Play Adventure</button>
+        <button class="btn btn-orange" id="btn-practice">🧸 Practice (No Lives)</button>
+      </div>
+      <div>
+        <button class="btn btn-small" id="btn-level-select">🗺️ Level Select</button>
+        <button class="btn btn-small" id="btn-how-to-play">❓ How To Play</button>
+      </div>
+      <div style="margin-top: 15px; font-size: 0.9rem; color: #57606f; font-weight: 700;">
+        High Score: <span id="menu-high-score">0</span> | Total Balloons: <span id="menu-total-balloons">0</span>
+      </div>
+    </div>
+
+    <!-- LEVEL SELECT MODAL -->
+    <div class="overlay-screen hidden" id="screen-levels">
+      <div class="card">
+        <h2 style="font-family:'Fredoka One', cursive; color:#2ed573;">Select Level</h2>
+        <p style="font-size:0.9rem; color:#747d8c; margin-top:4px;">Master the tables up to 2-digit multiplication!</p>
+        <div class="grid-levels" id="level-buttons-grid"></div>
+        <button class="btn btn-small btn-orange" id="btn-levels-back">Back</button>
+      </div>
+    </div>
+
+    <!-- HOW TO PLAY MODAL -->
+    <div class="overlay-screen hidden" id="screen-instructions">
+      <div class="card" style="text-align: left;">
+        <h2 style="font-family:'Fredoka One', cursive; color:#3742fa; text-align:center;">How to Play</h2>
+        <ul style="margin: 15px 0 20px 20px; line-height: 1.6; font-size: 0.95rem; color: #2f3542;">
+          <li><b>Movement:</b> Use <b>Arrow Keys</b>, <b>WASD</b>, or the on-screen <b>Joystick / Touch</b> to move Teddy.</li>
+          <li><b>Question Balloon:</b> Teddy holds a balloon overhead showing the multiplication problem (e.g. <code>6 × 4 = ?</code>).</li>
+          <li><b>Collect Answers:</b> Bump into the correct balloon to add it to Teddy's bouquet!</li>
+          <li><b>Avoid Wrong Answers:</b> Wrong balloons pop and cost 1 heart (in Classic Adventure).</li>
+          <li><b>Complete Target:</b> Collect enough balloons to clear the level and float happily away!</li>
+        </ul>
+        <div style="text-align:center;">
+          <button class="btn btn-small btn-green" id="btn-instructions-back">Got It!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAUSE MODAL -->
+    <div class="overlay-screen hidden" id="screen-pause">
+      <div class="card">
+        <h2 style="font-family:'Fredoka One', cursive; color:#ffa502;">Game Paused</h2>
+        <div style="margin: 20px 0;">
+          <button class="btn btn-green" id="btn-resume">Resume</button>
+          <button class="btn btn-orange" id="btn-restart">Restart Level</button>
+          <button class="btn" id="btn-quit">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL COMPLETE MODAL -->
+    <div class="overlay-screen hidden" id="screen-level-complete">
+      <div class="card">
+        <h1 style="font-family:'Fredoka One', cursive; color:#2ed573; font-size:2.2rem;">Level Complete! 🎉</h1>
+        <p style="font-size: 1.1rem; color:#2f3542; margin: 10px 0;">Teddy's balloon bunch looks spectacular!</p>
+        <div style="background:#f1f2f6; border-radius:14px; padding:12px; margin: 14px 0; font-weight:700;">
+          <p>Score: <span id="win-score" style="color:#e84118;">0</span></p>
+          <p>Accuracy Bonus: +<span id="win-accuracy">0</span></p>
+        </div>
+        <button class="btn btn-green" id="btn-next-level">Next Level 🎈</button>
+        <button class="btn btn-small" id="btn-win-menu">Menu</button>
+      </div>
+    </div>
+
+    <!-- GAME OVER MODAL -->
+    <div class="overlay-screen hidden" id="screen-game-over">
+      <div class="card">
+        <h1 style="font-family:'Fredoka One', cursive; color:#ff4757; font-size:2.2rem;">Oh Pop! 🎈💥</h1>
+        <p style="font-size: 1rem; color:#2f3542; margin: 10px 0;">Teddy ran out of hearts, but learned a lot!</p>
+        <div style="background:#f1f2f6; border-radius:14px; padding:12px; margin: 14px 0; font-weight:700;">
+          <p>Balloons Collected: <span id="over-balloons" style="color:#0984e3;">0</span></p>
+          <p>Final Score: <span id="over-score" style="color:#e84118;">0</span></p>
+        </div>
+        <button class="btn btn-green" id="btn-retry">Try Again</button>
+        <button class="btn btn-orange" id="btn-over-menu">Main Menu</button>
+      </div>
+    </div>
+
+    <!-- GAME CHAMPION / VICTORY MODAL -->
+    <div class="overlay-screen hidden" id="screen-victory">
+      <div class="card">
+        <h1 style="font-family:'Fredoka One', cursive; color:#9b59b6; font-size:2.4rem;">🏆 Championship Won!</h1>
+        <p style="font-size: 1.1rem; color:#2f3542; margin: 10px 0;">You mastered all 20 multiplication levels!</p>
+        <div style="font-size: 1.3rem; margin: 15px 0;">Teddy soared high above the clouds! ☁️🐻🎈</div>
+        <button class="btn btn-green" id="btn-victory-menu">Play Again!</button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    /* ==========================================================================
+       TEDDY'S BALLOON MATH - SOUND SYNTHESIZER (WEB AUDIO API)
+       ========================================================================== */
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.bgmTimer = null;
+        this.bgmStep = 0;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) {
+            this.ctx = new AudioContext();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playTone(freq, type = 'sine', duration = 0.15, vol = 0.2, rampTo = null) {
+        if (this.muted || !this.ctx) return;
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          if (rampTo) {
+            osc.frequency.exponentialRampToValueAtTime(rampTo, this.ctx.currentTime + duration);
+          }
+          gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + duration);
+        } catch(e) {}
+      }
+
+      collect() {
+        if (this.muted) return;
+        this.init();
+        // Cheerful sparkling arpeggio
+        const notes = [523.25, 659.25, 783.99, 1046.50]; // C E G C
+        notes.forEach((freq, idx) => {
+          setTimeout(() => {
+            this.playTone(freq, 'triangle', 0.22, 0.25);
+          }, idx * 60);
+        });
+      }
+
+      pop() {
+        if (this.muted || !this.ctx) return;
+        this.init();
+        try {
+          // Noise burst balloon pop
+          const bufferSize = this.ctx.sampleRate * 0.12;
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+          }
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(800, this.ctx.currentTime);
+          filter.frequency.exponentialRampToValueAtTime(100, this.ctx.currentTime + 0.12);
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.4, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.12);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          noise.start();
+        } catch(e) {
+          this.playTone(150, 'sawtooth', 0.15, 0.3, 40);
+        }
+      }
+
+      fanfare() {
+        if (this.muted) return;
+        this.init();
+        const melody = [
+          { f: 523.25, d: 0.15, delay: 0 },
+          { f: 659.25, d: 0.15, delay: 150 },
+          { f: 783.99, d: 0.15, delay: 300 },
+          { f: 1046.50, d: 0.45, delay: 450 }
+        ];
+        melody.forEach(m => {
+          setTimeout(() => this.playTone(m.f, 'triangle', m.d, 0.3), m.delay);
+        });
+      }
+
+      click() {
+        this.init();
+        this.playTone(800, 'sine', 0.04, 0.15);
+      }
+
+      startBGM() {
+        if (this.bgmTimer) return;
+        const notes = [261.63, 329.63, 392.00, 329.63, 293.66, 349.23, 440.00, 349.23];
+        this.bgmTimer = setInterval(() => {
+          if (!this.muted && this.ctx && this.ctx.state === 'running') {
+            const freq = notes[this.bgmStep % notes.length];
+            this.playTone(freq, 'sine', 0.18, 0.04);
+            this.bgmStep++;
+          }
+        }, 500);
+      }
+
+      stopBGM() {
+        if (this.bgmTimer) {
+          clearInterval(this.bgmTimer);
+          this.bgmTimer = null;
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+    }
+
+    const sound = new SoundFX();
+
+    /* ==========================================================================
+       CURRICULUM SPECIFICATION (20 LEVELS)
+       ========================================================================== */
+    const LEVELS = [
+      { id: 1, title: "Table of 2", target: 4, tables: [2], maxOp: 10 },
+      { id: 2, title: "Table of 3", target: 4, tables: [3], maxOp: 10 },
+      { id: 3, title: "Table of 4", target: 5, tables: [4], maxOp: 10 },
+      { id: 4, title: "Table of 5", target: 5, tables: [5], maxOp: 10 },
+      { id: 5, title: "Mixed 2 & 5", target: 5, tables: [2, 5], maxOp: 10 },
+      { id: 6, title: "Table of 6", target: 5, tables: [6], maxOp: 10 },
+      { id: 7, title: "Table of 7", target: 5, tables: [7], maxOp: 10 },
+      { id: 8, title: "Table of 8", target: 6, tables: [8], maxOp: 10 },
+      { id: 9, title: "Table of 9", target: 6, tables: [9], maxOp: 10 },
+      { id: 10, title: "Table of 10", target: 6, tables: [10], maxOp: 10 },
+      { id: 11, title: "Mixed 2 to 5", target: 6, tables: [2, 3, 4, 5], maxOp: 10 },
+      { id: 12, title: "Mixed 6 to 10", target: 7, tables: [6, 7, 8, 9, 10], maxOp: 10 },
+      { id: 13, title: "Grand Mixed 2–10", target: 7, tables: [2, 3, 4, 5, 6, 7, 8, 9, 10], maxOp: 10 },
+      { id: 14, title: "2-Digit × 2 & 3", target: 7, custom: () => ({ a: Math.floor(Math.random() * 10) + 11, b: Math.random() < 0.5 ? 2 : 3 }) },
+      { id: 15, title: "2-Digit × 4 & 5", target: 8, custom: () => ({ a: Math.floor(Math.random() * 10) + 11, b: Math.random() < 0.5 ? 4 : 5 }) },
+      { id: 16, title: "Larger Products", target: 8, tables: [7, 8, 9, 11, 12], maxOp: 12 },
+      { id: 17, title: "Mixed Challenge", target: 8, tables: [3, 4, 6, 7, 8, 9, 12], maxOp: 12 },
+      { id: 18, title: "Advanced Multiplication", target: 9, custom: () => ({ a: Math.floor(Math.random() * 15) + 10, b: Math.floor(Math.random() * 8) + 2 }) },
+      { id: 19, title: "Fast-Paced Challenge", target: 10, tables: [4, 6, 7, 8, 9, 12], maxOp: 12 },
+      { id: 20, title: "Balloon Championship", target: 10, tables: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], maxOp: 12 }
+    ];
+
+    /* ==========================================================================
+       STORAGE MANAGER
+       ========================================================================== */
+    class StorageManager {
+      constructor() {
+        this.key = 'teddys_balloon_math_save_v1';
+        this.data = this.load();
+      }
+
+      load() {
+        try {
+          const raw = localStorage.getItem(this.key);
+          if (raw) return JSON.parse(raw);
+        } catch(e) {}
+        return {
+          unlockedLevel: 1,
+          highScore: 0,
+          totalBalloons: 0,
+          muted: false
+        };
+      }
+
+      save() {
+        try {
+          localStorage.setItem(this.key, JSON.stringify(this.data));
+        } catch(e) {}
+      }
+    }
+    const storage = new StorageManager();
+
+    /* ==========================================================================
+       QUESTION ENGINE
+       ========================================================================== */
+    class QuestionEngine {
+      static generate(levelConfig) {
+        let opA, opB;
+        if (levelConfig.custom) {
+          const res = levelConfig.custom();
+          opA = res.a;
+          opB = res.b;
+        } else {
+          const tableList = levelConfig.tables || [2];
+          opA = tableList[Math.floor(Math.random() * tableList.length)];
+          opB = Math.floor(Math.random() * (levelConfig.maxOp || 10)) + 1;
+        }
+
+        const correct = opA * opB;
+        const options = new Set();
+        options.add(correct);
+
+        // Smart distractor generation:
+        // 1. +/- 1 on multiplier
+        if (opB > 1) options.add(opA * (opB - 1));
+        options.add(opA * (opB + 1));
+
+        // 2. +/- 2 or table off-by-ten
+        if (correct > 2) options.add(correct + 2);
+        if (correct > 10) options.add(correct - 2);
+        options.add(correct + 10);
+        if (correct > 10) options.add(correct - 10);
+
+        // Fallbacks
+        while (options.size < 4) {
+          const offset = (Math.floor(Math.random() * 5) + 1) * (Math.random() < 0.5 ? 1 : -1);
+          const candidate = correct + offset;
+          if (candidate > 0 && candidate !== correct) {
+            options.add(candidate);
+          }
+        }
+
+        // Convert and take 4
+        let finalOptions = Array.from(options).slice(0, 4);
+        // Shuffle
+        finalOptions.sort(() => Math.random() - 0.5);
+
+        return {
+          opA,
+          opB,
+          expression: `${opA} × ${opB} = ?`,
+          correctAnswer: correct,
+          options: finalOptions
+        };
+      }
+    }
+
+    /* ==========================================================================
+       BALLOON VISUAL CONSTANTS & PALETTE
+       ========================================================================== */
+    const BALLOON_COLORS = [
+      { main: '#ff4757', light: '#ff6b81', dark: '#b33939' }, // Coral Red
+      { main: '#2ed573', light: '#7bed9f', dark: '#218c74' }, // Emerald
+      { main: '#1e90ff', light: '#70a1ff', dark: '#0984e3' }, // Bright Blue
+      { main: '#ffa502', light: '#ffc048', dark: '#cc8e35' }, // Amber
+      { main: '#ff9ff3', light: '#feca57', dark: '#f368e0' }, // Pink
+      { main: '#9b59b6', light: '#c56cf0', dark: '#8854d0' }, // Violet
+      { main: '#00d2d3', light: '#48dbfb', dark: '#01a3a4' }  // Turquoise
+    ];
+
+    /* ==========================================================================
+       PARTICLE SYSTEM (SPARKLES & POP CONFETTI)
+       ========================================================================== */
+    class ParticleSystem {
+      constructor() {
+        this.particles = [];
+      }
+
+      spawnPop(x, y, color) {
+        for (let i = 0; i < 22; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = Math.random() * 220 + 80;
+          this.particles.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: Math.random() * 6 + 3,
+            color: color || '#ff4757',
+            alpha: 1,
+            gravity: 180,
+            shape: Math.random() > 0.5 ? 'circle' : 'rect',
+            angle: Math.random() * 360,
+            spin: (Math.random() - 0.5) * 10
+          });
+        }
+      }
+
+      spawnSparkles(x, y) {
+        const starColors = ['#ffd32a', '#fffa65', '#ffffff', '#ff9ff3'];
+        for (let i = 0; i < 18; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = Math.random() * 160 + 40;
+          this.particles.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 60,
+            radius: Math.random() * 5 + 3,
+            color: starColors[Math.floor(Math.random() * starColors.length)],
+            alpha: 1,
+            gravity: 80,
+            shape: 'star',
+            angle: 0,
+            spin: (Math.random() - 0.5) * 8
+          });
+        }
+      }
+
+      update(dt) {
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += p.gravity * dt;
+          p.angle += p.spin;
+          p.alpha -= dt * 1.5;
+          if (p.alpha <= 0) {
+            this.particles.splice(i, 1);
+          }
+        }
+      }
+
+      draw(ctx) {
+        ctx.save();
+        for (const p of this.particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.fillStyle = p.color;
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.angle * Math.PI / 180);
+
+          if (p.shape === 'star') {
+            this.drawStar(ctx, 0, 0, 5, p.radius * 1.5, p.radius * 0.7);
+          } else if (p.shape === 'rect') {
+            ctx.fillRect(-p.radius, -p.radius, p.radius * 2, p.radius * 2);
+          } else {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      drawStar(ctx, cx, cy, spikes, outerRadius, innerRadius) {
+        let rot = Math.PI / 2 * 3;
+        let x = cx;
+        let y = cy;
+        let step = Math.PI / spikes;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - outerRadius);
+        for (let i = 0; i < spikes; i++) {
+          x = cx + Math.cos(rot) * outerRadius;
+          y = cy + Math.sin(rot) * outerRadius;
+          ctx.lineTo(x, y);
+          rot += step;
+          x = cx + Math.cos(rot) * innerRadius;
+          y = cy + Math.sin(rot) * innerRadius;
+          ctx.lineTo(x, y);
+          rot += step;
+        }
+        ctx.lineTo(cx, cy - outerRadius);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    /* ==========================================================================
+       TEDDY BEAR CHARACTER
+       ========================================================================== */
+    class Teddy {
+      constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.radius = 38;
+        this.speed = 280;
+        this.facing = 'right';
+        this.walkCycle = 0;
+        this.isMoving = false;
+        this.state = 'idle'; // 'idle', 'celebrate', 'surprised'
+        this.stateTimer = 0;
+        this.floatOffset = 0;
+      }
+
+      setState(newState, duration = 0.6) {
+        this.state = newState;
+        this.stateTimer = duration;
+      }
+
+      update(dt, inputDir, bounds) {
+        if (this.stateTimer > 0) {
+          this.stateTimer -= dt;
+          if (this.stateTimer <= 0) {
+            this.state = 'idle';
+          }
+        }
+
+        const len = Math.hypot(inputDir.x, inputDir.y);
+        if (len > 0.05) {
+          const nx = inputDir.x / len;
+          const ny = inputDir.y / len;
+          this.x += nx * this.speed * dt;
+          this.y += ny * this.speed * dt;
+          this.isMoving = true;
+          this.walkCycle += dt * 10;
+          if (nx < -0.1) this.facing = 'left';
+          else if (nx > 0.1) this.facing = 'right';
+        } else {
+          this.isMoving = false;
+          this.walkCycle = 0;
+        }
+
+        // Clamp inside bounds
+        const pad = this.radius + 15;
+        this.x = Math.max(pad, Math.min(bounds.width - pad, this.x));
+        this.y = Math.max(bounds.topPadding + pad, Math.min(bounds.height - pad - 20, this.y));
+      }
+
+      draw(ctx) {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+
+        // Gentle breathing / bobbing
+        const bob = this.isMoving ? Math.sin(this.walkCycle * 2) * 4 : Math.sin(Date.now() / 400) * 2;
+        ctx.translate(0, bob);
+
+        if (this.facing === 'left') {
+          ctx.scale(-1, 1);
+        }
+
+        // Shadow under teddy
+        ctx.save();
+        ctx.fillStyle = 'rgba(30, 80, 20, 0.25)';
+        ctx.beginPath();
+        ctx.ellipse(0, 38 - bob, 32, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        const legSwing = this.isMoving ? Math.sin(this.walkCycle) * 14 : 0;
+        const armSwing = this.isMoving ? Math.cos(this.walkCycle) * 12 : 0;
+
+        // --- Back Legs ---
+        this.drawPaw(ctx, -14, 25 + legSwing, 12, '#964B00', '#7a3900');
+        this.drawPaw(ctx, 14, 25 - legSwing, 12, '#964B00', '#7a3900');
+
+        // --- Back Arm ---
+        this.drawPaw(ctx, -24, 0 - armSwing, 10, '#a55306', '#7a3900');
+
+        // --- Ears ---
+        // Left Ear
+        ctx.fillStyle = '#b35d08';
+        ctx.beginPath();
+        ctx.arc(-22, -32, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffb8b8';
+        ctx.beginPath();
+        ctx.arc(-22, -32, 8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Right Ear
+        ctx.fillStyle = '#b35d08';
+        ctx.beginPath();
+        ctx.arc(22, -32, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffb8b8';
+        ctx.beginPath();
+        ctx.arc(22, -32, 8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // --- Body ---
+        ctx.fillStyle = '#b35d08';
+        ctx.beginPath();
+        ctx.ellipse(0, 5, 28, 30, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Belly cream patch
+        ctx.fillStyle = '#ffeaa7';
+        ctx.beginPath();
+        ctx.ellipse(0, 7, 18, 20, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // --- Head ---
+        ctx.fillStyle = '#c56b10';
+        ctx.beginPath();
+        ctx.arc(0, -14, 26, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cream Muzzle
+        ctx.fillStyle = '#fff0ba';
+        ctx.beginPath();
+        ctx.ellipse(0, -8, 16, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cute dark nose
+        ctx.fillStyle = '#2d3436';
+        ctx.beginPath();
+        ctx.ellipse(0, -13, 6, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Mouth expression
+        ctx.strokeStyle = '#2d3436';
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        if (this.state === 'surprised') {
+          // Open 'O' surprised mouth
+          ctx.arc(0, -5, 4, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (this.state === 'celebrate') {
+          // Big laughing grin
+          ctx.arc(0, -9, 8, 0.2 * Math.PI, 0.8 * Math.PI);
+          ctx.stroke();
+        } else {
+          // Friendly smile
+          ctx.arc(-4, -9, 5, 0.2 * Math.PI, 0.8 * Math.PI);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(4, -9, 5, 0.2 * Math.PI, 0.8 * Math.PI);
+          ctx.stroke();
+        }
+
+        // Eyes
+        this.drawEye(ctx, -9, -20, this.state === 'celebrate');
+        this.drawEye(ctx, 9, -20, this.state === 'celebrate');
+
+        // Rosy cheeks
+        ctx.fillStyle = 'rgba(255, 107, 129, 0.45)';
+        ctx.beginPath();
+        ctx.arc(-16, -10, 6, 0, Math.PI * 2);
+        ctx.arc(16, -10, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Front Arm (holding string)
+        let armAngle = -0.4;
+        if (this.state === 'celebrate') armAngle = -1.2;
+        ctx.save();
+        ctx.translate(18, 0);
+        ctx.rotate(armAngle);
+        this.drawPaw(ctx, 0, 0, 11, '#c56b10', '#7a3900');
+        ctx.restore();
+
+        // Blue Bowtie
+        ctx.fillStyle = '#0984e3';
+        ctx.beginPath();
+        ctx.moveTo(-10, 2);
+        ctx.lineTo(-2, -3);
+        ctx.lineTo(-2, 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(10, 2);
+        ctx.lineTo(2, -3);
+        ctx.lineTo(2, 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#74b9ff';
+        ctx.beginPath();
+        ctx.arc(0, 2, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      drawPaw(ctx, x, y, r, fill, stroke) {
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      drawEye(ctx, x, y, isHappy) {
+        if (isHappy) {
+          ctx.strokeStyle = '#2d3436';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(x, y + 2, 5, Math.PI * 1.1, Math.PI * 1.9);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = '#2d3436';
+          ctx.beginPath();
+          ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          // Cute twinkle
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(x - 1.5, y - 1.5, 1.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      getPawPosition() {
+        const dir = this.facing === 'left' ? -1 : 1;
+        return {
+          x: this.x + (dir * 22),
+          y: this.y - 10
+        };
+      }
+    }
+
+    /* ==========================================================================
+       ANSWER BALLOON
+       ========================================================================== */
+    class AnswerBalloon {
+      constructor(id, value, x, y, colorData) {
+        this.id = id;
+        this.value = value;
+        this.x = x;
+        this.y = y;
+        this.targetX = x;
+        this.targetY = y;
+        this.radius = 36;
+        this.color = colorData;
+        this.bobOffset = Math.random() * Math.PI * 2;
+        this.swayOffset = Math.random() * Math.PI * 2;
+        this.scale = 0; // Spawn pop-in animation
+        this.bursting = false;
+        this.burstScale = 1;
+      }
+
+      update(dt) {
+        if (this.scale < 1) {
+          this.scale = Math.min(1, this.scale + dt * 4);
+        }
+
+        // Gentle floating drift
+        this.bobOffset += dt * 2.2;
+        this.swayOffset += dt * 1.4;
+
+        this.x += (this.targetX - this.x) * dt * 2;
+        this.y += (this.targetY - this.y) * dt * 2;
+      }
+
+      draw(ctx) {
+        const bobY = Math.sin(this.bobOffset) * 6;
+        const swayX = Math.cos(this.swayOffset) * 4;
+        const curX = this.x + swayX;
+        const curY = this.y + bobY;
+
+        ctx.save();
+        ctx.translate(curX, curY);
+        ctx.scale(this.scale, this.scale);
+
+        // String hanging down
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(0, this.radius + 4);
+        ctx.bezierCurveTo(swayX * 2, this.radius + 20, -swayX, this.radius + 35, 0, this.radius + 48);
+        ctx.stroke();
+
+        // Balloon Knot
+        ctx.fillStyle = this.color.dark;
+        ctx.beginPath();
+        ctx.moveTo(-5, this.radius + 2);
+        ctx.lineTo(5, this.radius + 2);
+        ctx.lineTo(0, this.radius + 7);
+        ctx.closePath();
+        ctx.fill();
+
+        // Balloon Body Gradient
+        const grad = ctx.createRadialGradient(-10, -12, 5, 0, 0, this.radius);
+        grad.addColorStop(0, this.color.light);
+        grad.addColorStop(0.7, this.color.main);
+        grad.addColorStop(1, this.color.dark);
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, this.radius * 0.95, this.radius * 1.15, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Soft white highlight shine
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(-this.radius * 0.35, -this.radius * 0.45, this.radius * 0.3, this.radius * 0.5, -0.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Value text
+        ctx.fillStyle = '#ffffff';
+        ctx.font = "bold 26px 'Fredoka One', cursive";
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+        ctx.shadowOffsetY = 2;
+        ctx.shadowBlur = 4;
+        ctx.fillText(this.value, 0, 2);
+
+        ctx.restore();
+      }
+
+      getCollisionPos() {
+        return {
+          x: this.x + Math.cos(this.swayOffset) * 4,
+          y: this.y + Math.sin(this.bobOffset) * 6
+        };
+      }
+    }
+
+    /* ==========================================================================
+       BALLOON BUNCH SYSTEM (ATTACHED TO TEDDY)
+       ========================================================================== */
+    class BalloonBunch {
+      constructor() {
+        this.balloons = [];
+      }
+
+      clear() {
+        this.balloons = [];
+      }
+
+      addBalloon(colorData, value) {
+        const count = this.balloons.length;
+        // Radial distribution around bouquet center
+        const ring = Math.floor(count / 6);
+        const indexInRing = count % 6;
+        const angle = (indexInRing / 6) * Math.PI * 2 + ring * 0.5;
+        const dist = 35 + ring * 28;
+
+        this.balloons.push({
+          targetOffsetX: Math.cos(angle) * dist,
+          targetOffsetY: -120 - Math.sin(angle) * (dist * 0.6) - ring * 25,
+          curX: 0,
+          curY: 0,
+          color: colorData,
+          value: value,
+          radius: 24,
+          wobblePhase: Math.random() * Math.PI * 2,
+          swaySpeed: 1.8 + Math.random()
+        });
+      }
+
+      update(dt, anchorX, anchorY) {
+        for (let i = 0; i < this.balloons.length; i++) {
+          const b = this.balloons[i];
+          b.wobblePhase += dt * b.swaySpeed;
+          const wobbleX = Math.sin(b.wobblePhase) * 6;
+          const wobbleY = Math.cos(b.wobblePhase * 0.8) * 4;
+
+          const targetWorldX = anchorX + b.targetOffsetX + wobbleX;
+          const targetWorldY = anchorY + b.targetOffsetY + wobbleY;
+
+          if (b.curX === 0 && b.curY === 0) {
+            b.curX = anchorX;
+            b.curY = anchorY;
+          }
+
+          // Smooth elastic follow
+          b.curX += (targetWorldX - b.curX) * dt * 5.5;
+          b.curY += (targetWorldY - b.curY) * dt * 5.5;
+        }
+      }
+
+      draw(ctx, pawPos) {
+        if (this.balloons.length === 0) return;
+
+        // 1. Draw strings connecting each balloon to Teddy's paw
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+        ctx.lineWidth = 1.8;
+        for (const b of this.balloons) {
+          ctx.beginPath();
+          ctx.moveTo(pawPos.x, pawPos.y);
+          const midX = (pawPos.x + b.curX) / 2;
+          const midY = (pawPos.y + b.curY) / 2 + 15;
+          ctx.quadraticCurveTo(midX, midY, b.curX, b.curY + b.radius);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // 2. Draw collected balloons in bunch
+        for (const b of this.balloons) {
+          ctx.save();
+          ctx.translate(b.curX, b.curY);
+
+          // Knot
+          ctx.fillStyle = b.color.dark;
+          ctx.beginPath();
+          ctx.moveTo(-4, b.radius);
+          ctx.lineTo(4, b.radius);
+          ctx.lineTo(0, b.radius + 5);
+          ctx.closePath();
+          ctx.fill();
+
+          // Body
+          const grad = ctx.createRadialGradient(-7, -8, 3, 0, 0, b.radius);
+          grad.addColorStop(0, b.color.light);
+          grad.addColorStop(0.7, b.color.main);
+          grad.addColorStop(1, b.color.dark);
+
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, b.radius * 0.95, b.radius * 1.15, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Highlight
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+          ctx.beginPath();
+          ctx.ellipse(-b.radius * 0.35, -b.radius * 0.45, b.radius * 0.3, b.radius * 0.5, -0.4, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.restore();
+        }
+      }
+    }
+
+    /* ==========================================================================
+       QUESTION BALLOON (HELD BY TEDDY)
+       ========================================================================== */
+    class QuestionBalloon {
+      constructor() {
+        this.curX = 0;
+        this.curY = 0;
+        this.wobble = 0;
+        this.scale = 1;
+        this.pulse = 0;
+      }
+
+      update(dt, anchorX, anchorY) {
+        this.wobble += dt * 2.5;
+        this.pulse += dt * 3;
+
+        const targetX = anchorX - 10 + Math.sin(this.wobble) * 8;
+        const targetY = anchorY - 140 + Math.cos(this.wobble * 0.7) * 6;
+
+        if (this.curX === 0 && this.curY === 0) {
+          this.curX = targetX;
+          this.curY = targetY;
+        }
+
+        this.curX += (targetX - this.curX) * dt * 6;
+        this.curY += (targetY - this.curY) * dt * 6;
+      }
+
+      draw(ctx, pawPos, questionText) {
+        ctx.save();
+
+        // Golden question string
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(pawPos.x, pawPos.y);
+        const mx = (pawPos.x + this.curX) / 2 + 10;
+        const my = (pawPos.y + this.curY) / 2;
+        ctx.quadraticCurveTo(mx, my, this.curX, this.curY + 48);
+        ctx.stroke();
+
+        ctx.translate(this.curX, this.curY);
+
+        // Big golden Question Balloon
+        const bRadiusW = 75;
+        const bRadiusH = 50;
+
+        // Knot
+        ctx.fillStyle = '#d35400';
+        ctx.beginPath();
+        ctx.moveTo(-6, bRadiusH);
+        ctx.lineTo(6, bRadiusH);
+        ctx.lineTo(0, bRadiusH + 8);
+        ctx.closePath();
+        ctx.fill();
+
+        // Balloon Gradient
+        const grad = ctx.createRadialGradient(-15, -15, 10, 0, 0, bRadiusW);
+        grad.addColorStop(0, '#fff2a3');
+        grad.addColorStop(0.65, '#ffb142');
+        grad.addColorStop(1, '#cc8e35');
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, bRadiusW, bRadiusH, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Soft Border
+        ctx.strokeStyle = '#ffeaa7';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Highlight
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.beginPath();
+        ctx.ellipse(-25, -20, 22, 10, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Text display
+        ctx.fillStyle = '#2c3e50';
+        ctx.font = "bold 26px 'Fredoka One', cursive";
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'rgba(255, 255, 255, 0.8)';
+        ctx.shadowBlur = 4;
+        ctx.fillText(questionText, 0, 1);
+
+        ctx.restore();
+      }
+    }
+
+    /* ==========================================================================
+       ENVIRONMENT SCENERY (MEADOW, FLOWERS, BUTTERFLIES, CLOUDS)
+       ========================================================================== */
+    class Environment {
+      constructor(width, height) {
+        this.width = width;
+        this.height = height;
+        this.clouds = [
+          { x: 100, y: 80, speed: 12, scale: 1.1 },
+          { x: 450, y: 130, speed: 8, scale: 0.8 },
+          { x: 850, y: 70, speed: 15, scale: 1.3 },
+          { x: 1100, y: 150, speed: 10, scale: 0.9 }
+        ];
+
+        this.butterflies = [
+          { x: 200, y: 400, phase: 0, speed: 45, color: '#ff9ff3' },
+          { x: 750, y: 480, phase: 2, speed: 38, color: '#feca57' },
+          { x: 950, y: 350, phase: 4, speed: 50, color: '#48dbfb' }
+        ];
+
+        this.flowers = [];
+        const flowerColors = ['#ff6b81', '#feca57', '#54a0ff', '#ff9ff3', '#ffffff'];
+        for (let i = 0; i < 35; i++) {
+          this.flowers.push({
+            x: Math.random() * width,
+            y: 350 + Math.random() * (height - 380),
+            color: flowerColors[Math.floor(Math.random() * flowerColors.length)],
+            size: Math.random() * 4 + 5
+          });
+        }
+      }
+
+      resize(w, h) {
+        this.width = w;
+        this.height = h;
+      }
+
+      update(dt) {
+        // Clouds drift
+        for (const c of this.clouds) {
+          c.x += c.speed * dt;
+          if (c.x - 150 > this.width) {
+            c.x = -150;
+          }
+        }
+
+        // Butterflies flutter
+        for (const b of this.butterflies) {
+          b.phase += dt * 4;
+          b.x += Math.cos(b.phase * 0.5) * b.speed * dt;
+          b.y += Math.sin(b.phase) * (b.speed * 0.7) * dt;
+          if (b.x < 50) b.x = this.width - 60;
+          if (b.x > this.width - 50) b.x = 60;
+          if (b.y < 250) b.y = 260;
+          if (b.y > this.height - 80) b.y = this.height - 90;
+        }
+      }
+
+      draw(ctx) {
+        // 1. Sky Gradient
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, this.height);
+        skyGrad.addColorStop(0, '#74b9ff');
+        skyGrad.addColorStop(0.45, '#a8e6cf');
+        skyGrad.addColorStop(1, '#dcedc1');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, this.width, this.height);
+
+        // Warm Sun in corner
+        const sunGrad = ctx.createRadialGradient(100, 70, 10, 100, 70, 90);
+        sunGrad.addColorStop(0, '#fff7c2');
+        sunGrad.addColorStop(0.5, 'rgba(255, 234, 167, 0.7)');
+        sunGrad.addColorStop(1, 'rgba(255, 234, 167, 0)');
+        ctx.fillStyle = sunGrad;
+        ctx.beginPath();
+        ctx.arc(100, 70, 90, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Clouds
+        for (const c of this.clouds) {
+          this.drawCloud(ctx, c.x, c.y, c.scale);
+        }
+
+        // Distant Rolling Hills
+        ctx.fillStyle = '#a8e6cf';
+        ctx.beginPath();
+        ctx.moveTo(0, 320);
+        ctx.bezierCurveTo(280, 240, 520, 360, this.width, 270);
+        ctx.lineTo(this.width, this.height);
+        ctx.lineTo(0, this.height);
+        ctx.closePath();
+        ctx.fill();
+
+        // Foreground Lush Green Meadow
+        const hillGrad = ctx.createLinearGradient(0, 320, 0, this.height);
+        hillGrad.addColorStop(0, '#55efc4');
+        hillGrad.addColorStop(0.4, '#2ed573');
+        hillGrad.addColorStop(1, '#1e824c');
+
+        ctx.fillStyle = hillGrad;
+        ctx.beginPath();
+        ctx.moveTo(0, 380);
+        ctx.bezierCurveTo(340, 330, 760, 410, this.width, 360);
+        ctx.lineTo(this.width, this.height);
+        ctx.lineTo(0, this.height);
+        ctx.closePath();
+        ctx.fill();
+
+        // Wildflowers
+        for (const fl of this.flowers) {
+          this.drawFlower(ctx, fl.x, fl.y, fl.size, fl.color);
+        }
+
+        // Butterflies
+        for (const b of this.butterflies) {
+          this.drawButterfly(ctx, b.x, b.y, b.phase, b.color);
+        }
+      }
+
+      drawCloud(ctx, x, y, scale) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 30, 0, Math.PI * 2);
+        ctx.arc(32, -10, 26, 0, Math.PI * 2);
+        ctx.arc(65, 0, 28, 0, Math.PI * 2);
+        ctx.arc(34, 12, 24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      drawFlower(ctx, x, y, r, color) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = color;
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * (r * 0.9), Math.sin(a) * (r * 0.9), r * 0.7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#feca57';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      drawButterfly(ctx, x, y, phase, color) {
+        ctx.save();
+        ctx.translate(x, y);
+        const wingFlap = Math.sin(phase * 4);
+        ctx.scale(wingFlap, 1);
+        ctx.fillStyle = color;
+        // Wings
+        ctx.beginPath();
+        ctx.ellipse(-7, -4, 8, 5, -0.4, 0, Math.PI * 2);
+        ctx.ellipse(7, -4, 8, 5, 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        // Body
+        ctx.fillStyle = '#2f3542';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 2, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    /* ==========================================================================
+       MAIN GAME CONTROLLER
+       ========================================================================== */
+    class GameEngine {
+      constructor() {
+        this.canvas = document.getElementById('gameCanvas');
+        this.ctx = this.canvas.getContext('2d');
+
+        this.width = 1200;
+        this.height = 750;
+        this.topPadding = 180; // keep room for question and HUD
+
+        this.teddy = new Teddy(this.width / 2, 540);
+        this.bunch = new BalloonBunch();
+        this.questionBalloon = new QuestionBalloon();
+        this.particles = new ParticleSystem();
+        this.env = new Environment(this.width, this.height);
+
+        // State Machine
+        this.state = 'MENU'; // 'MENU', 'PLAYING', 'PAUSED', 'LEVEL_COMPLETE', 'GAME_OVER'
+        this.currentLevelIdx = 0;
+        this.isPractice = false;
+
+        this.score = 0;
+        this.lives = 3;
+        this.balloonsCollectedInLevel = 0;
+        this.consecutiveCorrect = 0;
+        this.currentQuestion = null;
+        this.answerBalloons = [];
+
+        this.lastTime = performance.now();
+        this.keys = {};
+        this.touchDir = { x: 0, y: 0 };
+
+        this.initInput();
+        this.initUI();
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+
+        // Launch Game Loop
+        requestAnimationFrame((t) => this.loop(t));
+      }
+
+      resize() {
+        const container = document.getElementById('game-container');
+        const rect = container.getBoundingClientRect();
+        this.canvas.width = this.width;
+        this.canvas.height = this.height;
+        this.env.resize(this.width, this.height);
+      }
+
+      initInput() {
+        // Keyboard
+        window.addEventListener('keydown', (e) => {
+          this.keys[e.key.toLowerCase()] = true;
+          if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) {
+            e.preventDefault();
+          }
+        });
+
+        window.addEventListener('keyup', (e) => {
+          this.keys[e.key.toLowerCase()] = false;
+        });
+
+        // Touch Joystick
+        const joyBase = document.getElementById('joy-base');
+        const joyKnob = document.getElementById('joy-knob');
+        let joyActive = false;
+        let joyCenter = { x: 0, y: 0 };
+
+        const handleTouchStart = (e) => {
+          sound.init();
+          joyActive = true;
+          const rect = joyBase.getBoundingClientRect();
+          joyCenter = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+          handleTouchMove(e);
+        };
+
+        const handleTouchMove = (e) => {
+          if (!joyActive) return;
+          const touch = e.touches[0];
+          const dx = touch.clientX - joyCenter.x;
+          const dy = touch.clientY - joyCenter.y;
+          const dist = Math.hypot(dx, dy);
+          const maxRadius = 40;
+
+          if (dist === 0) {
+            this.touchDir = { x: 0, y: 0 };
+            joyKnob.style.transform = `translate(-50%, -50%)`;
+          } else {
+            const clampedDist = Math.min(dist, maxRadius);
+            const nx = dx / dist;
+            const ny = dy / dist;
+            this.touchDir = { x: nx, y: ny };
+            joyKnob.style.transform = `translate(calc(-50% + ${nx * clampedDist}px), calc(-50% + ${ny * clampedDist}px))`;
+          }
+        };
+
+        const handleTouchEnd = () => {
+          joyActive = false;
+          this.touchDir = { x: 0, y: 0 };
+          joyKnob.style.transform = `translate(-50%, -50%)`;
+        };
+
+        joyBase.addEventListener('touchstart', handleTouchStart, { passive: false });
+        window.addEventListener('touchmove', handleTouchMove, { passive: false });
+        window.addEventListener('touchend', handleTouchEnd);
+        window.addEventListener('touchcancel', handleTouchEnd);
+      }
+
+      initUI() {
+        // Menu play
+        document.getElementById('btn-play').onclick = () => {
+          sound.init();
+          sound.click();
+          this.isPractice = false;
+          this.startLevel(storage.data.unlockedLevel - 1);
+        };
+
+        document.getElementById('btn-practice').onclick = () => {
+          sound.init();
+          sound.click();
+          this.isPractice = true;
+          this.startLevel(0);
+        };
+
+        // Level Select
+        document.getElementById('btn-level-select').onclick = () => {
+          sound.click();
+          this.renderLevelSelectModal();
+          this.showScreen('screen-levels');
+        };
+        document.getElementById('btn-levels-back').onclick = () => {
+          sound.click();
+          this.showScreen('screen-menu');
+        };
+
+        // Instructions
+        document.getElementById('btn-how-to-play').onclick = () => {
+          sound.click();
+          this.showScreen('screen-instructions');
+        };
+        document.getElementById('btn-instructions-back').onclick = () => {
+          sound.click();
+          this.showScreen('screen-menu');
+        };
+
+        // Audio Toggle
+        const audioBtn = document.getElementById('btn-audio');
+        audioBtn.onclick = () => {
+          const isMuted = sound.toggleMute();
+          audioBtn.innerText = isMuted ? '🔇' : '🔊';
+        };
+
+        // Pause / Resume
+        document.getElementById('btn-pause').onclick = () => {
+          if (this.state === 'PLAYING') {
+            sound.click();
+            this.state = 'PAUSED';
+            this.showScreen('screen-pause');
+          }
+        };
+        document.getElementById('btn-resume').onclick = () => {
+          sound.click();
+          this.hideScreens();
+          this.state = 'PLAYING';
+        };
+        document.getElementById('btn-restart').onclick = () => {
+          sound.click();
+          this.startLevel(this.currentLevelIdx);
+        };
+        document.getElementById('btn-quit').onclick = () => {
+          sound.click();
+          this.returnToMenu();
+        };
+
+        // Win Modal
+        document.getElementById('btn-next-level').onclick = () => {
+          sound.click();
+          if (this.currentLevelIdx < LEVELS.length - 1) {
+            this.startLevel(this.currentLevelIdx + 1);
+          } else {
+            this.showScreen('screen-victory');
+          }
+        };
+        document.getElementById('btn-win-menu').onclick = () => {
+          sound.click();
+          this.returnToMenu();
+        };
+
+        // Retry Modal
+        document.getElementById('btn-retry').onclick = () => {
+          sound.click();
+          this.startLevel(this.currentLevelIdx);
+        };
+        document.getElementById('btn-over-menu').onclick = () => {
+          sound.click();
+          this.returnToMenu();
+        };
+
+        document.getElementById('btn-victory-menu').onclick = () => {
+          sound.click();
+          this.returnToMenu();
+        };
+
+        this.updateMenuStats();
+      }
+
+      showScreen(id) {
+        const screens = [
+          'screen-menu', 'screen-levels', 'screen-instructions',
+          'screen-pause', 'screen-level-complete', 'screen-game-over', 'screen-victory'
+        ];
+        screens.forEach(s => {
+          const el = document.getElementById(s);
+          if (el) {
+            if (s === id) el.classList.remove('hidden');
+            else el.classList.add('hidden');
+          }
+        });
+      }
+
+      hideScreens() {
+        const screens = [
+          'screen-menu', 'screen-levels', 'screen-instructions',
+          'screen-pause', 'screen-level-complete', 'screen-game-over', 'screen-victory'
+        ];
+        screens.forEach(s => {
+          const el = document.getElementById(s);
+          if (el) el.classList.add('hidden');
+        });
+      }
+
+      updateMenuStats() {
+        document.getElementById('menu-high-score').innerText = storage.data.highScore;
+        document.getElementById('menu-total-balloons').innerText = storage.data.totalBalloons;
+      }
+
+      renderLevelSelectModal() {
+        const grid = document.getElementById('level-buttons-grid');
+        grid.innerHTML = '';
+        LEVELS.forEach((lvl, idx) => {
+          const btn = document.createElement('button');
+          const isUnlocked = (idx + 1) <= storage.data.unlockedLevel;
+          btn.className = `level-btn ${isUnlocked ? 'unlocked' : ''}`;
+          btn.innerHTML = `<b>L${lvl.id}</b><br><small>${lvl.title}</small>`;
+          if (isUnlocked) {
+            btn.onclick = () => {
+              sound.click();
+              this.isPractice = false;
+              this.startLevel(idx);
+            };
+          }
+          grid.appendChild(btn);
+        });
+      }
+
+      startLevel(levelIdx) {
+        this.currentLevelIdx = Math.max(0, Math.min(LEVELS.length - 1, levelIdx));
+        this.lives = this.isPractice ? 999 : 3;
+        this.balloonsCollectedInLevel = 0;
+        this.consecutiveCorrect = 0;
+        this.teddy.x = this.width / 2;
+        this.teddy.y = 540;
+        this.bunch.clear();
+
+        this.hideScreens();
+        document.getElementById('hud').style.display = 'flex';
+        this.updateHUD();
+
+        sound.startBGM();
+        this.generateQuestion();
+        this.state = 'PLAYING';
+      }
+
+      returnToMenu() {
+        this.state = 'MENU';
+        document.getElementById('hud').style.display = 'none';
+        sound.stopBGM();
+        this.updateMenuStats();
+        this.showScreen('screen-menu');
+      }
+
+      generateQuestion() {
+        const lvl = LEVELS[this.currentLevelIdx];
+        this.currentQuestion = QuestionEngine.generate(lvl);
+
+        // Spawn 4 floating answer balloons in varied quadrant spots
+        this.answerBalloons = [];
+        const slots = [
+          { x: 220, y: 380 },
+          { x: 440, y: 280 },
+          { x: 760, y: 280 },
+          { x: 980, y: 380 }
+        ];
+
+        // Slight jitter so layout feels organic
+        slots.sort(() => Math.random() - 0.5);
+
+        this.currentQuestion.options.forEach((val, idx) => {
+          const colorData = BALLOON_COLORS[idx % BALLOON_COLORS.length];
+          const slot = slots[idx];
+          const jitterX = slot.x + (Math.random() - 0.5) * 50;
+          const jitterY = slot.y + (Math.random() - 0.5) * 40;
+          this.answerBalloons.push(
+            new AnswerBalloon(`b-${idx}`, val, jitterX, jitterY, colorData)
+          );
+        });
+      }
+
+      getInputDirection() {
+        let dx = 0;
+        let dy = 0;
+
+        // Keys
+        if (this.keys['arrowleft'] || this.keys['a']) dx -= 1;
+        if (this.keys['arrowright'] || this.keys['d']) dx += 1;
+        if (this.keys['arrowup'] || this.keys['w']) dy -= 1;
+        if (this.keys['arrowdown'] || this.keys['s']) dy += 1;
+
+        // Touch Joystick
+        if (this.touchDir.x !== 0 || this.touchDir.y !== 0) {
+          dx += this.touchDir.x;
+          dy += this.touchDir.y;
+        }
+
+        return { x: dx, y: dy };
+      }
+
+      update(dt) {
+        this.env.update(dt);
+        this.particles.update(dt);
+
+        if (this.state !== 'PLAYING') return;
+
+        const inputDir = this.getInputDirection();
+        this.teddy.update(dt, inputDir, {
+          width: this.width,
+          height: this.height,
+          topPadding: this.topPadding
+        });
+
+        const paw = this.teddy.getPawPosition();
+        this.bunch.update(dt, paw.x, paw.y);
+        this.questionBalloon.update(dt, this.teddy.x, this.teddy.y);
+
+        // Update answer balloons
+        for (const b of this.answerBalloons) {
+          b.update(dt);
+        }
+
+        // Circular Collision Detection between Teddy & Answer Balloons
+        for (let i = this.answerBalloons.length - 1; i >= 0; i--) {
+          const balloon = this.answerBalloons[i];
+          const pos = balloon.getCollisionPos();
+          const dist = Math.hypot(this.teddy.x - pos.x, this.teddy.y - pos.y);
+
+          if (dist < this.teddy.radius + balloon.radius) {
+            this.handleCollision(balloon, i);
+            break;
+          }
+        }
+      }
+
+      handleCollision(balloon, index) {
+        const isCorrect = balloon.value === this.currentQuestion.correctAnswer;
+        const pos = balloon.getCollisionPos();
+
+        if (isCorrect) {
+          // --- Correct Answer ---
+          sound.collect();
+          this.particles.spawnSparkles(pos.x, pos.y);
+          this.teddy.setState('celebrate', 0.8);
+
+          // Add to Teddy's Bouquet
+          this.bunch.addBalloon(balloon.color, balloon.value);
+          this.balloonsCollectedInLevel++;
+          storage.data.totalBalloons++;
+
+          // Score Calculation with streak bonus
+          this.consecutiveCorrect++;
+          const pointsEarned = 100 + (this.consecutiveCorrect - 1) * 25;
+          this.score += pointsEarned;
+
+          if (this.score > storage.data.highScore) {
+            storage.data.highScore = this.score;
+          }
+          storage.save();
+
+          this.updateHUD();
+
+          // Check Level Complete Target
+          const target = LEVELS[this.currentLevelIdx].target;
+          if (this.balloonsCollectedInLevel >= target) {
+            this.handleLevelWin();
+          } else {
+            // Next Question
+            this.generateQuestion();
+          }
+
+        } else {
+          // --- Wrong Answer ---
+          sound.pop();
+          this.particles.spawnPop(pos.x, pos.y, balloon.color.main);
+          this.teddy.setState('surprised', 0.8);
+          this.consecutiveCorrect = 0;
+
+          // Remove the popped balloon
+          this.answerBalloons.splice(index, 1);
+
+          if (!this.isPractice) {
+            this.lives--;
+            this.updateHUD();
+
+            if (this.lives <= 0) {
+              this.handleGameOver();
+            }
+          }
+        }
+      }
+
+      handleLevelWin() {
+        this.state = 'LEVEL_COMPLETE';
+        sound.fanfare();
+
+        // Unlock next level
+        if (this.currentLevelIdx + 1 >= storage.data.unlockedLevel && this.currentLevelIdx < LEVELS.length - 1) {
+          storage.data.unlockedLevel = this.currentLevelIdx + 2;
+          storage.save();
+        }
+
+        const bonus = this.consecutiveCorrect * 50;
+        this.score += bonus;
+        if (this.score > storage.data.highScore) storage.data.highScore = this.score;
+        storage.save();
+
+        document.getElementById('win-score').innerText = this.score;
+        document.getElementById('win-accuracy').innerText = bonus;
+        this.showScreen('screen-level-complete');
+      }
+
+      handleGameOver() {
+        this.state = 'GAME_OVER';
+        document.getElementById('over-balloons').innerText = this.balloonsCollectedInLevel;
+        document.getElementById('over-score').innerText = this.score;
+        this.showScreen('screen-game-over');
+      }
+
+      updateHUD() {
+        document.getElementById('hud-score').innerText = this.score;
+        document.getElementById('hud-level').innerText = this.currentLevelIdx + 1;
+        const target = LEVELS[this.currentLevelIdx].target;
+        document.getElementById('hud-progress').innerText = `${this.balloonsCollectedInLevel}/${target}`;
+
+        if (this.isPractice) {
+          document.getElementById('hud-hearts-container').style.display = 'none';
+        } else {
+          document.getElementById('hud-hearts-container').style.display = 'flex';
+          let heartsStr = '';
+          for (let i = 0; i < 3; i++) {
+            heartsStr += i < this.lives ? '❤️' : '🖤';
+          }
+          document.getElementById('hud-hearts').innerText = heartsStr;
+        }
+      }
+
+      draw() {
+        this.ctx.clearRect(0, 0, this.width, this.height);
+
+        // 1. Illustrated Meadow Environment
+        this.env.draw(this.ctx);
+
+        if (this.state === 'PLAYING' || this.state === 'PAUSED' || this.state === 'LEVEL_COMPLETE') {
+          // 2. Answer Balloons in play area
+          for (const b of this.answerBalloons) {
+            b.draw(this.ctx);
+          }
+
+          // 3. Teddy Bear Bunch & Character
+          const pawPos = this.teddy.getPawPosition();
+          this.bunch.draw(this.ctx, pawPos);
+          this.teddy.draw(this.ctx);
+
+          // 4. Question Balloon overhead
+          if (this.currentQuestion) {
+            this.questionBalloon.draw(this.ctx, pawPos, this.currentQuestion.expression);
+          }
+        }
+
+        // 5. Particles & Confetti
+        this.particles.draw(this.ctx);
+      }
+
+      loop(timestamp) {
+        const dt = Math.min((timestamp - this.lastTime) / 1000, 0.1);
+        this.lastTime = timestamp;
+
+        this.update(dt);
+        this.draw();
+
+        requestAnimationFrame((t) => this.loop(t));
+      }
+    }
+
+    // Initialize game once window loads
+    window.addEventListener('load', () => {
+      window.game = new GameEngine();
+    });
+  </script>
+</body>
+</html>

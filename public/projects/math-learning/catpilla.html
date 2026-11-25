@@ -1,0 +1,1644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>CATERPILLAR - Forest of Numbers</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Fredoka & Baloo 2 for storybook aesthetic -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Fredoka', cursive, sans-serif;
+      background-color: #2b4526;
+      overflow: hidden;
+    }
+    .font-baloo {
+      font-family: 'Baloo 2', cursive, sans-serif;
+    }
+    /* Storybook themed wood & parchment textures */
+    .wood-panel {
+      background: linear-gradient(135deg, #7c4f2b 0%, #5d381c 100%);
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.25), 0 6px 16px rgba(0,0,0,0.4);
+      border: 3px solid #44260f;
+    }
+    .parchment-card {
+      background: linear-gradient(180deg, #fffdf2 0%, #f6e9cb 100%);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.25), inset 0 0 12px rgba(180, 138, 77, 0.2);
+      border: 3px solid #d4b47c;
+    }
+    .btn-bounce {
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
+    }
+    .btn-bounce:active {
+      transform: scale(0.94) translateY(2px);
+    }
+    /* Floating animations */
+    @keyframes gentle-bob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .animate-bob {
+      animation: gentle-bob 2.8s ease-in-out infinite;
+    }
+    /* D-Pad Buttons styling */
+    .dpad-btn {
+      background: linear-gradient(180deg, #99c264 0%, #689938 100%);
+      border: 3px solid #486a24;
+      box-shadow: 0 4px 0 #324c18, 0 6px 10px rgba(0,0,0,0.3);
+    }
+    .dpad-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 0 0 #324c18, 0 2px 4px rgba(0,0,0,0.3);
+    }
+  </style>
+</head>
+<body class="w-screen h-screen relative flex items-center justify-center bg-zinc-900">
+
+  <!-- Main Game Wrapper Container -->
+  <div id="game-container" class="relative w-full h-full max-w-7xl max-h-[950px] overflow-hidden flex flex-col justify-between shadow-2xl rounded-none md:rounded-2xl">
+    
+    <!-- 1. Canvas Layer -->
+    <canvas id="game-canvas" class="absolute inset-0 w-full h-full z-0 block cursor-default"></canvas>
+
+    <!-- 2. Ambient Sunbeam Vignette Overlay (CSS) -->
+    <div class="pointer-events-none absolute inset-0 bg-radial-gradient z-10 opacity-30 mix-blend-overlay"
+         style="background: radial-gradient(circle at 50% 20%, rgba(255,248,190,0.6) 0%, rgba(30,50,20,0.85) 90%);">
+    </div>
+
+    <!-- 3. TOP HUD (In-Game) -->
+    <header id="game-hud" class="relative z-20 w-full px-3 py-2 md:px-6 md:py-3 flex items-center justify-between pointer-events-auto transition-opacity duration-300">
+      
+      <!-- Left: Score & Highscore -->
+      <div class="wood-panel rounded-2xl px-3 py-1.5 md:px-5 md:py-2 text-white flex items-center gap-3">
+        <div class="flex flex-col">
+          <span class="text-[10px] md:text-xs text-amber-200 tracking-wider font-bold uppercase">SCORE</span>
+          <span id="hud-score" class="font-baloo text-xl md:text-3xl font-extrabold leading-none text-yellow-300">0</span>
+        </div>
+        <div class="hidden sm:flex flex-col border-l border-amber-800/80 pl-3">
+          <span class="text-[9px] md:text-[10px] text-amber-300/80 tracking-wider font-semibold uppercase">BEST</span>
+          <span id="hud-best" class="font-baloo text-sm md:text-lg font-bold leading-none text-amber-100">0</span>
+        </div>
+      </div>
+
+      <!-- Center: Main Question Card -->
+      <div id="hud-question-card" class="parchment-card rounded-2xl md:rounded-3xl px-4 py-1.5 md:px-8 md:py-2.5 flex flex-col items-center shadow-xl animate-bob">
+        <div class="flex items-center gap-1.5">
+          <span class="text-xs md:text-sm font-bold text-amber-900 tracking-wider uppercase">Find The Square</span>
+          <span id="hud-streak-badge" class="hidden text-[10px] font-extrabold bg-amber-500 text-white px-2 py-0.5 rounded-full shadow-sm">1.5x</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <span id="hud-question" class="font-baloo text-2xl sm:text-3xl md:text-5xl font-black text-amber-950 tracking-wide">2² = ?</span>
+        </div>
+      </div>
+
+      <!-- Right: Level, Lives, Pause, Audio -->
+      <div class="flex items-center gap-2 md:gap-3">
+        <!-- Level & Lives Panel -->
+        <div class="wood-panel rounded-2xl px-3 py-1.5 md:px-4 md:py-2 flex items-center gap-3 text-white">
+          <div class="flex flex-col items-center">
+            <span class="text-[10px] md:text-xs text-amber-200 font-bold uppercase">LVL</span>
+            <span id="hud-level" class="font-baloo text-lg md:text-2xl font-black leading-none text-emerald-300">1</span>
+          </div>
+          <!-- Hearts -->
+          <div id="hud-lives" class="flex items-center gap-1">
+            <span class="text-red-500 text-lg md:text-2xl filter drop-shadow">❤️</span>
+            <span class="text-red-500 text-lg md:text-2xl filter drop-shadow">❤️</span>
+            <span class="text-red-500 text-lg md:text-2xl filter drop-shadow">❤️</span>
+          </div>
+        </div>
+
+        <!-- Audio Toggle Button -->
+        <button id="btn-audio-toggle" class="wood-panel btn-bounce rounded-xl w-9 h-9 md:w-12 md:h-12 flex items-center justify-center text-amber-100 text-base md:text-xl" title="Toggle Sound">
+          <span id="audio-icon">🔊</span>
+        </button>
+
+        <!-- Pause Button -->
+        <button id="btn-pause-toggle" class="wood-panel btn-bounce rounded-xl w-9 h-9 md:w-12 md:h-12 flex items-center justify-center text-amber-100 text-base md:text-xl" title="Pause Game">
+          ⏸️
+        </button>
+      </div>
+    </header>
+
+    <!-- Floating Feedback Notification (Toast) -->
+    <div id="feedback-toast" class="absolute top-20 left-1/2 -translate-x-1/2 z-30 pointer-events-none opacity-0 transform -translate-y-4 transition-all duration-300 flex items-center gap-2 px-5 py-2 rounded-full shadow-2xl font-baloo font-extrabold text-base md:text-xl text-white">
+      <span id="feedback-icon">🌟</span>
+      <span id="feedback-msg">Wonderful!</span>
+    </div>
+
+    <!-- 4. BOTTOM MOBILE CONTROLS & HINTS -->
+    <footer class="relative z-20 w-full px-4 py-2 md:py-3 flex justify-between items-end pointer-events-none">
+      <!-- Desktop Movement Hint -->
+      <div class="hidden md:flex wood-panel text-amber-200/90 text-xs px-3 py-1.5 rounded-xl gap-2 font-medium">
+        <span>Guide with <b>Arrows</b> or <b>W A S D</b></span>
+      </div>
+
+      <!-- Virtual D-Pad for Mobile & Touch (visible only on small devices or touch) -->
+      <div id="touch-dpad" class="pointer-events-auto flex md:hidden items-center justify-center ml-auto">
+        <div class="relative w-36 h-36">
+          <button id="dpad-up" class="dpad-btn btn-bounce absolute top-0 left-12 w-12 h-12 rounded-xl text-white font-bold text-xl flex items-center justify-center">▲</button>
+          <button id="dpad-left" class="dpad-btn btn-bounce absolute top-12 left-0 w-12 h-12 rounded-xl text-white font-bold text-xl flex items-center justify-center">◀</button>
+          <button id="dpad-right" class="dpad-btn btn-bounce absolute top-12 right-0 w-12 h-12 rounded-xl text-white font-bold text-xl flex items-center justify-center">▶</button>
+          <button id="dpad-down" class="dpad-btn btn-bounce absolute bottom-0 left-12 w-12 h-12 rounded-xl text-white font-bold text-xl flex items-center justify-center">▼</button>
+          <div class="absolute inset-12 bg-amber-900/60 rounded-lg pointer-events-none flex items-center justify-center text-amber-200 text-xs">🐛</div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- ============================================== -->
+    <!-- OVERLAYS / SCREENS (Modals)                   -->
+    <!-- ============================================== -->
+
+    <!-- Screen 1: MAIN MENU -->
+    <div id="screen-main-menu" class="absolute inset-0 z-40 flex flex-col items-center justify-center bg-black/40 backdrop-blur-[2px] p-4">
+      <div class="parchment-card rounded-3xl max-w-md w-full p-6 md:p-8 text-center relative flex flex-col items-center shadow-2xl">
+        <!-- Caterpillar Illustration Badge -->
+        <div class="w-24 h-24 -mt-16 mb-2 rounded-full bg-gradient-to-tr from-lime-500 to-amber-300 p-1 shadow-xl flex items-center justify-center border-4 border-white animate-bob">
+          <span class="text-5xl">🐛</span>
+        </div>
+        <h1 class="font-baloo text-4xl md:text-5xl font-black text-amber-950 tracking-tight leading-none mb-1">CATERPILLAR</h1>
+        <p class="text-amber-800 text-sm md:text-base font-semibold mb-6">A Little Adventure in the Forest of Numbers</p>
+
+        <div class="flex flex-col gap-3 w-full max-w-xs">
+          <button id="btn-menu-play" class="btn-bounce py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-600 hover:to-green-700 text-white font-baloo text-2xl font-bold shadow-lg border-2 border-emerald-300">
+            PLAY ADVENTURE
+          </button>
+          <button id="btn-menu-howto" class="btn-bounce py-2.5 px-5 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-baloo text-xl font-bold shadow-md border-2 border-amber-300">
+            HOW TO PLAY
+          </button>
+          <button id="btn-menu-sound" class="btn-bounce py-2 px-4 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold text-sm border border-stone-300 flex items-center justify-center gap-2">
+            <span id="menu-sound-icon">🔊</span> Sound: <span id="menu-sound-text">ON</span>
+          </button>
+        </div>
+
+        <div class="mt-6 pt-4 border-t border-amber-900/15 w-full flex justify-around text-amber-900 text-xs font-semibold">
+          <span>🎯 Master Square Numbers</span>
+          <span>🌳 5 Forest Levels</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen 2: HOW TO PLAY MODAL -->
+    <div id="screen-howto" class="hidden absolute inset-0 z-50 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+      <div class="parchment-card rounded-3xl max-w-lg w-full p-6 md:p-8 text-amber-950 shadow-2xl relative">
+        <h2 class="font-baloo text-3xl font-extrabold text-center mb-4 text-emerald-900">How to Play</h2>
+        
+        <div class="space-y-3.5 text-sm md:text-base">
+          <div class="flex items-start gap-3 bg-amber-100/70 p-3 rounded-2xl border border-amber-300/50">
+            <span class="text-3xl">1️⃣</span>
+            <div>
+              <strong class="font-baloo text-lg text-amber-900 block leading-tight">Read the Challenge</strong>
+              Look at the question at the top (e.g., <b>3² = ?</b> means <b>3 × 3</b>).
+            </div>
+          </div>
+
+          <div class="flex items-start gap-3 bg-amber-100/70 p-3 rounded-2xl border border-amber-300/50">
+            <span class="text-3xl">🍎</span>
+            <div>
+              <strong class="font-baloo text-lg text-amber-900 block leading-tight">Find the Correct Apple</strong>
+              Scan the forest clearing for the red apple with the calculated answer (e.g., <b>9</b>).
+            </div>
+          </div>
+
+          <div class="flex items-start gap-3 bg-amber-100/70 p-3 rounded-2xl border border-amber-300/50">
+            <span class="text-3xl">🐛</span>
+            <div>
+              <strong class="font-baloo text-lg text-amber-900 block leading-tight">Guide & Grow</strong>
+              Use Arrow keys, WASD, or the touch D-Pad. Eat correct apples to add numbered body segments!
+            </div>
+          </div>
+
+          <div class="flex items-start gap-3 bg-amber-100/70 p-3 rounded-2xl border border-amber-300/50">
+            <span class="text-3xl">❤️</span>
+            <div>
+              <strong class="font-baloo text-lg text-amber-900 block leading-tight">Watch Your Lives</strong>
+              Eating wrong apples deducts a life. Keep streaks alive for high multipliers!
+            </div>
+          </div>
+        </div>
+
+        <button id="btn-close-howto" class="mt-6 w-full btn-bounce py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-baloo text-xl font-bold shadow-md">
+          GOT IT, LET'S PLAY!
+        </button>
+      </div>
+    </div>
+
+    <!-- Screen 3: PAUSE MODAL -->
+    <div id="screen-pause" class="hidden absolute inset-0 z-50 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+      <div class="parchment-card rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl">
+        <h2 class="font-baloo text-3xl font-extrabold text-amber-950 mb-2">Game Paused</h2>
+        <p class="text-amber-800 text-sm mb-6">Resting under the forest canopy 🍃</p>
+
+        <div class="flex flex-col gap-3">
+          <button id="btn-pause-resume" class="btn-bounce py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-baloo text-xl font-bold shadow-md">
+            RESUME
+          </button>
+          <button id="btn-pause-restart" class="btn-bounce py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-baloo text-lg font-bold shadow-md">
+            RESTART
+          </button>
+          <button id="btn-pause-menu" class="btn-bounce py-2.5 rounded-2xl bg-stone-200 hover:bg-stone-300 text-stone-800 font-baloo text-lg font-bold">
+            MAIN MENU
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen 4: LEVEL UP BANNER MODAL -->
+    <div id="screen-level-up" class="hidden absolute inset-0 z-50 flex flex-col items-center justify-center bg-emerald-950/70 backdrop-blur-sm p-4 animate-fade">
+      <div class="parchment-card rounded-3xl max-w-md w-full p-6 md:p-8 text-center shadow-2xl border-4 border-yellow-400">
+        <div class="text-6xl mb-2">🎉</div>
+        <h2 class="font-baloo text-3xl md:text-4xl font-black text-amber-950 mb-1">LEVEL COMPLETE!</h2>
+        <p id="levelup-subtitle" class="text-emerald-800 font-bold mb-4">You've unlocked Level 2</p>
+        
+        <div class="bg-amber-100/80 rounded-2xl p-4 mb-6 border border-amber-300/60 text-left space-y-1.5 text-sm md:text-base text-amber-950">
+          <div class="flex justify-between"><span>Current Score:</span> <b id="levelup-score" class="font-baloo text-lg text-emerald-800">1,200</b></div>
+          <div class="flex justify-between"><span>Caterpillar Length:</span> <b id="levelup-length" class="font-baloo text-lg text-emerald-800">7 segments</b></div>
+          <div class="flex justify-between"><span>Next Challenge Range:</span> <b id="levelup-range" class="font-baloo text-lg text-amber-900">Numbers 1 to 7</b></div>
+        </div>
+
+        <button id="btn-levelup-continue" class="w-full btn-bounce py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 text-white font-baloo text-2xl font-bold shadow-lg">
+          CONTINUE ADVENTURE ➔
+        </button>
+      </div>
+    </div>
+
+    <!-- Screen 5: GAME OVER / VICTORY MODAL -->
+    <div id="screen-game-over" class="hidden absolute inset-0 z-50 flex flex-col items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+      <div class="parchment-card rounded-3xl max-w-md w-full p-6 md:p-8 text-center shadow-2xl">
+        <div id="gameover-icon" class="text-6xl mb-2">🍂</div>
+        <h2 id="gameover-title" class="font-baloo text-3xl md:text-4xl font-black text-amber-950 mb-1">Game Over</h2>
+        <p id="gameover-desc" class="text-amber-800 text-sm font-semibold mb-5">Keep exploring to sharpen your squares!</p>
+
+        <div class="bg-amber-100/90 rounded-2xl p-4 mb-6 border border-amber-300/60 grid grid-cols-2 gap-3 text-center">
+          <div class="bg-white/80 p-2.5 rounded-xl border border-amber-200">
+            <span class="text-[11px] font-bold text-amber-800 uppercase block">FINAL SCORE</span>
+            <span id="gameover-score" class="font-baloo text-2xl font-black text-emerald-700">0</span>
+          </div>
+          <div class="bg-white/80 p-2.5 rounded-xl border border-amber-200">
+            <span class="text-[11px] font-bold text-amber-800 uppercase block">BEST SCORE</span>
+            <span id="gameover-best" class="font-baloo text-2xl font-black text-amber-700">0</span>
+          </div>
+          <div class="bg-white/80 p-2.5 rounded-xl border border-amber-200">
+            <span class="text-[11px] font-bold text-amber-800 uppercase block">CORRECT APPLES</span>
+            <span id="gameover-correct" class="font-baloo text-xl font-bold text-amber-900">0</span>
+          </div>
+          <div class="bg-white/80 p-2.5 rounded-xl border border-amber-200">
+            <span class="text-[11px] font-bold text-amber-800 uppercase block">ACCURACY</span>
+            <span id="gameover-accuracy" class="font-baloo text-xl font-bold text-amber-900">100%</span>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-3">
+          <button id="btn-gameover-replay" class="btn-bounce py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 text-white font-baloo text-2xl font-bold shadow-lg">
+            PLAY AGAIN
+          </button>
+          <button id="btn-gameover-menu" class="btn-bounce py-2.5 rounded-2xl bg-stone-200 hover:bg-stone-300 text-stone-800 font-baloo text-lg font-bold">
+            MAIN MENU
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- JAVASCRIPT GAME IMPLEMENTATION -->
+  <script>
+    /**
+     * CATERPILLAR: Mathematical Arcade Adventure
+     * Fully self-contained implementation based on PRD, GDD & Tech Architecture
+     */
+
+    // --- PROCEDURAL WEB AUDIO SYNTHESIZER ---
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+        this.ambienceTimer = null;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) {
+            this.ctx = new AudioContext();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+        this.startForestAmbience();
+      }
+
+      toggle() {
+        this.enabled = !this.enabled;
+        return this.enabled;
+      }
+
+      playBite() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        // Cute cartoon crunch pop
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(140, now + 0.12);
+
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.13);
+      }
+
+      playCorrect() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        // Ascending harmonic chime: C5, E5, G5, C6
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const start = now + (idx * 0.08);
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, start);
+
+          gain.gain.setValueAtTime(0.2, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.28);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.3);
+        });
+      }
+
+      playWrong() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        // Low comical bonk
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(180, now);
+        osc.frequency.exponentialRampToValueAtTime(70, now + 0.25);
+
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.27);
+      }
+
+      playLevelUp() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const fanfare = [392.00, 523.25, 659.25, 783.99, 1046.50];
+        fanfare.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const t = now + (idx * 0.1);
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t);
+
+          gain.gain.setValueAtTime(0.25, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.45);
+        });
+      }
+
+      playGameOver() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const sad = [440, 392, 349.23, 293.66];
+        sad.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const t = now + (idx * 0.16);
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t);
+
+          gain.gain.setValueAtTime(0.2, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.38);
+        });
+      }
+
+      startForestAmbience() {
+        if (this.ambienceTimer) return;
+        // Periodic gentle bird chirps
+        this.ambienceTimer = setInterval(() => {
+          if (!this.enabled || !this.ctx) return;
+          if (Math.random() > 0.45) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'sine';
+          const baseFreq = 2200 + Math.random() * 800;
+          osc.frequency.setValueAtTime(baseFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq + 600, now + 0.08);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq + 200, now + 0.16);
+
+          gain.gain.setValueAtTime(0.04, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        }, 3200);
+      }
+    }
+
+    // --- GAME ENGINE & STATE MANAGEMENT ---
+    const CanvasApp = {
+      canvas: null,
+      ctx: null,
+      width: 800,
+      height: 600,
+      dpr: 1,
+      sound: new SoundEngine(),
+
+      // Game States: 'MAIN_MENU', 'PLAYING', 'PAUSED', 'LEVEL_UP', 'GAME_OVER'
+      state: 'MAIN_MENU',
+      lastTime: 0,
+      shakeTimer: 0,
+
+      // Level Progression Definitions
+      levels: {
+        1: { name: "Little Explorer", min: 1, max: 5, appleCount: 4, speed: 125, targetCount: 4 },
+        2: { name: "Forest Learner", min: 1, max: 7, appleCount: 4, speed: 140, targetCount: 5 },
+        3: { name: "Forest Master", min: 1, max: 10, appleCount: 5, speed: 155, targetCount: 6 },
+        4: { name: "Math Adventurer", min: 1, max: 12, appleCount: 5, speed: 170, targetCount: 7 },
+        5: { name: "Square Champion", min: 1, max: 15, appleCount: 6, speed: 190, targetCount: 8 }
+      },
+
+      // Game Session Data
+      session: {
+        score: 0,
+        highScore: 0,
+        level: 1,
+        lives: 3,
+        streak: 0,
+        totalAnswered: 0,
+        correctAnswers: 0,
+        levelQuestionsCleared: 0
+      },
+
+      // Caterpillar Data
+      caterpillar: {
+        head: { x: 300, y: 300, radius: 24, label: 2 },
+        angle: 0,
+        targetAngle: 0,
+        direction: { x: 1, y: 0 },
+        nextDirection: { x: 1, y: 0 },
+        speed: 130,
+        segments: [],       // Array of { radius, label, color }
+        pathHistory: [],    // Array of { x, y }
+        segmentDistance: 28,
+        blinkTimer: 0,
+        isBlinking: false,
+        mouthTimer: 0,
+        wigglePhase: 0
+      },
+
+      // Active Question & Apples
+      currentQuestion: null,
+      apples: [],
+      particles: [],
+      fireflies: [],
+      decorations: [],
+
+      // Initialize Everything
+      init() {
+        this.canvas = document.getElementById('game-canvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.setupResize();
+        this.loadStorage();
+        this.initDecorations();
+        this.initFireflies();
+        this.bindEvents();
+        this.updateHUD();
+
+        // Main animation loop
+        requestAnimationFrame((t) => this.loop(t));
+      },
+
+      setupResize() {
+        const updateSize = () => {
+          const rect = this.canvas.getBoundingClientRect();
+          this.width = rect.width;
+          this.height = rect.height;
+          this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+          this.canvas.width = this.width * this.dpr;
+          this.canvas.height = this.height * this.dpr;
+          this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        };
+        window.addEventListener('resize', updateSize);
+        updateSize();
+      },
+
+      loadStorage() {
+        const saved = localStorage.getItem('caterpillar_highscore');
+        if (saved) {
+          this.session.highScore = parseInt(saved, 10) || 0;
+        }
+        document.getElementById('hud-best').textContent = this.session.highScore;
+      },
+
+      saveStorage() {
+        if (this.session.score > this.session.highScore) {
+          this.session.highScore = this.session.score;
+          localStorage.setItem('caterpillar_highscore', this.session.highScore.toString());
+          document.getElementById('hud-best').textContent = this.session.highScore;
+        }
+      },
+
+      // Ambient Storybook Background Forest Elements
+      initDecorations() {
+        this.decorations = [];
+        const count = 18;
+        for (let i = 0; i < count; i++) {
+          this.decorations.push({
+            x: Math.random() * (this.width || 800),
+            y: Math.random() * (this.height || 600),
+            type: ['mushroom', 'flower', 'tuft', 'leaf'][Math.floor(Math.random() * 4)],
+            scale: 0.7 + Math.random() * 0.6,
+            color: ['#e76f51', '#f4a261', '#e9c46a', '#ffffff', '#e29578'][Math.floor(Math.random() * 5)]
+          });
+        }
+      },
+
+      initFireflies() {
+        this.fireflies = [];
+        for (let i = 0; i < 24; i++) {
+          this.fireflies.push({
+            x: Math.random() * (this.width || 800),
+            y: Math.random() * (this.height || 600),
+            radius: 1.5 + Math.random() * 2.5,
+            alpha: 0.2 + Math.random() * 0.8,
+            speedX: (Math.random() - 0.5) * 20,
+            speedY: (Math.random() - 0.5) * 20 - 5,
+            pulse: Math.random() * Math.PI * 2
+          });
+        }
+      },
+
+      // Start New Game Adventure
+      startNewGame() {
+        this.sound.init();
+        this.session.score = 0;
+        this.session.level = 1;
+        this.session.lives = 3;
+        this.session.streak = 0;
+        this.session.totalAnswered = 0;
+        this.session.correctAnswers = 0;
+        this.session.levelQuestionsCleared = 0;
+
+        this.initCaterpillar();
+        this.generateQuestionAndApples(2); // First question begins with 2² = ? per PRD
+        this.setState('PLAYING');
+        this.updateHUD();
+      },
+
+      initCaterpillar() {
+        const cx = this.width / 2;
+        const cy = this.height / 2;
+        this.caterpillar.head.x = cx;
+        this.caterpillar.head.y = cy;
+        this.caterpillar.head.label = 2; // Golden head displays initial 2
+        this.caterpillar.direction = { x: 1, y: 0 };
+        this.caterpillar.nextDirection = { x: 1, y: 0 };
+        this.caterpillar.angle = 0;
+        this.caterpillar.targetAngle = 0;
+        this.caterpillar.speed = this.levels[this.session.level].speed;
+
+        // Initial setup: One small green circular segment displaying 1
+        this.caterpillar.segments = [
+          { radius: 18, label: 1, color: '#70a95a' }
+        ];
+
+        // Fill initial path history to space segments nicely
+        this.caterpillar.pathHistory = [];
+        const requiredHistoryLength = (this.caterpillar.segments.length + 2) * this.caterpillar.segmentDistance;
+        for (let i = 0; i <= requiredHistoryLength; i++) {
+          this.caterpillar.pathHistory.push({
+            x: cx - i,
+            y: cy
+          });
+        }
+      },
+
+      // Mathematical Question & Smart Distractors Generator
+      generateQuestionAndApples(presetNumber = null) {
+        const lvlCfg = this.levels[this.session.level] || this.levels[1];
+        let n;
+        if (presetNumber !== null) {
+          n = presetNumber;
+        } else {
+          n = Math.floor(Math.random() * (lvlCfg.max - lvlCfg.min + 1)) + lvlCfg.min;
+        }
+
+        const correctAnswer = n * n;
+        this.caterpillar.head.label = n; // Golden head shows current active number
+
+        // Generate smart mathematical distractors
+        const optionsSet = new Set();
+        optionsSet.add(correctAnswer);
+
+        const candidateGenerators = [
+          () => n * 2,                // common error: multiplying by 2 instead of squaring
+          () => (n - 1) * (n - 1),    // previous square
+          () => (n + 1) * (n + 1),    // next square
+          () => n * (n - 1),          // nearby product
+          () => n * (n + 1),          // nearby product
+          () => correctAnswer + (Math.random() > 0.5 ? 2 : -2),
+          () => correctAnswer + (Math.random() > 0.5 ? 4 : -4),
+          () => correctAnswer + 10,
+          () => Math.max(1, correctAnswer - 10)
+        ];
+
+        // Shuffle distractor candidates
+        const shuffledGens = candidateGenerators.sort(() => Math.random() - 0.5);
+
+        for (const gen of shuffledGens) {
+          if (optionsSet.size >= lvlCfg.appleCount) break;
+          const val = gen();
+          if (val > 0 && val !== correctAnswer && !optionsSet.has(val)) {
+            optionsSet.add(val);
+          }
+        }
+
+        // Fallback filler if needed
+        let offset = 1;
+        while (optionsSet.size < lvlCfg.appleCount) {
+          const candidate = correctAnswer + (offset % 2 === 0 ? offset : -offset);
+          if (candidate > 0 && !optionsSet.has(candidate)) {
+            optionsSet.add(candidate);
+          }
+          offset++;
+        }
+
+        const optionsArray = Array.from(optionsSet).sort(() => Math.random() - 0.5);
+
+        this.currentQuestion = {
+          number: n,
+          correctAnswer: correctAnswer,
+          display: `${n}² = ?`,
+          options: optionsArray
+        };
+
+        // Update Question Card UI
+        document.getElementById('hud-question').textContent = this.currentQuestion.display;
+
+        // Spawn Apples on Canvas
+        this.spawnApples(optionsArray, correctAnswer);
+      },
+
+      spawnApples(values, correctVal) {
+        this.apples = [];
+        const padding = 70;
+        const topSafe = 100; // Keep clear of top HUD banner
+        const bottomSafe = 100;
+
+        const minX = padding;
+        const maxX = Math.max(minX + 100, this.width - padding);
+        const minY = topSafe;
+        const maxY = Math.max(minY + 100, this.height - bottomSafe);
+
+        values.forEach(val => {
+          let placed = false;
+          let attempts = 0;
+          let x = 0;
+          let y = 0;
+          const radius = 24;
+
+          while (!placed && attempts < 100) {
+            attempts++;
+            x = minX + Math.random() * (maxX - minX);
+            y = minY + Math.random() * (maxY - minY);
+
+            // Avoid spawning on caterpillar head
+            const distHead = Math.hypot(x - this.caterpillar.head.x, y - this.caterpillar.head.y);
+            if (distHead < 120) continue;
+
+            // Avoid overlapping existing apples
+            let overlap = false;
+            for (const app of this.apples) {
+              const d = Math.hypot(x - app.x, y - app.y);
+              if (d < 85) {
+                overlap = true;
+                break;
+              }
+            }
+
+            if (!overlap) placed = true;
+          }
+
+          this.apples.push({
+            x: x,
+            y: y,
+            radius: 24,
+            value: val,
+            isCorrect: (val === correctVal),
+            floatOffset: Math.random() * Math.PI * 2,
+            scale: 0, // for spawn pop animation
+            targetScale: 1
+          });
+        });
+      },
+
+      // Input Binding
+      bindEvents() {
+        // Keyboard controls
+        window.addEventListener('keydown', (e) => {
+          if (this.state !== 'PLAYING') return;
+          const key = e.key.toLowerCase();
+          const cur = this.caterpillar.direction;
+
+          if ((key === 'arrowup' || key === 'w') && cur.y !== 1) {
+            this.caterpillar.nextDirection = { x: 0, y: -1 };
+          } else if ((key === 'arrowdown' || key === 's') && cur.y !== -1) {
+            this.caterpillar.nextDirection = { x: 0, y: 1 };
+          } else if ((key === 'arrowleft' || key === 'a') && cur.x !== 1) {
+            this.caterpillar.nextDirection = { x: -1, y: 0 };
+          } else if ((key === 'arrowright' || key === 'd') && cur.x !== -1) {
+            this.caterpillar.nextDirection = { x: 1, y: 0 };
+          } else if (key === 'p' || key === 'escape') {
+            this.togglePause();
+          }
+        });
+
+        // Touch Virtual D-Pad
+        const dpadMap = {
+          'dpad-up': { x: 0, y: -1, oppY: 1 },
+          'dpad-down': { x: 0, y: 1, oppY: -1 },
+          'dpad-left': { x: -1, y: 0, oppX: 1 },
+          'dpad-right': { x: 1, y: 0, oppX: -1 }
+        };
+        Object.keys(dpadMap).forEach(btnId => {
+          const el = document.getElementById(btnId);
+          if (!el) return;
+          const handle = (e) => {
+            e.preventDefault();
+            this.sound.init();
+            if (this.state !== 'PLAYING') return;
+            const dir = dpadMap[btnId];
+            const cur = this.caterpillar.direction;
+            if (dir.oppY && cur.y === dir.oppY) return;
+            if (dir.oppX && cur.x === dir.oppX) return;
+            this.caterpillar.nextDirection = { x: dir.x, y: dir.y };
+          };
+          el.addEventListener('touchstart', handle, { passive: false });
+          el.addEventListener('mousedown', handle);
+        });
+
+        // Swipe gestures on canvas
+        let touchStartX = 0;
+        let touchStartY = 0;
+        this.canvas.addEventListener('touchstart', (e) => {
+          this.sound.init();
+          if (e.touches.length > 0) {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+          }
+        }, { passive: true });
+
+        this.canvas.addEventListener('touchend', (e) => {
+          if (this.state !== 'PLAYING') return;
+          if (e.changedTouches.length === 0) return;
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          const dy = e.changedTouches[0].clientY - touchStartY;
+          if (Math.hypot(dx, dy) < 25) return; // small tap ignore
+
+          const cur = this.caterpillar.direction;
+          if (Math.abs(dx) > Math.abs(dy)) {
+            // Horizontal swipe
+            if (dx > 0 && cur.x !== -1) this.caterpillar.nextDirection = { x: 1, y: 0 };
+            else if (dx < 0 && cur.x !== 1) this.caterpillar.nextDirection = { x: -1, y: 0 };
+          } else {
+            // Vertical swipe
+            if (dy > 0 && cur.y !== -1) this.caterpillar.nextDirection = { x: 0, y: 1 };
+            else if (dy < 0 && cur.y !== 1) this.caterpillar.nextDirection = { x: 0, y: -1 };
+          }
+        }, { passive: true });
+
+        // HUD Buttons
+        document.getElementById('btn-audio-toggle').addEventListener('click', () => {
+          const enabled = this.sound.toggle();
+          this.updateAudioIcons(enabled);
+        });
+        document.getElementById('btn-pause-toggle').addEventListener('click', () => this.togglePause());
+
+        // Modal Screen Actions
+        document.getElementById('btn-menu-play').addEventListener('click', () => this.startNewGame());
+        document.getElementById('btn-menu-howto').addEventListener('click', () => {
+          document.getElementById('screen-howto').classList.remove('hidden');
+        });
+        document.getElementById('btn-close-howto').addEventListener('click', () => {
+          document.getElementById('screen-howto').classList.add('hidden');
+        });
+        document.getElementById('btn-menu-sound').addEventListener('click', () => {
+          const enabled = this.sound.toggle();
+          this.updateAudioIcons(enabled);
+        });
+
+        // Pause Modal Actions
+        document.getElementById('btn-pause-resume').addEventListener('click', () => this.togglePause());
+        document.getElementById('btn-pause-restart').addEventListener('click', () => {
+          document.getElementById('screen-pause').classList.add('hidden');
+          this.startNewGame();
+        });
+        document.getElementById('btn-pause-menu').addEventListener('click', () => {
+          document.getElementById('screen-pause').classList.add('hidden');
+          this.setState('MAIN_MENU');
+        });
+
+        // Level Up & Game Over Actions
+        document.getElementById('btn-levelup-continue').addEventListener('click', () => {
+          document.getElementById('screen-level-up').classList.add('hidden');
+          this.session.level++;
+          this.session.levelQuestionsCleared = 0;
+          this.caterpillar.speed = this.levels[this.session.level].speed;
+          this.updateHUD();
+          this.generateQuestionAndApples();
+          this.setState('PLAYING');
+        });
+
+        document.getElementById('btn-gameover-replay').addEventListener('click', () => {
+          document.getElementById('screen-game-over').classList.add('hidden');
+          this.startNewGame();
+        });
+        document.getElementById('btn-gameover-menu').addEventListener('click', () => {
+          document.getElementById('screen-game-over').classList.add('hidden');
+          this.setState('MAIN_MENU');
+        });
+      },
+
+      updateAudioIcons(enabled) {
+        const icon = enabled ? '🔊' : '🔇';
+        document.getElementById('audio-icon').textContent = icon;
+        document.getElementById('menu-sound-icon').textContent = icon;
+        document.getElementById('menu-sound-text').textContent = enabled ? 'ON' : 'OFF';
+      },
+
+      togglePause() {
+        if (this.state === 'PLAYING') {
+          this.setState('PAUSED');
+        } else if (this.state === 'PAUSED') {
+          this.setState('PLAYING');
+        }
+      },
+
+      setState(newState) {
+        this.state = newState;
+        document.getElementById('screen-main-menu').classList.toggle('hidden', newState !== 'MAIN_MENU');
+        document.getElementById('screen-pause').classList.toggle('hidden', newState !== 'PAUSED');
+        document.getElementById('game-hud').classList.toggle('opacity-50', newState === 'PAUSED');
+      },
+
+      showToast(msg, isSuccess = true) {
+        const toast = document.getElementById('feedback-toast');
+        const icon = document.getElementById('feedback-icon');
+        const text = document.getElementById('feedback-msg');
+
+        text.textContent = msg;
+        icon.textContent = isSuccess ? '🌟' : '💡';
+        toast.className = `absolute top-20 left-1/2 -translate-x-1/2 z-30 pointer-events-none transition-all duration-300 flex items-center gap-2 px-5 py-2 rounded-full shadow-2xl font-baloo font-extrabold text-base md:text-xl text-white ${
+          isSuccess ? 'bg-gradient-to-r from-emerald-600 to-green-500 border-2 border-emerald-300' : 'bg-gradient-to-r from-amber-600 to-rose-600 border-2 border-amber-300'
+        } opacity-100 transform translate-y-0 scale-100`;
+
+        clearTimeout(this.toastTimeout);
+        this.toastTimeout = setTimeout(() => {
+          toast.classList.remove('opacity-100', 'translate-y-0', 'scale-100');
+          toast.classList.add('opacity-0', '-translate-y-4', 'scale-90');
+        }, 1800);
+      },
+
+      updateHUD() {
+        document.getElementById('hud-score').textContent = this.session.score;
+        document.getElementById('hud-level').textContent = this.session.level;
+
+        // Lives indicators
+        const livesContainer = document.getElementById('hud-lives');
+        livesContainer.innerHTML = '';
+        for (let i = 0; i < 3; i++) {
+          const heart = document.createElement('span');
+          heart.className = 'text-lg md:text-2xl filter drop-shadow transition-transform';
+          heart.textContent = i < this.session.lives ? '❤️' : '🖤';
+          livesContainer.appendChild(heart);
+        }
+
+        // Streak Multiplier badge
+        const badge = document.getElementById('hud-streak-badge');
+        if (this.session.streak >= 2) {
+          badge.classList.remove('hidden');
+          const mult = this.session.streak >= 5 ? '2.0x' : (this.session.streak >= 3 ? '1.5x' : '1.2x');
+          badge.textContent = `${mult} COMBO!`;
+        } else {
+          badge.classList.add('hidden');
+        }
+      },
+
+      // --- MAIN UPDATE LOOP ---
+      update(dt) {
+        if (this.shakeTimer > 0) this.shakeTimer -= dt;
+
+        // Update background fireflies
+        for (const f of this.fireflies) {
+          f.x += f.speedX * dt;
+          f.y += f.speedY * dt;
+          f.pulse += dt * 3;
+          f.alpha = 0.3 + 0.5 * Math.sin(f.pulse);
+          if (f.x < 0) f.x = this.width;
+          if (f.x > this.width) f.x = 0;
+          if (f.y < 0) f.y = this.height;
+          if (f.y > this.height) f.y = 0;
+        }
+
+        // Update Floating particles
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.alpha -= dt * p.fadeSpeed;
+          p.scale = Math.max(0, p.scale - dt * 0.4);
+          if (p.alpha <= 0 || p.scale <= 0) {
+            this.particles.splice(i, 1);
+          }
+        }
+
+        // If not playing, freeze caterpillar & gameplay mechanics
+        if (this.state !== 'PLAYING') return;
+
+        // Apple spawn growth animation
+        for (const apple of this.apples) {
+          if (apple.scale < apple.targetScale) {
+            apple.scale = Math.min(apple.targetScale, apple.scale + dt * 4);
+          }
+          apple.floatOffset += dt * 3;
+        }
+
+        // --- Caterpillar Position & Movement ---
+        const cat = this.caterpillar;
+        cat.direction = { ...cat.nextDirection };
+        cat.head.x += cat.direction.x * cat.speed * dt;
+        cat.head.y += cat.direction.y * cat.speed * dt;
+
+        // Screen boundary wrapping with soft padding
+        const pad = cat.head.radius;
+        if (cat.head.x < pad) cat.head.x = pad;
+        if (cat.head.x > this.width - pad) cat.head.x = this.width - pad;
+        if (cat.head.y < 70) cat.head.y = 70; // Top boundary below HUD
+        if (cat.head.y > this.height - pad) cat.head.y = this.height - pad;
+
+        // Caterpillar Head Angle Interpolation
+        cat.targetAngle = Math.atan2(cat.direction.y, cat.direction.x);
+        let diff = cat.targetAngle - cat.angle;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        cat.angle += diff * Math.min(1, dt * 14);
+
+        // Blinking and cute mouth animations
+        cat.blinkTimer += dt;
+        if (cat.blinkTimer > 3.2) {
+          cat.isBlinking = true;
+          if (cat.blinkTimer > 3.4) {
+            cat.isBlinking = false;
+            cat.blinkTimer = 0;
+          }
+        }
+        if (cat.mouthTimer > 0) cat.mouthTimer -= dt;
+        cat.wigglePhase += dt * (cat.speed / 18);
+
+        // Path History Tracking for Smooth Segment Following
+        cat.pathHistory.unshift({ x: cat.head.x, y: cat.head.y });
+        const maxHistory = (cat.segments.length + 3) * cat.segmentDistance + 20;
+        if (cat.pathHistory.length > maxHistory) {
+          cat.pathHistory.pop();
+        }
+
+        // Check Apple Collisions (Circle-to-circle)
+        for (let i = this.apples.length - 1; i >= 0; i--) {
+          const apple = this.apples[i];
+          const dist = Math.hypot(cat.head.x - apple.x, cat.head.y - apple.y);
+
+          if (dist < cat.head.radius + apple.radius) {
+            this.handleAppleCollision(apple, i);
+            break;
+          }
+        }
+      },
+
+      handleAppleCollision(apple, index) {
+        this.session.totalAnswered++;
+        this.caterpillar.mouthTimer = 0.35; // open mouth chew animation
+
+        if (apple.isCorrect) {
+          // --- CORRECT ANSWER ---
+          this.sound.playBite();
+          this.sound.playCorrect();
+          this.session.correctAnswers++;
+          this.session.streak++;
+          this.session.levelQuestionsCleared++;
+
+          // Multiplier calculation
+          let multiplier = 1.0;
+          if (this.session.streak >= 5) multiplier = 2.0;
+          else if (this.session.streak >= 3) multiplier = 1.5;
+          else if (this.session.streak >= 2) multiplier = 1.2;
+
+          const pointsWon = Math.round(100 * multiplier);
+          this.session.score += pointsWon;
+          this.saveStorage();
+
+          // Sparkle burst particles
+          this.createSparkleBurst(apple.x, apple.y, '#ffd166', 22);
+
+          // Add a new body segment displaying the eaten number
+          this.caterpillar.segments.push({
+            radius: 19,
+            label: apple.value,
+            color: '#70a95a'
+          });
+
+          // Compliments array
+          const praises = ["Wonderful!", "You got it!", "Brilliant!", "Keep Growing!", "Math Master!"];
+          const praise = praises[Math.floor(Math.random() * praises.length)];
+          this.showToast(`${praise} +${pointsWon}`, true);
+          this.updateHUD();
+
+          // Remove eaten apple
+          this.apples.splice(index, 1);
+
+          // Check for Level Completion
+          const targetCleared = this.levels[this.session.level].targetCount;
+          if (this.session.levelQuestionsCleared >= targetCleared) {
+            if (this.session.level < 5) {
+              this.sound.playLevelUp();
+              this.showLevelUpModal();
+              return;
+            } else {
+              // Game Victory
+              this.sound.playLevelUp();
+              this.showGameOverModal(true);
+              return;
+            }
+          }
+
+          // Advance to next mathematical question
+          this.generateQuestionAndApples();
+
+        } else {
+          // --- INCORRECT ANSWER ---
+          this.sound.playWrong();
+          this.shakeTimer = 0.35; // Gentle screen shake
+          this.session.streak = 0;
+          this.session.lives--;
+          this.updateHUD();
+
+          // Create red warning burst
+          this.createSparkleBurst(apple.x, apple.y, '#e63946', 14);
+
+          // Educational Hint Toast
+          const q = this.currentQuestion;
+          this.showToast(`Not quite! Remember: ${q.number} × ${q.number} = ${q.correctAnswer}`, false);
+
+          // Temporarily bump or remove the wrong apple so player doesn't get stuck in it
+          this.apples.splice(index, 1);
+
+          if (this.session.lives <= 0) {
+            this.sound.playGameOver();
+            this.showGameOverModal(false);
+          }
+        }
+      },
+
+      createSparkleBurst(x, y, color, count) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 40 + Math.random() * 140;
+          this.particles.push({
+            x: x,
+            y: y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            scale: 6 + Math.random() * 8,
+            color: color,
+            alpha: 1,
+            fadeSpeed: 1.2 + Math.random() * 1.5
+          });
+        }
+      },
+
+      showLevelUpModal() {
+        this.setState('LEVEL_UP');
+        const nextLvl = this.session.level + 1;
+        document.getElementById('levelup-subtitle').textContent = `You've unlocked Level ${nextLvl}: ${this.levels[nextLvl].name}!`;
+        document.getElementById('levelup-score').textContent = this.session.score.toLocaleString();
+        document.getElementById('levelup-length').textContent = `${this.caterpillar.segments.length + 1} segments`;
+        document.getElementById('levelup-range').textContent = `Numbers 1 to ${this.levels[nextLvl].max}`;
+        document.getElementById('screen-level-up').classList.remove('hidden');
+      },
+
+      showGameOverModal(isVictory = false) {
+        this.setState('GAME_OVER');
+        const modal = document.getElementById('screen-game-over');
+        const icon = document.getElementById('gameover-icon');
+        const title = document.getElementById('gameover-title');
+        const desc = document.getElementById('gameover-desc');
+
+        if (isVictory) {
+          icon.textContent = '👑';
+          title.textContent = 'FOREST CHAMPION!';
+          desc.textContent = 'Incredible! You have mastered all square challenges!';
+        } else {
+          icon.textContent = '🍃';
+          title.textContent = 'Game Over';
+          desc.textContent = 'You took a little woodland rest. Practice makes perfect!';
+        }
+
+        document.getElementById('gameover-score').textContent = this.session.score.toLocaleString();
+        document.getElementById('gameover-best').textContent = this.session.highScore.toLocaleString();
+        document.getElementById('gameover-correct').textContent = this.session.correctAnswers;
+        
+        const accuracy = this.session.totalAnswered > 0
+          ? Math.round((this.session.correctAnswers / this.session.totalAnswered) * 100)
+          : 100;
+        document.getElementById('gameover-accuracy').textContent = `${accuracy}%`;
+
+        modal.classList.remove('hidden');
+      },
+
+      // --- RENDERING PIPELINE ---
+      render() {
+        const ctx = this.ctx;
+        ctx.save();
+
+        // Apply Gentle Screen Shake on mistakes
+        if (this.shakeTimer > 0) {
+          const mag = this.shakeTimer * 12;
+          ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+        }
+
+        // Layer 1: Illustrated Forest Environment Background
+        this.renderForestBackground(ctx);
+
+        // Layer 2: Decorative Forest Elements (Flowers, mushrooms, leaf tufts)
+        this.renderDecorations(ctx);
+
+        // Layer 3: Apples (Answer candidates)
+        for (const apple of this.apples) {
+          this.renderApple(ctx, apple);
+        }
+
+        // Layer 4: Caterpillar Character (Body segments + Golden Head)
+        this.renderCaterpillar(ctx);
+
+        // Layer 5: Visual Effects (Sparkles, Bursts, Floating Fireflies)
+        this.renderParticlesAndFireflies(ctx);
+
+        ctx.restore();
+      },
+
+      renderForestBackground(ctx) {
+        const w = this.width;
+        const h = this.height;
+
+        // Base clearing grass gradient
+        const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.45, 80, w * 0.5, h * 0.5, Math.max(w, h));
+        bgGrad.addColorStop(0, '#8ec06c');  // Sunlit clearing center
+        bgGrad.addColorStop(0.5, '#6a9e4b');
+        bgGrad.addColorStop(0.85, '#446e30');
+        bgGrad.addColorStop(1, '#2c4b1e');   // Deep forest edge
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Tree Canopies Framing (Arching branches inspired by provided artwork)
+        ctx.save();
+        ctx.fillStyle = 'rgba(40, 72, 28, 0.45)';
+        // Top-left canopy
+        ctx.beginPath();
+        ctx.arc(0, 0, 220, 0, Math.PI * 2);
+        ctx.fill();
+        // Top-right tree arch
+        ctx.beginPath();
+        ctx.arc(w, 0, 260, 0, Math.PI * 2);
+        ctx.fill();
+        // Bottom subtle foliage bed
+        ctx.fillStyle = 'rgba(32, 58, 22, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(w * 0.5, h + 40, w * 0.6, 90, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Soft Sunbeams filtering through canopy
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const beamGrad = ctx.createLinearGradient(w * 0.3, 0, w * 0.6, h);
+        beamGrad.addColorStop(0, 'rgba(255, 252, 210, 0.22)');
+        beamGrad.addColorStop(0.6, 'rgba(255, 248, 180, 0.08)');
+        beamGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = beamGrad;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.25, 0);
+        ctx.lineTo(w * 0.55, 0);
+        ctx.lineTo(w * 0.85, h);
+        ctx.lineTo(w * 0.35, h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      },
+
+      renderDecorations(ctx) {
+        for (const dec of this.decorations) {
+          ctx.save();
+          ctx.translate(dec.x, dec.y);
+          ctx.scale(dec.scale, dec.scale);
+
+          if (dec.type === 'mushroom') {
+            // Little cute forest mushroom
+            ctx.fillStyle = '#efe5cf';
+            ctx.beginPath();
+            ctx.ellipse(0, 5, 4, 8, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // Cap
+            ctx.fillStyle = dec.color;
+            ctx.beginPath();
+            ctx.arc(0, 0, 10, Math.PI, 0);
+            ctx.closePath();
+            ctx.fill();
+            // Spots
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(-4, -4, 1.8, 0, Math.PI * 2);
+            ctx.arc(3, -5, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (dec.type === 'flower') {
+            // Friendly woodland blossom
+            ctx.fillStyle = dec.color;
+            for (let a = 0; a < 5; a++) {
+              const ang = (a * Math.PI * 2) / 5;
+              ctx.beginPath();
+              ctx.arc(Math.cos(ang) * 6, Math.sin(ang) * 6, 4.5, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.fillStyle = '#f9d423';
+            ctx.beginPath();
+            ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            // Grass tuft
+            ctx.strokeStyle = '#4e7e34';
+            ctx.lineWidth = 2.5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-4, 6);
+            ctx.quadraticCurveTo(-6, -2, -8, -6);
+            ctx.moveTo(0, 6);
+            ctx.quadraticCurveTo(0, -3, 0, -9);
+            ctx.moveTo(4, 6);
+            ctx.quadraticCurveTo(6, -2, 8, -6);
+            ctx.stroke();
+          }
+
+          ctx.restore();
+        }
+      },
+
+      renderApple(ctx, apple) {
+        ctx.save();
+        // Gentle bobbing & spawn scaling
+        const bob = Math.sin(apple.floatOffset) * 4;
+        ctx.translate(apple.x, apple.y + bob);
+        ctx.scale(apple.scale, apple.scale);
+
+        const r = apple.radius;
+
+        // Subtle drop shadow
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+        ctx.beginPath();
+        ctx.ellipse(0, r + 4, r * 0.75, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Natural Apple Stem
+        ctx.strokeStyle = '#5a3d1c';
+        ctx.lineWidth = 3.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, -r + 2);
+        ctx.quadraticCurveTo(4, -r - 10, 8, -r - 12);
+        ctx.stroke();
+
+        // Green Leaf
+        ctx.fillStyle = '#65a32b';
+        ctx.beginPath();
+        ctx.ellipse(7, -r - 7, 7, 3.5, Math.PI / 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Apple Red Body with 3D gradient matching illustration
+        const appleGrad = ctx.createRadialGradient(-5, -5, 2, 0, 0, r);
+        appleGrad.addColorStop(0, '#e8483b');
+        appleGrad.addColorStop(0.7, '#c92a2a');
+        appleGrad.addColorStop(1, '#8f1717');
+
+        ctx.fillStyle = appleGrad;
+        ctx.beginPath();
+        // Classic heart-curved apple base
+        ctx.arc(-r * 0.45, -r * 0.1, r * 0.65, 0, Math.PI * 2);
+        ctx.arc(r * 0.45, -r * 0.1, r * 0.65, 0, Math.PI * 2);
+        ctx.arc(0, r * 0.35, r * 0.7, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Gloss highlight
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.38, -r * 0.35, r * 0.25, r * 0.14, -Math.PI / 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Clean White Number Badge in center (as specified in GDD / artwork)
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, 2, r * 0.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#e0ceb5';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Apple Number Label
+        ctx.fillStyle = '#2d241e';
+        ctx.font = `bold ${apple.value > 99 ? '13px' : '16px'} 'Baloo 2', sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(apple.value, 0, 3);
+
+        ctx.restore();
+      },
+
+      renderCaterpillar(ctx) {
+        const cat = this.caterpillar;
+        const hist = cat.pathHistory;
+
+        // Render Body Segments (from tail up to segment 1)
+        for (let i = cat.segments.length - 1; i >= 0; i--) {
+          const seg = cat.segments[i];
+          const histIdx = Math.min((i + 1) * cat.segmentDistance, hist.length - 1);
+          const pos = hist[histIdx] || { x: cat.head.x - (i + 1) * 20, y: cat.head.y };
+
+          // Natural wiggling displacement
+          const wiggle = Math.sin(cat.wigglePhase + i * 0.9) * 3;
+          const normalX = -cat.direction.y * wiggle;
+          const normalY = cat.direction.x * wiggle;
+
+          const sx = pos.x + normalX;
+          const sy = pos.y + normalY;
+
+          ctx.save();
+          ctx.translate(sx, sy);
+
+          // Segment Shadow
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+          ctx.beginPath();
+          ctx.ellipse(0, seg.radius + 3, seg.radius * 0.8, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Green Segment with 3D spherical gradient
+          const segGrad = ctx.createRadialGradient(-seg.radius * 0.3, -seg.radius * 0.3, 2, 0, 0, seg.radius);
+          segGrad.addColorStop(0, '#a3e635');
+          segGrad.addColorStop(0.65, '#65a30d');
+          segGrad.addColorStop(1, '#3f6212');
+
+          ctx.fillStyle = segGrad;
+          ctx.beginPath();
+          ctx.arc(0, 0, seg.radius, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Segment Glossy Highlight
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+          ctx.beginPath();
+          ctx.arc(-seg.radius * 0.3, -seg.radius * 0.3, seg.radius * 0.3, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Segment Number Badge
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(0, 0, seg.radius * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Segment Number Text
+          ctx.fillStyle = '#2d4a12';
+          ctx.font = `bold ${seg.label > 99 ? '11px' : '13px'} 'Baloo 2', sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(seg.label, 0, 1);
+
+          ctx.restore();
+        }
+
+        // Render Golden Head (Leader with Eyes, Antennae, Smile, Pink Cheeks)
+        ctx.save();
+        ctx.translate(cat.head.x, cat.head.y);
+
+        // Head Shadow
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+        ctx.beginPath();
+        ctx.ellipse(0, cat.head.radius + 5, cat.head.radius * 0.85, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Rotate Head towards travel direction
+        ctx.rotate(cat.angle);
+
+        // Antennae (Two friendly stalks with round tips)
+        ctx.fillStyle = '#eab308';
+        ctx.strokeStyle = '#ca8a04';
+        ctx.lineWidth = 2.5;
+
+        // Top Antenna
+        ctx.beginPath();
+        ctx.moveTo(8, -12);
+        ctx.quadraticCurveTo(16, -26, 22, -24);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(22, -24, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bottom Antenna
+        ctx.beginPath();
+        ctx.moveTo(8, 12);
+        ctx.quadraticCurveTo(16, 26, 22, 24);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(22, 24, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Golden Head Body Sphere
+        const r = cat.head.radius;
+        const headGrad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, 3, 0, 0, r);
+        headGrad.addColorStop(0, '#fef08a');
+        headGrad.addColorStop(0.5, '#eab308'); // Golden yellow #E6B84D style
+        headGrad.addColorStop(1, '#a16207');
+
+        ctx.fillStyle = headGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Gloss highlight on Head
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.beginPath();
+        ctx.arc(-r * 0.35, -r * 0.35, r * 0.32, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Pink Blush Cheeks (from reference 3D image)
+        ctx.fillStyle = 'rgba(251, 113, 133, 0.7)';
+        ctx.beginPath();
+        ctx.ellipse(8, -11, 4.5, 3.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(8, 11, 4.5, 3.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Friendly Big Eyes
+        if (cat.isBlinking) {
+          // Closed cute eye slits
+          ctx.strokeStyle = '#27272a';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(10, -7, 3.5, 0, Math.PI);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(10, 7, 3.5, 0, Math.PI);
+          ctx.stroke();
+        } else {
+          // Glossy black eyes with white sparkle highlights
+          ctx.fillStyle = '#18181b';
+          ctx.beginPath();
+          ctx.arc(11, -7, 4.2, 0, Math.PI * 2);
+          ctx.arc(11, 7, 4.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Sparkle pupils
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(12.5, -8.2, 1.6, 0, Math.PI * 2);
+          ctx.arc(12.5, 5.8, 1.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Cute smiling mouth / eating animation
+        ctx.strokeStyle = '#451a03';
+        ctx.fillStyle = '#991b1b';
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        if (cat.mouthTimer > 0) {
+          // Open mouth chomping
+          ctx.beginPath();
+          ctx.arc(15, 0, 5, -Math.PI / 2, Math.PI / 2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          // Gentle warm smile
+          ctx.beginPath();
+          ctx.arc(12, 0, 4.5, -Math.PI / 3, Math.PI / 3);
+          ctx.stroke();
+        }
+
+        // Golden Head Active Target Number Badge (in center-back of head)
+        ctx.rotate(-cat.angle); // Keep active number right-side up for easy reading
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.beginPath();
+        ctx.arc(-3, 0, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#78350f';
+        ctx.font = "bold 13px 'Baloo 2', sans-serif";
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(cat.head.label, -3, 1);
+
+        ctx.restore();
+      },
+
+      renderParticlesAndFireflies(ctx) {
+        // Ambient Golden Forest Fireflies
+        for (const f of this.fireflies) {
+          ctx.save();
+          ctx.globalAlpha = f.alpha;
+          const fGrad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.radius * 3);
+          fGrad.addColorStop(0, '#fef08a');
+          fGrad.addColorStop(0.5, '#facc15');
+          fGrad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+          ctx.fillStyle = fGrad;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.radius * 3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Sparkle / Confetti Star Particles
+        for (const p of this.particles) {
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.fillStyle = p.color;
+          ctx.translate(p.x, p.y);
+          // 4-pointed star shape
+          const s = p.scale;
+          ctx.beginPath();
+          ctx.moveTo(0, -s);
+          ctx.quadraticCurveTo(0, 0, s, 0);
+          ctx.quadraticCurveTo(0, 0, 0, s);
+          ctx.quadraticCurveTo(0, 0, -s, 0);
+          ctx.quadraticCurveTo(0, 0, 0, -s);
+          ctx.fill();
+          ctx.restore();
+        }
+      },
+
+      // Central Game Loop
+      loop(currentTime) {
+        if (!this.lastTime) this.lastTime = currentTime;
+        const dt = Math.min((currentTime - this.lastTime) / 1000, 0.1);
+        this.lastTime = currentTime;
+
+        this.update(dt);
+        this.render();
+
+        requestAnimationFrame((t) => this.loop(t));
+      }
+    };
+
+    // Initialize once DOM is ready
+    window.addEventListener('DOMContentLoaded', () => {
+      CanvasApp.init();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,2004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Slingshot Football - 2D Educational Physics Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Outfit', sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      background-color: #0b1315;
+      overflow: hidden;
+    }
+    .mono {
+      font-family: 'JetBrains+Mono', monospace;
+    }
+    canvas {
+      display: block;
+      touch-action: none;
+    }
+    /* Custom glow & glass UI styling */
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .neon-glow-cyan {
+      box-shadow: 0 0 20px rgba(6, 182, 212, 0.45);
+    }
+    .neon-glow-green {
+      box-shadow: 0 0 25px rgba(34, 197, 94, 0.55);
+    }
+    .neon-glow-amber {
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.45);
+    }
+    .btn-press {
+      transition: all 0.15s ease;
+    }
+    .btn-press:active {
+      transform: scale(0.96);
+    }
+    /* Hide scrollbars */
+    ::-webkit-scrollbar {
+      display: none;
+    }
+  </style>
+</head>
+<body class="w-screen h-screen flex flex-col items-center justify-between text-slate-100">
+
+  <!-- TOP APP HEADER / HUD -->
+  <header class="w-full max-w-7xl px-4 py-2 flex items-center justify-between glass-panel rounded-b-2xl z-20 shadow-lg">
+    <div class="flex items-center space-x-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-emerald-500/30">
+        <svg class="w-6 h-6 text-slate-950" viewBox="0 0 24 24" fill="currentColor">
+          <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M12 2a10 10 0 0 0-10 10 10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2zm0 4 3 2-1 3.5h-4L9 8l3-2z"/>
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center space-x-2">
+          <span id="level-badge" class="px-2 py-0.5 rounded text-xs font-black bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">STAGE 01</span>
+          <h1 id="stage-title" class="font-bold text-sm sm:text-base tracking-wide text-white">First Kick</h1>
+        </div>
+        <p class="text-xs text-slate-400 hidden sm:block">Physics Concept: Launch Angle & Force</p>
+      </div>
+    </div>
+
+    <!-- STAR RATINGS & SCORE -->
+    <div class="flex items-center space-x-4">
+      <div class="flex items-center space-x-1" id="star-container">
+        <svg class="w-5 h-5 text-amber-400 star-icon" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+        <svg class="w-5 h-5 text-slate-600 star-icon" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+        <svg class="w-5 h-5 text-slate-600 star-icon" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+      </div>
+
+      <div class="text-right">
+        <div class="text-[10px] text-slate-400 uppercase tracking-widest font-semibold">Shots Left</div>
+        <div id="shots-left" class="mono font-extrabold text-amber-400 text-base">3</div>
+      </div>
+
+      <div class="text-right hidden sm:block">
+        <div class="text-[10px] text-slate-400 uppercase tracking-widest font-semibold">Score</div>
+        <div id="score-display" class="mono font-extrabold text-emerald-400 text-base">0</div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center space-x-1 pl-2 border-l border-slate-700">
+        <button id="btn-levels" class="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white btn-press" title="Levels">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"/></svg>
+        </button>
+        <button id="btn-reset" class="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white btn-press" title="Reset Ball">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        </button>
+        <button id="btn-sound" class="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white btn-press" title="Sound Mute">
+          <svg id="sound-icon-on" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+          <svg id="sound-icon-off" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CANVAS CONTAINER -->
+  <main id="canvas-container" class="relative w-full flex-1 flex items-center justify-center p-2">
+    <canvas id="gameCanvas" class="rounded-2xl shadow-2xl border-2 border-slate-700/60"></canvas>
+    
+    <!-- Aiming Tip Overlay for beginners -->
+    <div id="aim-helper" class="absolute pointer-events-none transition-opacity duration-300 opacity-90 bottom-4 px-4 py-1.5 rounded-full glass-panel text-xs text-slate-300 flex items-center space-x-2">
+      <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+      <span>Click or touch the football & pull backward to shoot!</span>
+    </div>
+  </main>
+
+  <!-- BOTTOM HUD CONTROL BAR -->
+  <footer class="w-full max-w-7xl px-4 py-2 flex flex-wrap items-center justify-between glass-panel rounded-t-2xl z-20 gap-3">
+    <!-- Live Angle Readout -->
+    <div class="flex items-center space-x-3">
+      <div class="bg-slate-900/80 px-3 py-1.5 rounded-xl border border-slate-700/80 flex items-center space-x-2">
+        <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 12h18M12 3a9 9 0 019 9M12 3v9l6 4"/>
+        </svg>
+        <div>
+          <div class="text-[9px] uppercase tracking-wider text-slate-400 font-bold">Angle</div>
+          <div id="hud-angle" class="mono font-bold text-cyan-300 text-sm">0.0°</div>
+        </div>
+      </div>
+
+      <!-- Trajectory state indicator -->
+      <div id="path-status" class="hidden sm:flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900/60 border border-slate-800 text-xs">
+        <span id="path-dot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+        <span id="path-text" class="text-slate-400 font-semibold">Ready</span>
+      </div>
+    </div>
+
+    <!-- Power Meter -->
+    <div class="flex-1 max-w-md mx-2">
+      <div class="flex justify-between items-center text-[10px] uppercase font-bold text-slate-400 mb-1">
+        <div class="flex space-x-2">
+          <span>Force / Power</span>
+          <span id="power-zone-label" class="text-cyan-400">Idle</span>
+        </div>
+        <span id="hud-power" class="mono text-white text-xs">0%</span>
+      </div>
+      <div class="w-full h-3 bg-slate-900/90 rounded-full overflow-hidden p-0.5 border border-slate-700">
+        <div id="power-bar-fill" class="h-full rounded-full transition-all duration-75 bg-gradient-to-r from-emerald-500 via-yellow-400 to-rose-500" style="width: 0%"></div>
+      </div>
+      <div class="flex justify-between text-[8px] text-slate-500 font-bold px-1 mt-0.5">
+        <span>0% (Soft)</span>
+        <span>35% (Pass)</span>
+        <span>70% (Shot)</span>
+        <span>100% (Max)</span>
+      </div>
+    </div>
+
+    <!-- Spin / Magnus Curl Slider -->
+    <div class="flex items-center space-x-2">
+      <div class="bg-slate-900/80 px-3 py-1.5 rounded-xl border border-slate-700/80 flex items-center space-x-2">
+        <div class="text-right">
+          <div class="text-[9px] uppercase tracking-wider text-slate-400 font-bold">Magnus Curl</div>
+          <div id="hud-curl" class="mono font-bold text-amber-300 text-xs">0.0</div>
+        </div>
+        <input id="curl-slider" type="range" min="-1" max="1" step="0.05" value="0" class="w-20 accent-amber-400 cursor-pointer" title="Adjust Ball Curl">
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== MODALS & OVERLAYS ==================== -->
+
+  <!-- 1. LEVEL COMPLETED / POST-SHOT EDUCATIONAL CARD -->
+  <div id="modal-post-shot" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-4 hidden">
+    <div class="max-w-md w-full glass-panel rounded-3xl p-6 shadow-2xl border border-emerald-500/30 transform transition-all scale-95 opacity-0 duration-300" id="post-shot-box">
+      
+      <div class="text-center mb-4">
+        <div id="modal-badge" class="inline-block px-3 py-1 rounded-full text-xs font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 mb-2">
+          GOAL! PERFECT SHOT
+        </div>
+        <h2 id="modal-headline" class="text-2xl font-black text-white">Magnificent Physics!</h2>
+        <div class="flex justify-center space-x-1.5 my-3" id="modal-stars">
+          <!-- Dynamically populated stars -->
+        </div>
+      </div>
+
+      <!-- Telemetry Grid -->
+      <div class="grid grid-cols-2 gap-2 bg-slate-900/80 p-3 rounded-2xl border border-slate-800 mb-4 text-xs">
+        <div>
+          <span class="text-slate-400 block">Launch Angle:</span>
+          <span id="telemetry-angle" class="mono font-bold text-cyan-300 text-sm">45.0°</span>
+        </div>
+        <div>
+          <span class="text-slate-400 block">Peak Launch Force:</span>
+          <span id="telemetry-power" class="mono font-bold text-yellow-400 text-sm">78%</span>
+        </div>
+        <div>
+          <span class="text-slate-400 block">Wall Rebounds:</span>
+          <span id="telemetry-rebounds" class="mono font-bold text-emerald-400 text-sm">1</span>
+        </div>
+        <div>
+          <span class="text-slate-400 block">Distance Covered:</span>
+          <span id="telemetry-distance" class="mono font-bold text-purple-300 text-sm">620 px</span>
+        </div>
+      </div>
+
+      <!-- Educational Physics Insight Card -->
+      <div class="bg-gradient-to-br from-indigo-950/60 to-slate-900/90 border border-indigo-500/30 rounded-2xl p-3.5 mb-5">
+        <div class="flex items-center space-x-2 text-indigo-400 mb-1">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span class="text-xs font-bold tracking-wide uppercase">Physics Insight</span>
+        </div>
+        <h4 id="insight-title" class="font-bold text-white text-sm mb-1">Specular Reflection: θi = θr</h4>
+        <p id="insight-text" class="text-xs text-slate-300 leading-relaxed">
+          The incoming angle of incidence equals the outgoing reflection angle. Bank shots follow rigid specular mechanics dampening by restitution e.
+        </p>
+      </div>
+
+      <!-- Modal Action Buttons -->
+      <div class="flex space-x-3">
+        <button id="modal-btn-replay" class="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-slate-300 text-sm btn-press border border-slate-700">
+          Try Again
+        </button>
+        <button id="modal-btn-next" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 font-bold text-slate-950 text-sm btn-press shadow-lg shadow-emerald-500/20">
+          Next Stage
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. STAGE SELECT MENU OVERLAY -->
+  <div id="modal-levels" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 backdrop-blur-md p-4 hidden">
+    <div class="max-w-2xl w-full glass-panel rounded-3xl p-6 shadow-2xl border border-cyan-500/30 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+        <div>
+          <h2 class="text-xl font-black text-white">Campaign Stages</h2>
+          <p class="text-xs text-slate-400">10 Progressive Lessons in Motion, Angles & Force</p>
+        </div>
+        <button id="modal-close-levels" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 btn-press">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 overflow-y-auto py-4 my-2 pr-1" id="levels-grid">
+        <!-- Rendered via JavaScript -->
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. IN-GAME FLOATING MESSAGE CONTAINER -->
+  <div id="game-toast" class="fixed top-16 pointer-events-none z-40 transition-all duration-300 opacity-0 transform -translate-y-2 px-5 py-2.5 rounded-2xl glass-panel text-sm font-bold shadow-xl border border-amber-400/30 text-amber-300">
+    Notification
+  </div>
+
+  <!-- ==================== JAVASCRIPT GAME ENGINE ==================== -->
+  <script>
+    /**
+     * SLINGSHOT FOOTBALL - Complete Physics Engine & Game Controller
+     * Built strictly adhering to PRD specifications.
+     */
+
+    // --- Web Audio Synthesizer (Zero external dependencies) ---
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) this.ctx = new AudioContext();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+      playKick(powerPercent = 50) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        const startFreq = 160 + (powerPercent * 1.8);
+        osc.frequency.setValueAtTime(startFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(35, now + 0.14);
+        gain.gain.setValueAtTime(0.4, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      }
+      playBounce(isHard = false) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = isHard ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(isHard ? 440 : 220, now);
+        osc.frequency.exponentialRampToValueAtTime(80, now + 0.08);
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      }
+      playBumper() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(950, now + 0.12);
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      }
+      playGoal() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        // Major Arpeggio Fanfare
+        [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+          gain.gain.setValueAtTime(0.28, now + idx * 0.09);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.35);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.09);
+          osc.stop(now + idx * 0.09 + 0.4);
+        });
+      }
+    }
+    const audio = new SoundEngine();
+
+    // --- 10 PROGRESSIVE LEVEL DATA CONFIGURATIONS ---
+    const CAMPAIGN_LEVELS = [
+      {
+        id: 1,
+        title: "First Kick",
+        concept: "Launch Direction & Pullback Force",
+        insightTitle: "Force & Vector Mechanics",
+        insightText: "Pulling backwards creates a displacement vector D. Newton's 2nd law dictates acceleration is proportional to applied force F.",
+        shotsAllowed: 4,
+        startPos: { x: 0.20, y: 0.50 },
+        goal: { y: 0.50, height: 0.36 },
+        obstacles: [],
+        zones: [],
+        aiKeeper: null,
+        targetAngle: 0,
+        enableCurve: false
+      },
+      {
+        id: 2,
+        title: "Angle Academy",
+        concept: "Target Angles: 30°, 45° and 60°",
+        insightTitle: "Trigonometric Trajectories",
+        insightText: "With off-center starting points, decomposing velocity into Vx = V*cos(θ) and Vy = V*sin(θ) allows targeting corners precisely.",
+        shotsAllowed: 3,
+        startPos: { x: 0.22, y: 0.76 },
+        goal: { y: 0.50, height: 0.32 },
+        obstacles: [],
+        zones: [],
+        aiKeeper: null,
+        targetAngle: 35,
+        enableCurve: false
+      },
+      {
+        id: 3,
+        title: "Wall Bouncer",
+        concept: "Specular Reflection: θi = θr",
+        insightTitle: "Law of Reflection",
+        insightText: "When bouncing off flat boundary rails, the angle of incidence matches the angle of reflection (θi = θr). The vertical velocity component reverses: Vy' = -e·Vy.",
+        shotsAllowed: 4,
+        startPos: { x: 0.22, y: 0.50 },
+        goal: { y: 0.50, height: 0.30 },
+        // Direct path blocked by a heavy concrete block
+        obstacles: [
+          { type: 'rect', x: 0.54, y: 0.50, w: 0.05, h: 0.46, restitution: 0.85, label: "Barrier" }
+        ],
+        zones: [],
+        aiKeeper: null,
+        targetAngle: 45,
+        enableCurve: false
+      },
+      {
+        id: 4,
+        title: "Obstacle Course",
+        concept: "Restitution & Kinetic Energy Transfer",
+        insightTitle: "Elastic vs Inelastic Collisions",
+        insightText: "High-elastic bumpers conserve kinetic energy and apply outward impulse vectors, while soft barriers dampen speed.",
+        shotsAllowed: 4,
+        startPos: { x: 0.18, y: 0.50 },
+        goal: { y: 0.50, height: 0.32 },
+        obstacles: [
+          { type: 'rect', x: 0.45, y: 0.28, w: 0.04, h: 0.26, restitution: 0.75, label: "Wood" },
+          { type: 'rect', x: 0.45, y: 0.72, w: 0.04, h: 0.26, restitution: 0.75, label: "Wood" },
+          { type: 'bumper', x: 0.65, y: 0.50, r: 0.055, impulse: 1.35, label: "Bumper" }
+        ],
+        zones: [],
+        aiKeeper: null,
+        enableCurve: false
+      },
+      {
+        id: 5,
+        title: "Power Play",
+        concept: "Friction (μ) & Rolling Resistance",
+        insightTitle: "Surface Friction & Deceleration",
+        insightText: "Sand zones dramatically heighten friction coefficient μ, sapping momentum. Speed boosters provide instantaneous positive acceleration.",
+        shotsAllowed: 3,
+        startPos: { x: 0.16, y: 0.50 },
+        goal: { y: 0.50, height: 0.28 },
+        obstacles: [
+          { type: 'rect', x: 0.50, y: 0.50, w: 0.04, h: 0.32, restitution: 0.85, label: "Wall" }
+        ],
+        zones: [
+          { type: 'sand', x: 0.32, y: 0.20, w: 0.18, h: 0.60, frictionMul: 4.2 },
+          { type: 'booster', x: 0.68, y: 0.22, w: 0.12, h: 0.16, boostX: 1.8, boostY: 0.6 }
+        ],
+        aiKeeper: null,
+        enableCurve: false
+      },
+      {
+        id: 6,
+        title: "Curve It!",
+        concept: "Magnus Effect: Perpendicular Lateral Force",
+        insightTitle: "Curved Flight & Fluid Dynamics",
+        insightText: "Ball spin induces a pressure differential in the surrounding medium. The resulting Magnus force acts perpendicular to velocity (a_c = C · Kc · |v| · n̂).",
+        shotsAllowed: 4,
+        startPos: { x: 0.20, y: 0.50 },
+        goal: { y: 0.50, height: 0.34 },
+        obstacles: [
+          // Wall directly blocking goal center
+          { type: 'rect', x: 0.64, y: 0.50, w: 0.04, h: 0.50, restitution: 0.8, label: "Wall" }
+        ],
+        zones: [],
+        aiKeeper: null,
+        enableCurve: true
+      },
+      {
+        id: 7,
+        title: "Moving Targets",
+        concept: "Relative Motion & Intercept Timing",
+        insightTitle: "Kinematics in Moving Frames",
+        insightText: "Overcoming moving obstacles requires predicting where the barrier will be when the ball arrives: Distance = Velocity × Time.",
+        shotsAllowed: 4,
+        startPos: { x: 0.18, y: 0.50 },
+        goal: { y: 0.50, height: 0.30 },
+        obstacles: [
+          { type: 'moving_rect', x: 0.48, y: 0.50, w: 0.04, h: 0.32, vy: 0.0035, minY: 0.22, maxY: 0.78, restitution: 0.85 }
+        ],
+        zones: [],
+        aiKeeper: { y: 0.5, speed: 0.0028, rangeY: [0.38, 0.62], radius: 0.035 },
+        enableCurve: true
+      },
+      {
+        id: 8,
+        title: "AI Defender",
+        concept: "Trajectory Interception & Defensive Anticipation",
+        insightTitle: "Trajectory Prediction Algorithms",
+        insightText: "The smart defender monitors velocity vectors to calculate projected goal-line arrival coordinates and moves into the line of fire.",
+        shotsAllowed: 4,
+        startPos: { x: 0.20, y: 0.35 },
+        goal: { y: 0.50, height: 0.32 },
+        obstacles: [
+          { type: 'rect', x: 0.50, y: 0.25, w: 0.04, h: 0.22, restitution: 0.85 }
+        ],
+        zones: [],
+        aiDefender: { x: 0.65, y: 0.5, radius: 0.035, speed: 0.0045, maxTrackY: [0.25, 0.75] },
+        aiKeeper: { y: 0.5, speed: 0.0032, rangeY: [0.36, 0.64], radius: 0.035 },
+        enableCurve: true
+      },
+      {
+        id: 9,
+        title: "Physics Master",
+        concept: "Multi-Bounce Bank Combinations",
+        insightTitle: "Conservation of Momentum & Double Rebound",
+        insightText: "Chain collisions multiply restitution losses (e_total = e1 * e2). Calculating double bank shots requires acute angle mastery.",
+        shotsAllowed: 5,
+        startPos: { x: 0.16, y: 0.78 },
+        goal: { y: 0.50, height: 0.28 },
+        obstacles: [
+          { type: 'rect', x: 0.42, y: 0.65, w: 0.04, h: 0.45, restitution: 0.85 },
+          { type: 'rect', x: 0.68, y: 0.35, w: 0.04, h: 0.45, restitution: 0.85 },
+          { type: 'bumper', x: 0.55, y: 0.20, r: 0.05, impulse: 1.4 }
+        ],
+        zones: [
+          { type: 'ice', x: 0.38, y: 0.15, w: 0.14, h: 0.24 } // Frictionless glide
+        ],
+        aiKeeper: { y: 0.5, speed: 0.003, rangeY: [0.40, 0.60], radius: 0.035 },
+        enableCurve: true
+      },
+      {
+        id: 10,
+        title: "Ultimate Championship",
+        concept: "Complete Dynamic Physics Mastery",
+        insightTitle: "Grand Unified Mechanics",
+        insightText: "Angles, force clamping, bounce restitution, sand resistance, and curve steering converge to produce the winning goal!",
+        shotsAllowed: 4,
+        startPos: { x: 0.18, y: 0.50 },
+        goal: { y: 0.50, height: 0.24 }, // Narrow goal mouth
+        obstacles: [
+          { type: 'bumper', x: 0.46, y: 0.25, r: 0.05, impulse: 1.4 },
+          { type: 'bumper', x: 0.46, y: 0.75, r: 0.05, impulse: 1.4 },
+          { type: 'moving_rect', x: 0.64, y: 0.50, w: 0.035, h: 0.30, vy: 0.004, minY: 0.25, maxY: 0.75, restitution: 0.9 }
+        ],
+        zones: [
+          { type: 'sand', x: 0.32, y: 0.40, w: 0.12, h: 0.20, frictionMul: 3.5 }
+        ],
+        aiKeeper: { y: 0.5, speed: 0.004, rangeY: [0.40, 0.60], radius: 0.032 },
+        enableCurve: true
+      }
+    ];
+
+    // --- GAME ENGINE IMPLEMENTATION ---
+    class SlingshotFootballApp {
+      constructor() {
+        this.canvas = document.getElementById('gameCanvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.container = document.getElementById('canvas-container');
+
+        // Pitch & viewport dimensions
+        this.width = 1000;
+        this.height = 600;
+        this.scale = 1;
+
+        // Current Progression State
+        this.currentLevelIndex = 0;
+        this.score = 0;
+        this.shotsLeft = 3;
+        this.levelStars = JSON.parse(localStorage.getItem('sf_stars') || '[0,0,0,0,0,0,0,0,0,0]');
+        this.gameScore = parseInt(localStorage.getItem('sf_score') || '0', 10);
+
+        // Core Physics Parameters (Authoritative fixed 60Hz timestep)
+        this.physicsConfig = {
+          dt: 1 / 60,
+          ballRadius: 13,
+          maxPullDist: 140,
+          maxLaunchSpeed: 1850,
+          friction: 0.015,
+          boundaryRestitution: 0.88,
+          curveConstant: 0.85
+        };
+
+        // Ball State
+        this.ball = {
+          x: 200,
+          y: 300,
+          vx: 0,
+          vy: 0,
+          radius: 13,
+          rotation: 0,
+          inMotion: false,
+          curveValue: 0 // -1 to 1
+        };
+
+        // Shot Telemetry Tracker
+        this.telemetry = {
+          launchAngle: 0,
+          launchPower: 0,
+          rebounds: 0,
+          distanceTravelled: 0,
+          startPos: { x: 0, y: 0 },
+          prevPos: { x: 0, y: 0 }
+        };
+
+        // Interaction State
+        this.isAiming = false;
+        this.dragPos = { x: 0, y: 0 };
+        this.pullVector = { x: 0, y: 0 };
+        this.pullDist = 0;
+        this.launchPower = 0;
+        this.launchAngleDeg = 0;
+
+        // Particle FX
+        this.particles = [];
+        this.netDeform = 0;
+
+        // UI DOM Elements
+        this.dom = {
+          stageBadge: document.getElementById('level-badge'),
+          stageTitle: document.getElementById('stage-title'),
+          shotsLeft: document.getElementById('shots-left'),
+          score: document.getElementById('score-display'),
+          angleReadout: document.getElementById('hud-angle'),
+          powerReadout: document.getElementById('hud-power'),
+          powerFill: document.getElementById('power-bar-fill'),
+          powerZoneLabel: document.getElementById('power-zone-label'),
+          curlReadout: document.getElementById('hud-curl'),
+          curlSlider: document.getElementById('curl-slider'),
+          pathDot: document.getElementById('path-dot'),
+          pathText: document.getElementById('path-text'),
+          starIcons: document.querySelectorAll('.star-icon'),
+          modalPostShot: document.getElementById('modal-post-shot'),
+          postShotBox: document.getElementById('post-shot-box'),
+          modalHeadline: document.getElementById('modal-headline'),
+          modalBadge: document.getElementById('modal-badge'),
+          modalStars: document.getElementById('modal-stars'),
+          insightTitle: document.getElementById('insight-title'),
+          insightText: document.getElementById('insight-text'),
+          btnReplay: document.getElementById('modal-btn-replay'),
+          btnNext: document.getElementById('modal-btn-next'),
+          levelsModal: document.getElementById('modal-levels'),
+          levelsGrid: document.getElementById('levels-grid'),
+          btnCloseLevels: document.getElementById('modal-close-levels'),
+          btnLevels: document.getElementById('btn-levels'),
+          btnReset: document.getElementById('btn-reset'),
+          btnSound: document.getElementById('btn-sound'),
+          toast: document.getElementById('game-toast')
+        };
+
+        // Setup
+        this.initDOM();
+        this.initEvents();
+        this.resize();
+        this.loadLevel(this.currentLevelIndex);
+
+        // Start 60fps Loop
+        this.lastTime = performance.now();
+        requestAnimationFrame((t) => this.gameLoop(t));
+      }
+
+      // --- INITIALIZATION ---
+      initDOM() {
+        this.dom.score.textContent = this.gameScore.toLocaleString();
+        this.renderLevelsGrid();
+
+        this.dom.curlSlider.addEventListener('input', (e) => {
+          this.ball.curveValue = parseFloat(e.target.value);
+          this.dom.curlReadout.textContent = (this.ball.curveValue > 0 ? "+" : "") + this.ball.curveValue.toFixed(2);
+        });
+
+        this.dom.btnReset.addEventListener('click', () => {
+          this.resetBall();
+          this.showToast("Ball repositioned");
+        });
+
+        this.dom.btnLevels.addEventListener('click', () => {
+          this.dom.levelsModal.classList.remove('hidden');
+        });
+
+        this.dom.btnCloseLevels.addEventListener('click', () => {
+          this.dom.levelsModal.classList.add('hidden');
+        });
+
+        this.dom.btnSound.addEventListener('click', () => {
+          audio.enabled = !audio.enabled;
+          document.getElementById('sound-icon-on').classList.toggle('hidden', !audio.enabled);
+          document.getElementById('sound-icon-off').classList.toggle('hidden', audio.enabled);
+          this.showToast(audio.enabled ? "Sound Enabled" : "Sound Muted");
+        });
+
+        this.dom.btnReplay.addEventListener('click', () => {
+          this.hideModal();
+          this.loadLevel(this.currentLevelIndex);
+        });
+
+        this.dom.btnNext.addEventListener('click', () => {
+          this.hideModal();
+          if (this.currentLevelIndex < CAMPAIGN_LEVELS.length - 1) {
+            this.loadLevel(this.currentLevelIndex + 1);
+          } else {
+            this.showToast("Campaign Completed! Grand Mastery Achieved!");
+            this.loadLevel(0);
+          }
+        });
+      }
+
+      showToast(text) {
+        this.dom.toast.textContent = text;
+        this.dom.toast.classList.remove('opacity-0', '-translate-y-2');
+        this.dom.toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(this._toastTimer);
+        this._toastTimer = setTimeout(() => {
+          this.dom.toast.classList.remove('opacity-100', 'translate-y-0');
+          this.dom.toast.classList.add('opacity-0', '-translate-y-2');
+        }, 1800);
+      }
+
+      renderLevelsGrid() {
+        this.dom.levelsGrid.innerHTML = '';
+        CAMPAIGN_LEVELS.forEach((lvl, idx) => {
+          const stars = this.levelStars[idx] || 0;
+          const isCurrent = idx === this.currentLevelIndex;
+          const card = document.createElement('div');
+          card.className = `p-3 rounded-2xl border transition-all cursor-pointer flex items-center justify-between ${
+            isCurrent
+              ? 'bg-cyan-950/40 border-cyan-400 text-white shadow-lg shadow-cyan-500/20'
+              : 'bg-slate-900/60 border-slate-800 text-slate-300 hover:border-slate-600'
+          }`;
+
+          let starsHtml = '';
+          for (let s = 1; s <= 3; s++) {
+            starsHtml += `<svg class="w-4 h-4 ${s <= stars ? 'text-amber-400' : 'text-slate-700'}" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>`;
+          }
+
+          card.innerHTML = `
+            <div>
+              <div class="flex items-center space-x-2">
+                <span class="text-xs font-bold text-cyan-400">#${lvl.id < 10 ? '0' + lvl.id : lvl.id}</span>
+                <span class="font-bold text-sm text-white">${lvl.title}</span>
+              </div>
+              <div class="text-[11px] text-slate-400 mt-0.5">${lvl.concept}</div>
+            </div>
+            <div class="flex items-center space-x-1">${starsHtml}</div>
+          `;
+          card.addEventListener('click', () => {
+            this.dom.levelsModal.classList.add('hidden');
+            this.loadLevel(idx);
+          });
+          this.dom.levelsGrid.appendChild(card);
+        });
+      }
+
+      resize() {
+        const rect = this.container.getBoundingClientRect();
+        const padding = 16;
+        const availableW = Math.max(320, rect.width - padding);
+        const availableH = Math.max(240, rect.height - padding);
+        const targetRatio = 16 / 9.6;
+
+        let w = availableW;
+        let h = w / targetRatio;
+        if (h > availableH) {
+          h = availableH;
+          w = h * targetRatio;
+        }
+
+        this.width = Math.round(w);
+        this.height = Math.round(h);
+        this.canvas.width = this.width * window.devicePixelRatio;
+        this.canvas.height = this.height * window.devicePixelRatio;
+        this.canvas.style.width = `${this.width}px`;
+        this.canvas.style.height = `${this.height}px`;
+
+        this.ctx.resetTransform();
+        this.ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+      }
+
+      // --- LEVEL MANAGEMENT ---
+      loadLevel(idx) {
+        this.currentLevelIndex = idx;
+        const lvl = CAMPAIGN_LEVELS[idx];
+
+        this.dom.stageBadge.textContent = `STAGE ${lvl.id < 10 ? '0' + lvl.id : lvl.id}`;
+        this.dom.stageTitle.textContent = lvl.title;
+        this.shotsLeft = lvl.shotsAllowed;
+        this.dom.shotsLeft.textContent = this.shotsLeft;
+
+        this.updateHeaderStars(this.levelStars[idx] || 0);
+        this.resetBall();
+
+        // Level-specific dynamic entities
+        this.obstacles = JSON.parse(JSON.stringify(lvl.obstacles || []));
+        this.zones = JSON.parse(JSON.stringify(lvl.zones || []));
+        this.aiKeeper = lvl.aiKeeper ? { ...lvl.aiKeeper, currentY: lvl.aiKeeper.y, dir: 1 } : null;
+        this.aiDefender = lvl.aiDefender ? { ...lvl.aiDefender, currentY: lvl.aiDefender.y, currentX: lvl.aiDefender.x, dir: 1 } : null;
+
+        // Reset curl slider if level disallows it
+        if (!lvl.enableCurve) {
+          this.dom.curlSlider.value = 0;
+          this.ball.curveValue = 0;
+          this.dom.curlSlider.disabled = true;
+          this.dom.curlReadout.textContent = "Locked";
+        } else {
+          this.dom.curlSlider.disabled = false;
+          this.dom.curlReadout.textContent = (this.ball.curveValue > 0 ? "+" : "") + this.ball.curveValue.toFixed(2);
+        }
+
+        this.renderLevelsGrid();
+        this.showToast(`Level ${lvl.id}: ${lvl.title}`);
+      }
+
+      updateHeaderStars(count) {
+        this.dom.starIcons.forEach((icon, i) => {
+          if (i < count) {
+            icon.classList.remove('text-slate-600');
+            icon.classList.add('text-amber-400');
+          } else {
+            icon.classList.remove('text-amber-400');
+            icon.classList.add('text-slate-600');
+          }
+        });
+      }
+
+      resetBall() {
+        const lvl = CAMPAIGN_LEVELS[this.currentLevelIndex];
+        this.ball.x = lvl.startPos.x * this.width;
+        this.ball.y = lvl.startPos.y * this.height;
+        this.ball.vx = 0;
+        this.ball.vy = 0;
+        this.ball.inMotion = false;
+        this.isAiming = false;
+        this.pullDist = 0;
+        this.updateHUD(0, 0);
+
+        this.telemetry.startPos = { x: this.ball.x, y: this.ball.y };
+        this.telemetry.prevPos = { x: this.ball.x, y: this.ball.y };
+        this.telemetry.distanceTravelled = 0;
+        this.telemetry.rebounds = 0;
+      }
+
+      // --- TOUCH / MOUSE EVENT BINDINGS ---
+      initEvents() {
+        window.addEventListener('resize', () => {
+          this.resize();
+          this.resetBall();
+        });
+
+        const getCanvasCoord = (e) => {
+          const rect = this.canvas.getBoundingClientRect();
+          const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+          const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+          return {
+            x: clientX - rect.left,
+            y: clientY - rect.top
+          };
+        };
+
+        const handleStart = (pos) => {
+          if (this.ball.inMotion || this.shotsLeft <= 0) return;
+          const distToBall = Math.hypot(pos.x - this.ball.x, pos.y - this.ball.y);
+          // Permissive touch radius for mobile accessibility
+          if (distToBall <= this.ball.radius * 3.5) {
+            this.isAiming = true;
+            this.dragPos = { x: pos.x, y: pos.y };
+            this.updateSlingshotVector();
+            audio.init();
+          }
+        };
+
+        const handleMove = (pos) => {
+          if (!this.isAiming) return;
+          this.dragPos = { x: pos.x, y: pos.y };
+          this.updateSlingshotVector();
+        };
+
+        const handleEnd = () => {
+          if (!this.isAiming) return;
+          this.isAiming = false;
+          if (this.pullDist > 14) {
+            this.executeShot();
+          } else {
+            this.updateHUD(0, 0);
+          }
+        };
+
+        this.canvas.addEventListener('mousedown', (e) => handleStart(getCanvasCoord(e)));
+        window.addEventListener('mousemove', (e) => handleMove(getCanvasCoord(e)));
+        window.addEventListener('mouseup', handleEnd);
+
+        this.canvas.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          handleStart(getCanvasCoord(e));
+        }, { passive: false });
+
+        window.addEventListener('touchmove', (e) => {
+          if (this.isAiming) e.preventDefault();
+          handleMove(getCanvasCoord(e));
+        }, { passive: false });
+
+        window.addEventListener('touchend', handleEnd);
+      }
+
+      // --- SLINGSHOT VECTOR & AIMING ENGINE ---
+      updateSlingshotVector() {
+        // D = Pb - Pd
+        const dx = this.ball.x - this.dragPos.x;
+        const dy = this.ball.y - this.dragPos.y;
+        const dist = Math.hypot(dx, dy);
+
+        // Clamp pullback to max configured distance
+        this.pullDist = Math.min(dist, this.physicsConfig.maxPullDist);
+        const norm = dist > 0 ? 1 / dist : 0;
+        this.pullVector = { x: dx * norm, y: dy * norm };
+
+        // Power calculation P = min(dist/max, 1) * 100
+        this.launchPower = Math.round((this.pullDist / this.physicsConfig.maxPullDist) * 100);
+
+        // Calculate Shot Angle in degrees [0, 180] relative to forward right-side pitch vector
+        // 0° = straight right towards goal, 90° = vertical up, -90° = vertical down
+        let rad = Math.atan2(this.pullVector.y, this.pullVector.x);
+        let deg = (rad * 180) / Math.PI;
+        this.launchAngleDeg = deg;
+
+        this.updateHUD(this.launchAngleDeg, this.launchPower);
+      }
+
+      updateHUD(angle, power) {
+        this.dom.angleReadout.textContent = `${angle.toFixed(1)}°`;
+        this.dom.powerReadout.textContent = `${power}%`;
+        this.dom.powerFill.style.width = `${power}%`;
+
+        if (power === 0) {
+          this.dom.powerZoneLabel.textContent = 'Idle';
+          this.dom.powerZoneLabel.className = 'text-slate-400';
+        } else if (power <= 35) {
+          this.dom.powerZoneLabel.textContent = 'Low (Precision)';
+          this.dom.powerZoneLabel.className = 'text-emerald-400';
+        } else if (power <= 70) {
+          this.dom.powerZoneLabel.textContent = 'Medium (Shot)';
+          this.dom.powerZoneLabel.className = 'text-yellow-400';
+        } else {
+          this.dom.powerZoneLabel.textContent = 'High (Max Force)';
+          this.dom.powerZoneLabel.className = 'text-rose-400';
+        }
+      }
+
+      executeShot() {
+        const speed = (this.launchPower / 100) * this.physicsConfig.maxLaunchSpeed;
+        this.ball.vx = this.pullVector.x * speed;
+        this.ball.vy = this.pullVector.y * speed;
+        this.ball.inMotion = true;
+        this.shotsLeft--;
+        this.dom.shotsLeft.textContent = this.shotsLeft;
+
+        this.telemetry.launchAngle = this.launchAngleDeg;
+        this.telemetry.launchPower = this.launchPower;
+        this.telemetry.rebounds = 0;
+        this.telemetry.distanceTravelled = 0;
+        this.telemetry.prevPos = { x: this.ball.x, y: this.ball.y };
+
+        audio.playKick(this.launchPower);
+      }
+
+      // --- AUTHORITATIVE TRAJECTORY PREDICTION INTEGRATOR ---
+      // Uses the identical discrete numerical simulation step to project rebounds & curve
+      computeAimTrajectory() {
+        if (!this.isAiming || this.pullDist < 10) return null;
+
+        const pts = [{ x: this.ball.x, y: this.ball.y }];
+        const collisions = [];
+        let simX = this.ball.x;
+        let simY = this.ball.y;
+        const speed = (this.launchPower / 100) * this.physicsConfig.maxLaunchSpeed;
+        let simVx = this.pullVector.x * speed;
+        let simVy = this.pullVector.y * speed;
+        const curve = this.ball.curveValue;
+
+        const maxSteps = 220;
+        let isGoal = false;
+        let isBlocked = false;
+
+        const goalBounds = this.getGoalBounds();
+        const pitchBounds = this.getPitchBounds();
+
+        for (let s = 0; s < maxSteps; s++) {
+          const currentSpeed = Math.hypot(simVx, simVy);
+          if (currentSpeed < 18) break;
+
+          // Magnus Lateral Force: a_c = C · Kc · |v| · n̂
+          if (curve !== 0 && currentSpeed > 30) {
+            const normalX = -simVy / currentSpeed;
+            const normalY = simVx / currentSpeed;
+            const curveAccel = curve * this.physicsConfig.curveConstant * currentSpeed * 0.85;
+            simVx += normalX * curveAccel * this.physicsConfig.dt;
+            simVy += normalY * curveAccel * this.physicsConfig.dt;
+          }
+
+          // Rolling friction
+          simVx *= (1 - this.physicsConfig.friction);
+          simVy *= (1 - this.physicsConfig.friction);
+
+          simX += simVx * this.physicsConfig.dt;
+          simY += simVy * this.physicsConfig.dt;
+
+          // Goal Detection Check
+          if (
+            simX >= goalBounds.x &&
+            simY >= goalBounds.y &&
+            simY <= goalBounds.y + goalBounds.height
+          ) {
+            isGoal = true;
+            pts.push({ x: simX, y: simY });
+            break;
+          }
+
+          // Boundary Reflection: theta_i = theta_r
+          let collided = false;
+          // Upper boundary
+          if (simY - this.ball.radius <= pitchBounds.top) {
+            simY = pitchBounds.top + this.ball.radius;
+            simVy = -simVy * this.physicsConfig.boundaryRestitution;
+            collided = true;
+          }
+          // Lower boundary
+          else if (simY + this.ball.radius >= pitchBounds.bottom) {
+            simY = pitchBounds.bottom - this.ball.radius;
+            simVy = -simVy * this.physicsConfig.boundaryRestitution;
+            collided = true;
+          }
+          // Left boundary
+          if (simX - this.ball.radius <= pitchBounds.left) {
+            simX = pitchBounds.left + this.ball.radius;
+            simVx = -simVx * this.physicsConfig.boundaryRestitution;
+            collided = true;
+          }
+          // Right boundary (outside goal mouth)
+          else if (simX + this.ball.radius >= pitchBounds.right) {
+            if (simY < goalBounds.y || simY > goalBounds.y + goalBounds.height) {
+              simX = pitchBounds.right - this.ball.radius;
+              simVx = -simVx * this.physicsConfig.boundaryRestitution;
+              collided = true;
+            }
+          }
+
+          // Obstacle Collisions in preview
+          for (const obs of this.obstacles) {
+            if (obs.type === 'rect' || obs.type === 'moving_rect') {
+              const ox = obs.x * this.width;
+              const oy = (obs.currentY || obs.y) * this.height;
+              const ow = obs.w * this.width;
+              const oh = obs.h * this.height;
+
+              // Nearest point on box
+              const closeX = Math.max(ox - ow / 2, Math.min(simX, ox + ow / 2));
+              const closeY = Math.max(oy - oh / 2, Math.min(simY, oy + oh / 2));
+              const dX = simX - closeX;
+              const dY = simY - closeY;
+              const distSq = dX * dX + dY * dY;
+
+              if (distSq < this.ball.radius * this.ball.radius) {
+                collided = true;
+                if (Math.abs(dX) > Math.abs(dY)) {
+                  simVx = -simVx * (obs.restitution || 0.85);
+                } else {
+                  simVy = -simVy * (obs.restitution || 0.85);
+                }
+              }
+            } else if (obs.type === 'bumper') {
+              const bx = obs.x * this.width;
+              const by = obs.y * this.height;
+              const br = obs.r * this.width;
+              const bDist = Math.hypot(simX - bx, simY - by);
+              if (bDist < this.ball.radius + br) {
+                collided = true;
+                const nx = (simX - bx) / (bDist || 1);
+                const ny = (simY - by) / (bDist || 1);
+                const dot = simVx * nx + simVy * ny;
+                simVx = (simVx - 2 * dot * nx) * (obs.impulse || 1.3);
+                simVy = (simVy - 2 * dot * ny) * (obs.impulse || 1.3);
+              }
+            }
+          }
+
+          // AI Keeper collision prediction
+          if (this.aiKeeper) {
+            const kx = (this.getPitchBounds().right - 28);
+            const ky = this.aiKeeper.currentY * this.height;
+            const kr = this.aiKeeper.radius * this.width;
+            if (Math.hypot(simX - kx, simY - ky) < this.ball.radius + kr) {
+              isBlocked = true;
+              collided = true;
+            }
+          }
+
+          if (collided) {
+            collisions.push({ x: simX, y: simY });
+          }
+
+          if (s % 3 === 0) {
+            pts.push({ x: simX, y: simY });
+          }
+        }
+
+        return { pts, collisions, isGoal, isBlocked };
+      }
+
+      getPitchBounds() {
+        return {
+          left: 45,
+          top: 35,
+          right: this.width - 45,
+          bottom: this.height - 35
+        };
+      }
+
+      getGoalBounds() {
+        const lvl = CAMPAIGN_LEVELS[this.currentLevelIndex];
+        const gHeight = lvl.goal.height * this.height;
+        const gY = (lvl.goal.y * this.height) - (gHeight / 2);
+        return {
+          x: this.width - 45,
+          y: gY,
+          width: 38,
+          height: gHeight
+        };
+      }
+
+      // --- REALTIME PHYSICS STEP (60Hz) ---
+      stepPhysics(dt) {
+        if (!this.ball.inMotion) return;
+
+        // Track distance
+        const moved = Math.hypot(this.ball.x - this.telemetry.prevPos.x, this.ball.y - this.telemetry.prevPos.y);
+        this.telemetry.distanceTravelled += moved;
+        this.telemetry.prevPos = { x: this.ball.x, y: this.ball.y };
+
+        const currentSpeed = Math.hypot(this.ball.vx, this.ball.vy);
+
+        // Magnus effect lateral acceleration
+        if (this.ball.curveValue !== 0 && currentSpeed > 20) {
+          const normalX = -this.ball.vy / currentSpeed;
+          const normalY = this.ball.vx / currentSpeed;
+          const lateralAcc = this.ball.curveValue * this.physicsConfig.curveConstant * currentSpeed * 0.85;
+          this.ball.vx += normalX * lateralAcc * dt;
+          this.ball.vy += normalY * lateralAcc * dt;
+        }
+
+        // Zones check: Sand / Ice / Booster
+        let frictionRate = this.physicsConfig.friction;
+        for (const zone of this.zones) {
+          const zx = zone.x * this.width;
+          const zy = zone.y * this.height;
+          const zw = zone.w * this.width;
+          const zh = zone.h * this.height;
+          if (
+            this.ball.x >= zx && this.ball.x <= zx + zw &&
+            this.ball.y >= zy && this.ball.y <= zy + zh
+          ) {
+            if (zone.type === 'sand') {
+              frictionRate *= zone.frictionMul || 3.5;
+            } else if (zone.type === 'ice') {
+              frictionRate = 0.001; // Frictionless glide
+            } else if (zone.type === 'booster') {
+              this.ball.vx += (zone.boostX || 1.5) * 40;
+              this.ball.vy += (zone.boostY || 0) * 40;
+              audio.playBumper();
+            }
+          }
+        }
+
+        // Apply rolling friction
+        this.ball.vx *= (1 - frictionRate);
+        this.ball.vy *= (1 - frictionRate);
+
+        // Update ball coordinates
+        this.ball.x += this.ball.vx * dt;
+        this.ball.y += this.ball.vy * dt;
+
+        // Ball rolling rotation
+        this.ball.rotation += currentSpeed * dt * 0.12;
+
+        const pitchBounds = this.getPitchBounds();
+        const goalBounds = this.getGoalBounds();
+
+        // Goal detection sensor
+        if (
+          this.ball.x + this.ball.radius >= goalBounds.x &&
+          this.ball.y >= goalBounds.y &&
+          this.ball.y <= goalBounds.y + goalBounds.height
+        ) {
+          this.triggerGoalScored();
+          return;
+        }
+
+        // Boundary bounce collisions
+        let bounced = false;
+        if (this.ball.y - this.ball.radius <= pitchBounds.top) {
+          this.ball.y = pitchBounds.top + this.ball.radius;
+          this.ball.vy = -this.ball.vy * this.physicsConfig.boundaryRestitution;
+          bounced = true;
+        } else if (this.ball.y + this.ball.radius >= pitchBounds.bottom) {
+          this.ball.y = pitchBounds.bottom - this.ball.radius;
+          this.ball.vy = -this.ball.vy * this.physicsConfig.boundaryRestitution;
+          bounced = true;
+        }
+
+        if (this.ball.x - this.ball.radius <= pitchBounds.left) {
+          this.ball.x = pitchBounds.left + this.ball.radius;
+          this.ball.vx = -this.ball.vx * this.physicsConfig.boundaryRestitution;
+          bounced = true;
+        } else if (this.ball.x + this.ball.radius >= pitchBounds.right) {
+          if (this.ball.y < goalBounds.y || this.ball.y > goalBounds.y + goalBounds.height) {
+            this.ball.x = pitchBounds.right - this.ball.radius;
+            this.ball.vx = -this.ball.vx * this.physicsConfig.boundaryRestitution;
+            bounced = true;
+          }
+        }
+
+        if (bounced) {
+          this.telemetry.rebounds++;
+          audio.playBounce(false);
+          this.createSparks(this.ball.x, this.ball.y, '#06b6d4');
+        }
+
+        // Obstacles collision check
+        for (const obs of this.obstacles) {
+          if (obs.type === 'rect' || obs.type === 'moving_rect') {
+            const ox = obs.x * this.width;
+            const oy = (obs.currentY || obs.y) * this.height;
+            const ow = obs.w * this.width;
+            const oh = obs.h * this.height;
+
+            const closeX = Math.max(ox - ow / 2, Math.min(this.ball.x, ox + ow / 2));
+            const closeY = Math.max(oy - oh / 2, Math.min(this.ball.y, oy + oh / 2));
+            const dX = this.ball.x - closeX;
+            const dY = this.ball.y - closeY;
+
+            if (dX * dX + dY * dY < this.ball.radius * this.ball.radius) {
+              this.telemetry.rebounds++;
+              audio.playBounce(true);
+              this.createSparks(this.ball.x, this.ball.y, '#f59e0b');
+
+              if (Math.abs(dX) > Math.abs(dY)) {
+                this.ball.vx = -this.ball.vx * (obs.restitution || 0.85);
+                this.ball.x = closeX + Math.sign(dX) * (this.ball.radius + 1);
+              } else {
+                this.ball.vy = -this.ball.vy * (obs.restitution || 0.85);
+                this.ball.y = closeY + Math.sign(dY) * (this.ball.radius + 1);
+              }
+            }
+          } else if (obs.type === 'bumper') {
+            const bx = obs.x * this.width;
+            const by = obs.y * this.height;
+            const br = obs.r * this.width;
+            const dist = Math.hypot(this.ball.x - bx, this.ball.y - by);
+            if (dist < this.ball.radius + br) {
+              this.telemetry.rebounds++;
+              audio.playBumper();
+              this.createSparks(this.ball.x, this.ball.y, '#ec4899', 18);
+
+              const nx = (this.ball.x - bx) / (dist || 1);
+              const ny = (this.ball.y - by) / (dist || 1);
+              const dot = this.ball.vx * nx + this.ball.vy * ny;
+              const impulse = obs.impulse || 1.35;
+              this.ball.vx = (this.ball.vx - 2 * dot * nx) * impulse;
+              this.ball.vy = (this.ball.vy - 2 * dot * ny) * impulse;
+              this.ball.x = bx + nx * (this.ball.radius + br + 2);
+              this.ball.y = by + ny * (this.ball.radius + br + 2);
+            }
+          }
+        }
+
+        // AI Keeper collision
+        if (this.aiKeeper) {
+          const kx = (this.getPitchBounds().right - 28);
+          const ky = this.aiKeeper.currentY * this.height;
+          const kr = this.aiKeeper.radius * this.width;
+          const kDist = Math.hypot(this.ball.x - kx, this.ball.y - ky);
+          if (kDist < this.ball.radius + kr) {
+            audio.playBounce(true);
+            this.createSparks(this.ball.x, this.ball.y, '#ef4444');
+            const nx = (this.ball.x - kx) / (kDist || 1);
+            const ny = (this.ball.y - ky) / (kDist || 1);
+            this.ball.vx = Math.abs(this.ball.vx) * -0.9;
+            this.ball.vy += ny * 80;
+            this.ball.x = kx + nx * (this.ball.radius + kr + 2);
+          }
+        }
+
+        // AI Defender collision
+        if (this.aiDefender) {
+          const dx = this.aiDefender.currentX * this.width;
+          const dy = this.aiDefender.currentY * this.height;
+          const dr = this.aiDefender.radius * this.width;
+          const dist = Math.hypot(this.ball.x - dx, this.ball.y - dy);
+          if (dist < this.ball.radius + dr) {
+            audio.playBounce(true);
+            this.createSparks(this.ball.x, this.ball.y, '#f97316');
+            this.ball.vx *= -0.8;
+            this.ball.vy *= -0.8;
+          }
+        }
+
+        // Stopped condition check
+        if (currentSpeed < 12) {
+          this.ball.vx = 0;
+          this.ball.vy = 0;
+          this.ball.inMotion = false;
+          if (this.shotsLeft <= 0) {
+            this.triggerLevelFailed();
+          } else {
+            this.showToast("Shot missed. Adjust angle & power!");
+          }
+        }
+      }
+
+      // --- DYNAMIC AI UPDATES ---
+      updateAI(dt) {
+        // Goalkeeper patrol & dynamic ball tracking
+        if (this.aiKeeper) {
+          const [minY, maxY] = this.aiKeeper.rangeY;
+          if (this.ball.inMotion && this.ball.vx > 40) {
+            // Anticipate ball elevation
+            const targetY = (this.ball.y / this.height);
+            const clampedTarget = Math.max(minY, Math.min(maxY, targetY));
+            const diff = clampedTarget - this.aiKeeper.currentY;
+            this.aiKeeper.currentY += Math.sign(diff) * Math.min(Math.abs(diff), this.aiKeeper.speed * 1.3);
+          } else {
+            // Standard patrol oscillation
+            this.aiKeeper.currentY += this.aiKeeper.dir * this.aiKeeper.speed;
+            if (this.aiKeeper.currentY <= minY) {
+              this.aiKeeper.currentY = minY;
+              this.aiKeeper.dir = 1;
+            } else if (this.aiKeeper.currentY >= maxY) {
+              this.aiKeeper.currentY = maxY;
+              this.aiKeeper.dir = -1;
+            }
+          }
+        }
+
+        // Defender predictive tracking
+        if (this.aiDefender) {
+          const [minY, maxY] = this.aiDefender.maxTrackY;
+          if (this.ball.inMotion && this.ball.vx > 20) {
+            const diff = (this.ball.y / this.height) - this.aiDefender.currentY;
+            this.aiDefender.currentY += Math.sign(diff) * Math.min(Math.abs(diff), this.aiDefender.speed);
+          } else {
+            this.aiDefender.currentY += this.aiDefender.dir * this.aiDefender.speed * 0.7;
+            if (this.aiDefender.currentY <= minY || this.aiDefender.currentY >= maxY) {
+              this.aiDefender.dir *= -1;
+            }
+          }
+        }
+
+        // Moving obstacle rectangular barriers
+        for (const obs of this.obstacles) {
+          if (obs.type === 'moving_rect') {
+            obs.currentY = (obs.currentY || obs.y) + (obs.vy || 0.003);
+            if (obs.currentY <= obs.minY || obs.currentY >= obs.maxY) {
+              obs.vy = -obs.vy;
+            }
+          }
+        }
+      }
+
+      // --- SCORING & CELEBRATION ---
+      triggerGoalScored() {
+        this.ball.inMotion = false;
+        this.ball.vx = 0;
+        this.ball.vy = 0;
+        this.netDeform = 18;
+        audio.playGoal();
+        this.createConfetti();
+
+        // Calculate Stars:
+        // 1 Star: Scored
+        // 2 Stars: Scored with remaining shots
+        // 3 Stars: Rebound technique or curve used or target angle matched
+        const lvl = CAMPAIGN_LEVELS[this.currentLevelIndex];
+        let stars = 1;
+        if (this.shotsLeft >= 1) stars++;
+        if (this.telemetry.rebounds > 0 || Math.abs(this.ball.curveValue) > 0.15 || this.launchPower < 50) stars++;
+
+        const stageScore = 500 + (this.shotsLeft * 250) + (this.telemetry.rebounds * 150);
+        this.gameScore += stageScore;
+        localStorage.setItem('sf_score', this.gameScore);
+        this.dom.score.textContent = this.gameScore.toLocaleString();
+
+        if (stars > (this.levelStars[this.currentLevelIndex] || 0)) {
+          this.levelStars[this.currentLevelIndex] = stars;
+          localStorage.setItem('sf_stars', JSON.stringify(this.levelStars));
+        }
+
+        setTimeout(() => this.showPostShotModal(true, stars, stageScore), 650);
+      }
+
+      triggerLevelFailed() {
+        setTimeout(() => this.showPostShotModal(false, 0, 0), 400);
+      }
+
+      showPostShotModal(won, stars, gainedScore) {
+        const lvl = CAMPAIGN_LEVELS[this.currentLevelIndex];
+        this.dom.modalHeadline.textContent = won ? "GOAL! STAGE CLEARED" : "OUT OF SHOTS!";
+        this.dom.modalHeadline.className = `text-2xl font-black ${won ? 'text-emerald-400' : 'text-rose-400'}`;
+        this.dom.modalBadge.textContent = won ? `STAGE ${lvl.id} COMPLETED (+${gainedScore} PTS)` : "ATTEMPT FAILED";
+        this.dom.modalBadge.className = `inline-block px-3 py-1 rounded-full text-xs font-black mb-2 ${
+          won
+            ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+            : 'bg-rose-500/20 text-rose-400 border border-rose-500/40'
+        }`;
+
+        // Stars visualization
+        let starsHtml = '';
+        for (let s = 1; s <= 3; s++) {
+          starsHtml += `<svg class="w-8 h-8 ${s <= stars ? 'text-amber-400' : 'text-slate-700'}" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>`;
+        }
+        this.dom.modalStars.innerHTML = starsHtml;
+
+        // Telemetry numbers
+        document.getElementById('telemetry-angle').textContent = `${this.telemetry.launchAngle.toFixed(1)}°`;
+        document.getElementById('telemetry-power').textContent = `${this.telemetry.launchPower}%`;
+        document.getElementById('telemetry-rebounds').textContent = this.telemetry.rebounds;
+        document.getElementById('telemetry-distance').textContent = `${Math.round(this.telemetry.distanceTravelled)} px`;
+
+        // Educational Insight Card
+        this.dom.insightTitle.textContent = lvl.insightTitle;
+        this.dom.insightText.textContent = lvl.insightText;
+
+        this.dom.btnNext.style.display = won ? 'block' : 'none';
+        this.dom.modalPostShot.classList.remove('hidden');
+        setTimeout(() => {
+          this.dom.postShotBox.classList.remove('scale-95', 'opacity-0');
+          this.dom.postShotBox.classList.add('scale-100', 'opacity-100');
+        }, 10);
+      }
+
+      hideModal() {
+        this.dom.postShotBox.classList.remove('scale-100', 'opacity-100');
+        this.dom.postShotBox.classList.add('scale-95', 'opacity-0');
+        setTimeout(() => {
+          this.dom.modalPostShot.classList.add('hidden');
+        }, 200);
+      }
+
+      createSparks(x, y, color = '#22c55e', count = 12) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const spd = 40 + Math.random() * 120;
+          this.particles.push({
+            x, y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd,
+            life: 1.0,
+            decay: 2.2 + Math.random() * 1.5,
+            color,
+            radius: 2 + Math.random() * 2
+          });
+        }
+      }
+
+      createConfetti() {
+        const goalBounds = this.getGoalBounds();
+        const colors = ['#10b981', '#06b6d4', '#f59e0b', '#ec4899', '#3b82f6'];
+        for (let i = 0; i < 90; i++) {
+          const angle = Math.PI + (Math.random() - 0.5) * 1.5;
+          const spd = 120 + Math.random() * 280;
+          this.particles.push({
+            x: goalBounds.x,
+            y: goalBounds.y + Math.random() * goalBounds.height,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd,
+            life: 1.0,
+            decay: 0.7 + Math.random() * 0.8,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            radius: 3 + Math.random() * 3
+          });
+        }
+      }
+
+      // --- RENDERING PIPELINE ---
+      render() {
+        this.ctx.clearRect(0, 0, this.width, this.height);
+
+        this.renderPitch();
+        this.renderZones();
+        this.renderGoalNets();
+        this.renderObstacles();
+        this.renderAIEntities();
+        this.renderTrajectoryGuide();
+        this.renderBall();
+        this.renderAimProtractor();
+        this.renderParticles();
+      }
+
+      renderPitch() {
+        // Deep emerald green pitch gradient
+        const bgGrad = this.ctx.createLinearGradient(0, 0, this.width, this.height);
+        bgGrad.addColorStop(0, '#064e3b');
+        bgGrad.addColorStop(1, '#022c22');
+        this.ctx.fillStyle = bgGrad;
+        this.ctx.fillRect(0, 0, this.width, this.height);
+
+        // Lawn mowing stripes (alternating grass shades)
+        const stripeWidth = this.width / 14;
+        for (let i = 0; i < 14; i++) {
+          if (i % 2 === 0) {
+            this.ctx.fillStyle = 'rgba(255, 255, 255, 0.025)';
+            this.ctx.fillRect(i * stripeWidth, 0, stripeWidth, this.height);
+          }
+        }
+
+        const b = this.getPitchBounds();
+
+        // Outer Boundary Rail with Carrom Cushion Shadow
+        this.ctx.save();
+        this.ctx.lineWidth = 14;
+        this.ctx.strokeStyle = '#1e293b';
+        this.ctx.strokeRect(b.left - 7, b.top - 7, (b.right - b.left) + 14, (b.bottom - b.top) + 14);
+
+        this.ctx.lineWidth = 4;
+        this.ctx.strokeStyle = '#38bdf8';
+        this.ctx.strokeRect(b.left, b.top, b.right - b.left, b.bottom - b.top);
+
+        // White Touchlines & Markings
+        this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+        this.ctx.lineWidth = 2.5;
+
+        // Center line
+        const midX = (b.left + b.right) / 2;
+        this.ctx.beginPath();
+        this.ctx.moveTo(midX, b.top);
+        this.ctx.lineTo(midX, b.bottom);
+        this.ctx.stroke();
+
+        // Center circle & spot
+        this.ctx.beginPath();
+        this.ctx.arc(midX, this.height / 2, 54, 0, Math.PI * 2);
+        this.ctx.stroke();
+
+        this.ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+        this.ctx.beginPath();
+        this.ctx.arc(midX, this.height / 2, 4, 0, Math.PI * 2);
+        this.ctx.fill();
+
+        // Left Penalty Box
+        const pBoxW = 95;
+        const pBoxH = 170;
+        this.ctx.strokeRect(b.left, (this.height - pBoxH) / 2, pBoxW, pBoxH);
+
+        // Right Penalty Box (Target Zone)
+        this.ctx.strokeRect(b.right - pBoxW, (this.height - pBoxH) / 2, pBoxW, pBoxH);
+
+        // Penalty spot right
+        this.ctx.beginPath();
+        this.ctx.arc(b.right - 65, this.height / 2, 3.5, 0, Math.PI * 2);
+        this.ctx.fill();
+
+        // Corner Arcs
+        const arcR = 14;
+        this.ctx.beginPath();
+        this.ctx.arc(b.left, b.top, arcR, 0, Math.PI / 2);
+        this.ctx.stroke();
+        this.ctx.beginPath();
+        this.ctx.arc(b.left, b.bottom, arcR, -Math.PI / 2, 0);
+        this.ctx.stroke();
+        this.ctx.beginPath();
+        this.ctx.arc(b.right, b.top, arcR, Math.PI / 2, Math.PI);
+        this.ctx.stroke();
+        this.ctx.beginPath();
+        this.ctx.arc(b.right, b.bottom, arcR, Math.PI, Math.PI * 1.5);
+        this.ctx.stroke();
+
+        this.ctx.restore();
+      }
+
+      renderZones() {
+        for (const zone of this.zones) {
+          const zx = zone.x * this.width;
+          const zy = zone.y * this.height;
+          const zw = zone.w * this.width;
+          const zh = zone.h * this.height;
+
+          if (zone.type === 'sand') {
+            this.ctx.fillStyle = 'rgba(217, 119, 6, 0.35)';
+            this.ctx.strokeStyle = '#d97706';
+            this.ctx.lineWidth = 1.5;
+            this.ctx.fillRect(zx, zy, zw, zh);
+            this.ctx.strokeRect(zx, zy, zw, zh);
+
+            // Sand label
+            this.ctx.fillStyle = '#fde68a';
+            this.ctx.font = 'bold 10px sans-serif';
+            this.ctx.fillText('SAND ZONE (HIGH FRICTION)', zx + 8, zy + 16);
+          } else if (zone.type === 'ice') {
+            this.ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+            this.ctx.strokeStyle = '#38bdf8';
+            this.ctx.lineWidth = 1.5;
+            this.ctx.fillRect(zx, zy, zw, zh);
+            this.ctx.strokeRect(zx, zy, zw, zh);
+
+            this.ctx.fillStyle = '#bae6fd';
+            this.ctx.font = 'bold 10px sans-serif';
+            this.ctx.fillText('ICE PATCH (ZERO FRICTION)', zx + 8, zy + 16);
+          } else if (zone.type === 'booster') {
+            this.ctx.fillStyle = 'rgba(234, 179, 8, 0.3)';
+            this.ctx.strokeStyle = '#eab308';
+            this.ctx.fillRect(zx, zy, zw, zh);
+            this.ctx.strokeRect(zx, zy, zw, zh);
+
+            this.ctx.fillStyle = '#fef08a';
+            this.ctx.font = 'bold 10px sans-serif';
+            this.ctx.fillText('SPEED ACCELERATOR >>', zx + 6, zy + 15);
+          }
+        }
+      }
+
+      renderGoalNets() {
+        const g = this.getGoalBounds();
+        const b = this.getPitchBounds();
+
+        // Right Target Goal Netting Texture
+        this.ctx.save();
+        this.ctx.strokeStyle = '#e2e8f0';
+        this.ctx.lineWidth = 1.2;
+
+        // Goalpost mouth opening
+        this.ctx.beginPath();
+        this.ctx.moveTo(g.x, g.y);
+        this.ctx.lineTo(g.x + g.width, g.y - 4);
+        this.ctx.lineTo(g.x + g.width, g.y + g.height + 4);
+        this.ctx.lineTo(g.x, g.y + g.height);
+        this.ctx.stroke();
+
+        // Cross-hatch netting
+        this.ctx.beginPath();
+        const netSpacing = 7;
+        for (let x = g.x; x <= g.x + g.width; x += netSpacing) {
+          this.ctx.moveTo(x, g.y);
+          this.ctx.lineTo(x + this.netDeform * 0.4, g.y + g.height);
+        }
+        for (let y = g.y; y <= g.y + g.height; y += netSpacing) {
+          this.ctx.moveTo(g.x, y);
+          this.ctx.lineTo(g.x + g.width + this.netDeform, y);
+        }
+        this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        this.ctx.stroke();
+
+        // Thick Goal Posts with glowing posts
+        this.ctx.lineWidth = 6;
+        this.ctx.strokeStyle = '#ffffff';
+        this.ctx.beginPath();
+        // Top Post
+        this.ctx.arc(g.x, g.y, 4, 0, Math.PI * 2);
+        this.ctx.fillStyle = '#ef4444';
+        this.ctx.fill();
+        this.ctx.stroke();
+
+        // Bottom Post
+        this.ctx.beginPath();
+        this.ctx.arc(g.x, g.y + g.height, 4, 0, Math.PI * 2);
+        this.ctx.fillStyle = '#ef4444';
+        this.ctx.fill();
+        this.ctx.stroke();
+
+        this.ctx.restore();
+
+        if (this.netDeform > 0) {
+          this.netDeform *= 0.92;
+        }
+      }
+
+      renderObstacles() {
+        for (const obs of this.obstacles) {
+          if (obs.type === 'rect' || obs.type === 'moving_rect') {
+            const ox = obs.x * this.width;
+            const oy = (obs.currentY || obs.y) * this.height;
+            const ow = obs.w * this.width;
+            const oh = obs.h * this.height;
+
+            this.ctx.save();
+            this.ctx.shadowColor = 'rgba(0,0,0,0.45)';
+            this.ctx.shadowBlur = 10;
+            this.ctx.shadowOffsetY = 4;
+
+            // Rounded rectangle barrier
+            this.ctx.fillStyle = obs.restitution > 0.85 ? '#334155' : '#78350f';
+            this.ctx.strokeStyle = obs.restitution > 0.85 ? '#94a3b8' : '#d97706';
+            this.ctx.lineWidth = 2;
+
+            this.ctx.beginPath();
+            this.ctx.roundRect(ox - ow / 2, oy - oh / 2, ow, oh, 6);
+            this.ctx.fill();
+            this.ctx.stroke();
+
+            // Texture stripes
+            this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+            this.ctx.beginPath();
+            this.ctx.moveTo(ox - ow / 2 + 4, oy - oh / 2 + 6);
+            this.ctx.lineTo(ox + ow / 2 - 4, oy + oh / 2 - 6);
+            this.ctx.stroke();
+
+            this.ctx.restore();
+          } else if (obs.type === 'bumper') {
+            const bx = obs.x * this.width;
+            const by = obs.y * this.height;
+            const br = obs.r * this.width;
+
+            this.ctx.save();
+            // Radial neon spring bumper
+            const bGrad = this.ctx.createRadialGradient(bx, by, 3, bx, by, br);
+            bGrad.addColorStop(0, '#f43f5e');
+            bGrad.addColorStop(0.7, '#be185d');
+            bGrad.addColorStop(1, '#831843');
+
+            this.ctx.fillStyle = bGrad;
+            this.ctx.beginPath();
+            this.ctx.arc(bx, by, br, 0, Math.PI * 2);
+            this.ctx.fill();
+
+            this.ctx.strokeStyle = '#fda4af';
+            this.ctx.lineWidth = 3;
+            this.ctx.stroke();
+
+            // Inner spring ring
+            this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+            this.ctx.beginPath();
+            this.ctx.arc(bx, by, br * 0.45, 0, Math.PI * 2);
+            this.ctx.stroke();
+
+            this.ctx.restore();
+          }
+        }
+      }
+
+      renderAIEntities() {
+        // Goalkeeper
+        if (this.aiKeeper) {
+          const kx = (this.getPitchBounds().right - 28);
+          const ky = this.aiKeeper.currentY * this.height;
+          const kr = this.aiKeeper.radius * this.width;
+
+          this.ctx.save();
+          // Jersey circle
+          this.ctx.fillStyle = '#dc2626'; // Electric Red
+          this.ctx.strokeStyle = '#fca5a5';
+          this.ctx.lineWidth = 2.5;
+          this.ctx.beginPath();
+          this.ctx.arc(kx, ky, kr, 0, Math.PI * 2);
+          this.ctx.fill();
+          this.ctx.stroke();
+
+          // Keeper number
+          this.ctx.fillStyle = '#ffffff';
+          this.ctx.font = 'bold 11px sans-serif';
+          this.ctx.textAlign = 'center';
+          this.ctx.textBaseline = 'middle';
+          this.ctx.fillText('1', kx, ky);
+
+          this.ctx.restore();
+        }
+
+        // Active Intercepting Defender
+        if (this.aiDefender) {
+          const dx = this.aiDefender.currentX * this.width;
+          const dy = this.aiDefender.currentY * this.height;
+          const dr = this.aiDefender.radius * this.width;
+
+          this.ctx.save();
+          this.ctx.fillStyle = '#ea580c'; // Defender Orange
+          this.ctx.strokeStyle = '#fdba74';
+          this.ctx.lineWidth = 2.5;
+          this.ctx.beginPath();
+          this.ctx.arc(dx, dy, dr, 0, Math.PI * 2);
+          this.ctx.fill();
+          this.ctx.stroke();
+
+          this.ctx.fillStyle = '#ffffff';
+          this.ctx.font = 'bold 10px sans-serif';
+          this.ctx.textAlign = 'center';
+          this.ctx.textBaseline = 'middle';
+          this.ctx.fillText('AI', dx, dy);
+          this.ctx.restore();
+        }
+      }
+
+      renderTrajectoryGuide() {
+        const traj = this.computeAimTrajectory();
+        if (!traj) {
+          this.dom.pathDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
+          this.dom.pathText.textContent = this.ball.inMotion ? 'In Flight' : 'Ready';
+          return;
+        }
+
+        // Update HUD Goal Path status
+        if (traj.isGoal) {
+          this.dom.pathDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping';
+          this.dom.pathText.textContent = 'Goal Aligned!';
+          this.dom.pathText.className = 'text-emerald-400 font-bold';
+        } else if (traj.isBlocked) {
+          this.dom.pathDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+          this.dom.pathText.textContent = 'Blocked by AI';
+          this.dom.pathText.className = 'text-rose-400 font-bold';
+        } else {
+          this.dom.pathDot.className = 'w-2.5 h-2.5 rounded-full bg-cyan-400';
+          this.dom.pathText.textContent = 'Aiming';
+          this.dom.pathText.className = 'text-cyan-300 font-semibold';
+        }
+
+        this.ctx.save();
+
+        // 1. Solid Primary Pull Line
+        this.ctx.beginPath();
+        this.ctx.moveTo(this.ball.x, this.ball.y);
+        this.ctx.lineTo(
+          this.ball.x + this.pullVector.x * (this.pullDist * 1.5),
+          this.ball.y + this.pullVector.y * (this.pullDist * 1.5)
+        );
+        this.ctx.strokeStyle = 'rgba(6, 182, 212, 0.9)';
+        this.ctx.lineWidth = 2.5;
+        this.ctx.stroke();
+
+        // 2. Dotted Predictive Trajectory Path with fading gradient
+        if (traj.pts.length > 1) {
+          for (let i = 1; i < traj.pts.length; i++) {
+            const p0 = traj.pts[i - 1];
+            const p1 = traj.pts[i];
+            const alpha = Math.max(0.15, 1 - (i / traj.pts.length));
+
+            this.ctx.beginPath();
+            this.ctx.moveTo(p0.x, p0.y);
+            this.ctx.lineTo(p1.x, p1.y);
+            this.ctx.strokeStyle = traj.isGoal
+              ? `rgba(34, 197, 94, ${alpha})`
+              : (traj.isBlocked ? `rgba(239, 68, 68, ${alpha})` : `rgba(6, 182, 212, ${alpha})`);
+            this.ctx.lineWidth = 2.8;
+            this.ctx.setLineDash([4, 4]);
+            this.ctx.stroke();
+          }
+        }
+        this.ctx.setLineDash([]);
+
+        // 3. Collision point markers (Law of Reflection θi = θr)
+        for (const col of traj.collisions) {
+          this.ctx.beginPath();
+          this.ctx.arc(col.x, col.y, 5, 0, Math.PI * 2);
+          this.ctx.fillStyle = '#f59e0b'; // Amber collision marker
+          this.ctx.fill();
+          this.ctx.strokeStyle = '#ffffff';
+          this.ctx.lineWidth = 1.5;
+          this.ctx.stroke();
+        }
+
+        // 4. Final predicted target marker
+        const lastPt = traj.pts[traj.pts.length - 1];
+        if (lastPt) {
+          this.ctx.beginPath();
+          this.ctx.arc(lastPt.x, lastPt.y, 6, 0, Math.PI * 2);
+          this.ctx.fillStyle = traj.isGoal ? '#22c55e' : (traj.isBlocked ? '#ef4444' : '#06b6d4');
+          this.ctx.fill();
+          this.ctx.strokeStyle = '#ffffff';
+          this.ctx.lineWidth = 2;
+          this.ctx.stroke();
+        }
+
+        this.ctx.restore();
+      }
+
+      renderAimProtractor() {
+        if (!this.isAiming || this.pullDist < 10) return;
+
+        this.ctx.save();
+        const r = 58;
+
+        // Protractor background semi-disc
+        this.ctx.beginPath();
+        this.ctx.arc(this.ball.x, this.ball.y, r, -Math.PI / 2, Math.PI / 2);
+        this.ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+        this.ctx.fill();
+        this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        this.ctx.lineWidth = 1.2;
+        this.ctx.stroke();
+
+        // Standard Degree Ticks (0°, 30°, 45°, 60°, 90°)
+        const tickAngles = [-60, -45, -30, 0, 30, 45, 60];
+        this.ctx.font = '8px monospace';
+        this.ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+        this.ctx.textAlign = 'center';
+
+        for (const deg of tickAngles) {
+          const rad = (deg * Math.PI) / 180;
+          const x1 = this.ball.x + Math.cos(rad) * (r - 7);
+          const y1 = this.ball.y + Math.sin(rad) * (r - 7);
+          const x2 = this.ball.x + Math.cos(rad) * r;
+          const y2 = this.ball.y + Math.sin(rad) * r;
+
+          this.ctx.beginPath();
+          this.ctx.moveTo(x1, y1);
+          this.ctx.lineTo(x2, y2);
+          this.ctx.strokeStyle = deg === 0 ? '#38bdf8' : 'rgba(255, 255, 255, 0.5)';
+          this.ctx.lineWidth = deg === 0 ? 2 : 1;
+          this.ctx.stroke();
+
+          if (deg % 30 === 0) {
+            const tx = this.ball.x + Math.cos(rad) * (r - 14);
+            const ty = this.ball.y + Math.sin(rad) * (r - 14) + 3;
+            this.ctx.fillText(`${Math.abs(deg)}°`, tx, ty);
+          }
+        }
+
+        // Live Protractor Active Angle Arc Sector
+        const activeRad = (this.launchAngleDeg * Math.PI) / 180;
+        this.ctx.beginPath();
+        this.ctx.moveTo(this.ball.x, this.ball.y);
+        this.ctx.arc(this.ball.x, this.ball.y, 28, 0, activeRad, this.launchAngleDeg < 0);
+        this.ctx.closePath();
+        this.ctx.fillStyle = 'rgba(6, 182, 212, 0.35)';
+        this.ctx.fill();
+
+        // Active Angle Pointer
+        this.ctx.beginPath();
+        this.ctx.moveTo(this.ball.x, this.ball.y);
+        this.ctx.lineTo(this.ball.x + Math.cos(activeRad) * (r + 8), this.ball.y + Math.sin(activeRad) * (r + 8));
+        this.ctx.strokeStyle = '#22d3ee';
+        this.ctx.lineWidth = 2;
+        this.ctx.stroke();
+
+        this.ctx.restore();
+      }
+
+      renderBall() {
+        this.ctx.save();
+
+        // 1. Ball Drop Shadow on Turf
+        this.ctx.beginPath();
+        this.ctx.ellipse(this.ball.x, this.ball.y + 6, this.ball.radius * 1.1, this.ball.radius * 0.65, 0, 0, Math.PI * 2);
+        this.ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+        this.ctx.fill();
+
+        // 2. Football Outer Spherical Body
+        this.ctx.translate(this.ball.x, this.ball.y);
+        this.ctx.rotate(this.ball.rotation);
+
+        const ballGrad = this.ctx.createRadialGradient(-4, -4, 2, 0, 0, this.ball.radius);
+        ballGrad.addColorStop(0, '#ffffff');
+        ballGrad.addColorStop(0.75, '#e2e8f0');
+        ballGrad.addColorStop(1, '#94a3b8');
+
+        this.ctx.beginPath();
+        this.ctx.arc(0, 0, this.ball.radius, 0, Math.PI * 2);
+        this.ctx.fillStyle = ballGrad;
+        this.ctx.fill();
+        this.ctx.lineWidth = 1.2;
+        this.ctx.strokeStyle = '#334155';
+        this.ctx.stroke();
+
+        // 3. Iconic Pentagon / Hexagon Soccer Ball Patches
+        this.ctx.fillStyle = '#0f172a';
+        this.ctx.beginPath();
+        // Central Pentagon
+        for (let i = 0; i < 5; i++) {
+          const a = (i * Math.PI * 2) / 5 - Math.PI / 2;
+          const px = Math.cos(a) * 4.2;
+          const py = Math.sin(a) * 4.2;
+          if (i === 0) this.ctx.moveTo(px, py);
+          else this.ctx.lineTo(px, py);
+        }
+        this.ctx.closePath();
+        this.ctx.fill();
+
+        // Radiating Seams
+        this.ctx.strokeStyle = '#475569';
+        this.ctx.lineWidth = 1;
+        for (let i = 0; i < 5; i++) {
+          const a = (i * Math.PI * 2) / 5 - Math.PI / 2;
+          this.ctx.beginPath();
+          this.ctx.moveTo(Math.cos(a) * 4.2, Math.sin(a) * 4.2);
+          this.ctx.lineTo(Math.cos(a) * (this.ball.radius - 1), Math.sin(a) * (this.ball.radius - 1));
+          this.ctx.stroke();
+        }
+
+        this.ctx.restore();
+      }
+
+      renderParticles() {
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.x += p.vx * this.physicsConfig.dt;
+          p.y += p.vy * this.physicsConfig.dt;
+          p.life -= p.decay * this.physicsConfig.dt;
+
+          if (p.life <= 0) {
+            this.particles.splice(i, 1);
+            continue;
+          }
+
+          this.ctx.save();
+          this.ctx.globalAlpha = Math.max(0, p.life);
+          this.ctx.fillStyle = p.color;
+          this.ctx.beginPath();
+          this.ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          this.ctx.fill();
+          this.ctx.restore();
+        }
+      }
+
+      // --- MAIN 60Hz GAME LOOP ---
+      gameLoop(timestamp) {
+        const dt = Math.min((timestamp - this.lastTime) / 1000, 0.05);
+        this.lastTime = timestamp;
+
+        this.stepPhysics(dt);
+        this.updateAI(dt);
+        this.render();
+
+        requestAnimationFrame((t) => this.gameLoop(t));
+      }
+    }
+
+    // --- APPLICATION BOOTSTRAP ---
+    window.addEventListener('load', () => {
+      window.gameApp = new SlingshotFootballApp();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,2777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>WEBI — Find the Spider</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #061019;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: #e2f1f8;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Glassmorphic Moonlit Panels */
+    .glass-panel {
+      background: linear-gradient(145deg, rgba(12, 32, 46, 0.84), rgba(7, 19, 29, 0.90));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(125, 211, 252, 0.18);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-pill {
+      background: rgba(10, 27, 39, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(125, 211, 252, 0.22);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .btn-glow {
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .btn-glow:hover:not(:disabled) {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.45);
+    }
+    .btn-glow:active:not(:disabled) {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 3.6s ease-in-out infinite;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      70% { transform: scale(1.2); opacity: 0; }
+      100% { transform: scale(1.2); opacity: 0; }
+    }
+
+    /* Custom Scrollbar for Level Grid */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(7, 19, 29, 0.4);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.3);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(56, 189, 248, 0.55);
+    }
+  </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden">
+
+  <!-- Main Interactive 2.5D Web Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Floating Toast / Status Banner -->
+  <div id="toastBanner" class="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 z-40 transition-all duration-300 opacity-0 -translate-y-3">
+    <div id="toastContent" class="glass-pill px-5 py-2.5 rounded-full text-sm font-semibold tracking-wide text-sky-100 flex items-center gap-2 shadow-xl">
+      <span id="toastIcon">✨</span>
+      <span id="toastText">Think before you snip!</span>
+    </div>
+  </div>
+
+  <!-- GAMEPLAY HUD (Hidden on Main Menu) -->
+  <div id="gameplayHUD" class="hidden pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-3 sm:p-5">
+    
+    <!-- Top HUD Bar -->
+    <div class="flex flex-wrap items-start justify-between gap-2">
+      <!-- Left: Menu & Level Info -->
+      <div class="pointer-events-auto flex items-center gap-2 sm:gap-3">
+        <button id="btnBackMenu" title="Main Menu" class="glass-pill btn-glow p-2.5 sm:p-3 rounded-2xl text-sky-200 hover:text-white flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+          </svg>
+        </button>
+
+        <div class="glass-pill px-4 py-2 rounded-2xl">
+          <div class="flex items-center gap-2">
+            <span id="hudModeBadge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">CLASSIC</span>
+            <span id="hudLevelNum" class="font-display font-bold text-base sm:text-lg text-white">LEVEL 01</span>
+          </div>
+          <p id="hudLevelTitle" class="text-xs text-sky-200/80 truncate max-w-[160px] sm:max-w-[240px]">First Snip</p>
+        </div>
+      </div>
+
+      <!-- Center: Cuts, Stars & Timer -->
+      <div class="pointer-events-auto glass-pill px-4 sm:px-6 py-2 rounded-2xl flex items-center gap-4 sm:gap-6 mx-auto sm:mx-0">
+        <!-- Cuts Counter -->
+        <div class="text-center">
+          <div class="text-[10px] uppercase tracking-wider text-sky-300/75 font-semibold">Cuts</div>
+          <div class="font-display font-bold text-lg sm:text-xl text-white">
+            <span id="hudCutsUsed">0</span>
+            <span class="text-sky-400/60 text-sm">/</span>
+            <span id="hudOptimalCuts" class="text-emerald-300">1</span>
+          </div>
+        </div>
+
+        <div class="h-7 w-px bg-sky-400/20"></div>
+
+        <!-- Dynamic Star Rating Preview -->
+        <div class="flex flex-col items-center">
+          <div class="text-[10px] uppercase tracking-wider text-sky-300/75 font-semibold">Potential</div>
+          <div id="hudStars" class="flex items-center gap-1 text-lg sm:text-xl leading-none mt-0.5">
+            <span class="star-icon text-amber-400 drop-shadow-[0_0_6px_rgba(251,191,36,0.6)]">★</span>
+            <span class="star-icon text-amber-400 drop-shadow-[0_0_6px_rgba(251,191,36,0.6)]">★</span>
+            <span class="star-icon text-amber-400 drop-shadow-[0_0_6px_rgba(251,191,36,0.6)]">★</span>
+          </div>
+        </div>
+
+        <!-- Timer (Visible in Time Attack) -->
+        <div id="hudTimerContainer" class="hidden items-center gap-4">
+          <div class="h-7 w-px bg-sky-400/20"></div>
+          <div class="text-center">
+            <div class="text-[10px] uppercase tracking-wider text-rose-300/80 font-semibold">Time</div>
+            <div id="hudTimer" class="font-display font-bold text-lg sm:text-xl text-rose-300">45s</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Score & Audio -->
+      <div class="pointer-events-auto flex items-center gap-2">
+        <div class="glass-pill px-3.5 py-2 rounded-2xl text-right hidden sm:block">
+          <div class="text-[10px] uppercase tracking-wider text-sky-300/75 font-semibold">Score</div>
+          <div id="hudTotalScore" class="font-display font-bold text-base text-amber-300">0</div>
+        </div>
+
+        <button id="btnAudioToggle" title="Toggle Sound" class="glass-pill btn-glow p-2.5 sm:p-3 rounded-2xl text-sky-200 hover:text-white">
+          <svg id="iconSoundOn" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+          </svg>
+          <svg id="iconSoundOff" class="w-5 h-5 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Center Subtitle / Tip Pill -->
+    <div class="flex flex-col items-center pointer-events-none my-auto">
+      <div id="levelObjectiveBanner" class="glass-pill px-4 py-1.5 rounded-full text-xs sm:text-sm text-sky-100/90 border-sky-400/25 opacity-90 transition-opacity duration-500">
+        <span id="hudObjectiveText">Find the spider with the fewest cuts!</span>
+      </div>
+    </div>
+
+    <!-- Bottom Controls Bar -->
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <!-- Legend Pill (Desktop) -->
+      <div class="pointer-events-auto hidden lg:flex glass-pill px-3.5 py-2 rounded-2xl items-center gap-3 text-xs text-sky-200/85">
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-200 shadow-[0_0_8px_#bae6fd]"></span>Silk</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]"></span>Gold (+50)</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]"></span>Elastic</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-fuchsia-500 shadow-[0_0_8px_#d946ef]"></span>Venom (-1)</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>Magic</span>
+      </div>
+
+      <!-- Primary Action Buttons -->
+      <div class="pointer-events-auto flex items-center gap-2 sm:gap-3 mx-auto lg:mx-0">
+        <button id="btnUndo" disabled class="glass-pill btn-glow px-3.5 sm:px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold text-sky-100 disabled:opacity-40 disabled:pointer-events-none flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
+          </svg>
+          <span>Undo</span>
+        </button>
+
+        <button id="btnResetLevel" class="glass-pill btn-glow px-3.5 sm:px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold text-sky-100 flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Restart</span>
+        </button>
+
+        <button id="btnHint" class="glass-pill btn-glow px-4 sm:px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-bold text-amber-200 border-amber-400/40 bg-amber-500/15 flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-amber-300" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M11 3a1 1 0 10-2 0v1a1 1 0 102 0V3zM15.657 5.757a1 1 0 00-1.414-1.414l-.707.707a1 1 0 001.414 1.414l.707-.707zM18 10a1 1 0 01-1 1h-1a1 1 0 110-2h1a1 1 0 011 1zM5.05 6.464A1 1 0 106.464 5.05l-.707-.707a1 1 0 00-1.414 1.414l.707.707zM5 10a1 1 0 01-1 1H3a1 1 0 110-2h1a1 1 0 011 1zM8 16v-1h4v1a2 2 0 11-4 0zM12 14c.015-.34.208-.646.477-.859a4 4 0 10-4.954 0c.27.213.462.519.476.859h4.002z" />
+          </svg>
+          <span>Hint</span>
+        </button>
+
+        <button id="btnLevelSelectInGame" class="glass-pill btn-glow px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold text-sky-100 flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+          </svg>
+          <span class="hidden sm:inline">Levels</span>
+        </button>
+      </div>
+
+      <!-- Camera Controls -->
+      <div class="pointer-events-auto hidden sm:flex glass-pill p-1.5 rounded-2xl items-center gap-1">
+        <button id="btnZoomOut" title="Zoom Out" class="p-2 rounded-xl hover:bg-sky-400/15 text-sky-200 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM13 10H7" />
+          </svg>
+        </button>
+        <button id="btnCamReset" title="Reset Camera" class="px-2 py-1 text-xs font-bold rounded-xl hover:bg-sky-400/15 text-sky-200 transition">
+          100%
+        </button>
+        <button id="btnZoomIn" title="Zoom In" class="p-2 rounded-xl hover:bg-sky-400/15 text-sky-200 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN MENU OVERLAY -->
+  <div id="mainMenuOverlay" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-gradient-to-b from-[#06111b]/75 via-[#081a26]/65 to-[#050e17]/85 backdrop-blur-[3px]">
+    <div class="glass-panel w-full max-w-xl rounded-3xl p-6 sm:p-8 text-center relative overflow-hidden">
+      
+      <!-- Decorative Corner Web SVG -->
+      <svg class="absolute -top-6 -left-6 w-36 h-36 text-sky-300/10 pointer-events-none" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1">
+        <path d="M0 0 L100 20 M0 0 L85 55 M0 0 L55 85 M0 0 L20 100" />
+        <path d="M25 5 Q22 22 5 25 M50 10 Q44 44 10 50 M75 15 Q66 66 15 75" />
+      </svg>
+
+      <!-- Cute Spider Mascot Emblem -->
+      <div class="mx-auto w-20 h-20 mb-2 relative animate-float flex items-center justify-center">
+        <div class="absolute inset-0 bg-sky-400/20 rounded-full blur-xl"></div>
+        <svg class="w-16 h-16 relative z-10 drop-shadow-[0_6px_14px_rgba(56,189,248,0.45)]" viewBox="0 0 80 80">
+          <!-- Silk thread -->
+          <line x1="40" y1="0" x2="40" y2="24" stroke="#bae6fd" stroke-width="2" stroke-dasharray="2 2"/>
+          <!-- Legs -->
+          <g stroke="#38bdf8" stroke-width="3" stroke-linecap="round" fill="none">
+            <path d="M26 42 Q12 34 10 48" />
+            <path d="M25 48 Q10 46 11 60" />
+            <path d="M28 54 Q16 58 18 69" />
+            <path d="M54 42 Q68 34 70 48" />
+            <path d="M55 48 Q70 46 69 60" />
+            <path d="M52 54 Q64 58 62 69" />
+          </g>
+          <!-- Fuzzy Body -->
+          <circle cx="40" cy="46" r="16" fill="#0f2942" stroke="#38bdf8" stroke-width="2.5"/>
+          <circle cx="40" cy="44" r="13" fill="#163b5c"/>
+          <!-- Glowing Cute Eyes -->
+          <circle cx="34" cy="43" r="4.5" fill="#ffffff"/>
+          <circle cx="46" cy="43" r="4.5" fill="#ffffff"/>
+          <circle cx="35" cy="42.5" r="2.2" fill="#061019"/>
+          <circle cx="47" cy="42.5" r="2.2" fill="#061019"/>
+          <circle cx="36" cy="41.5" r="0.9" fill="#ffffff"/>
+          <circle cx="48" cy="41.5" r="0.9" fill="#ffffff"/>
+          <!-- Cute Smile -->
+          <path d="M37 50 Q40 53 43 50" stroke="#7dd3fc" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+        </svg>
+      </div>
+
+      <!-- Title -->
+      <h1 class="font-display font-bold text-4xl sm:text-5xl tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-sky-200 via-cyan-200 to-teal-300 drop-shadow-sm">
+        WEBI
+      </h1>
+      <p class="text-sky-200/80 text-sm sm:text-base font-medium mt-1">
+        Find the Spider • Remove the Least • Think Before You Snip!
+      </p>
+
+      <!-- Stats Summary Strip -->
+      <div class="mt-5 grid grid-cols-3 gap-2.5 bg-slate-950/45 border border-sky-400/15 rounded-2xl p-3">
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-sky-300/70">Stars Earned</div>
+          <div id="menuTotalStars" class="font-display font-bold text-lg text-amber-300">0 / 36 ★</div>
+        </div>
+        <div class="border-x border-sky-400/15">
+          <div class="text-[11px] uppercase tracking-wider text-sky-300/70">Total Score</div>
+          <div id="menuTotalScore" class="font-display font-bold text-lg text-emerald-300">0</div>
+        </div>
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-sky-300/70">Achievements</div>
+          <div id="menuAchievementsCount" class="font-display font-bold text-lg text-cyan-300">0 / 6</div>
+        </div>
+      </div>
+
+      <!-- Primary Play Button -->
+      <div class="mt-6 flex flex-col gap-3">
+        <button id="btnPlayClassic" class="btn-glow w-full py-3.5 px-6 rounded-2xl font-display font-bold text-lg sm:text-xl text-slate-950 bg-gradient-to-r from-sky-300 via-cyan-300 to-teal-300 shadow-[0_0_25px_rgba(56,189,248,0.4)] flex items-center justify-center gap-2">
+          <span>PLAY CLASSIC MODE</span>
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
+        </button>
+
+        <!-- Game Modes Grid -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <button id="btnModeDaily" class="glass-pill btn-glow p-3 rounded-2xl flex flex-col items-center gap-1 hover:border-amber-400/50">
+            <span class="text-xl">🌙</span>
+            <span class="font-display font-semibold text-xs sm:text-sm text-amber-200">Daily Web</span>
+            <span class="text-[10px] text-sky-300/70">+100 Bonus</span>
+          </button>
+
+          <button id="btnModeTimeAttack" class="glass-pill btn-glow p-3 rounded-2xl flex flex-col items-center gap-1 hover:border-rose-400/50">
+            <span class="text-xl">⏱️</span>
+            <span class="font-display font-semibold text-xs sm:text-sm text-rose-200">Time Attack</span>
+            <span class="text-[10px] text-sky-300/70">Beat the Clock</span>
+          </button>
+
+          <button id="btnModeKids" class="glass-pill btn-glow p-3 rounded-2xl flex flex-col items-center gap-1 hover:border-emerald-400/50">
+            <span class="text-xl">🌿</span>
+            <span class="font-display font-semibold text-xs sm:text-sm text-emerald-200">Webi Kids</span>
+            <span class="text-[10px] text-sky-300/70">Relaxed & Guided</span>
+          </button>
+        </div>
+
+        <!-- Secondary Menu Row -->
+        <div class="grid grid-cols-2 gap-2.5 mt-1">
+          <button id="btnOpenLevels" class="glass-pill btn-glow py-2.5 px-4 rounded-2xl text-sm font-semibold text-sky-100 flex items-center justify-center gap-2">
+            <span>🕸️</span>
+            <span>Level Select</span>
+          </button>
+          <button id="btnOpenAchievements" class="glass-pill btn-glow py-2.5 px-4 rounded-2xl text-sm font-semibold text-sky-100 flex items-center justify-center gap-2">
+            <span>🏆</span>
+            <span>Achievements</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEVEL SELECT MODAL -->
+  <div id="levelSelectModal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+    <div class="glass-panel w-full max-w-2xl rounded-3xl p-6 flex flex-col max-h-[85vh]">
+      <div class="flex items-center justify-between pb-4 border-b border-sky-400/15">
+        <div>
+          <h2 class="font-display font-bold text-2xl text-white">Select Web Level</h2>
+          <p class="text-xs text-sky-300/75">Master structural cuts to earn 3 stars on every web</p>
+        </div>
+        <button id="btnCloseLevels" class="glass-pill p-2 rounded-xl text-sky-200 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div id="levelGridContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 overflow-y-auto py-4 pr-1">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ACHIEVEMENTS MODAL -->
+  <div id="achievementsModal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+    <div class="glass-panel w-full max-w-lg rounded-3xl p-6 flex flex-col max-h-[85vh]">
+      <div class="flex items-center justify-between pb-4 border-b border-sky-400/15">
+        <div>
+          <h2 class="font-display font-bold text-2xl text-white">Forest Achievements</h2>
+          <p class="text-xs text-sky-300/75">Milestones of precision & web wisdom</p>
+        </div>
+        <button id="btnCloseAchievements" class="glass-pill p-2 rounded-xl text-sky-200 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div id="achievementsList" class="flex flex-col gap-2.5 overflow-y-auto py-4 pr-1">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- LEVEL COMPLETE / SUMMARY MODAL -->
+  <div id="levelCompleteModal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="glass-panel w-full max-w-md rounded-3xl p-6 sm:p-7 text-center relative overflow-hidden">
+      <div id="completeGlow" class="absolute -top-20 left-1/2 -translate-x-1/2 w-64 h-64 bg-emerald-400/20 rounded-full blur-3xl pointer-events-none"></div>
+      
+      <span id="completeBadge" class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 mb-2">
+        Spider Revealed!
+      </span>
+      <h2 id="completeTitle" class="font-display font-bold text-3xl text-white">Web Cleared!</h2>
+
+      <!-- Animated Stars -->
+      <div id="completeStarsRow" class="flex items-center justify-center gap-3 my-4 text-4xl">
+        <span>★</span><span>★</span><span>★</span>
+      </div>
+
+      <!-- Efficiency Comparison Box -->
+      <div class="grid grid-cols-3 gap-2 bg-slate-950/50 border border-sky-400/15 rounded-2xl p-3 mb-4">
+        <div>
+          <div class="text-[10px] uppercase text-sky-300/70">Optimal</div>
+          <div id="resOptimal" class="font-display font-bold text-lg text-emerald-300">2</div>
+        </div>
+        <div class="border-x border-sky-400/15">
+          <div class="text-[10px] uppercase text-sky-300/70">Your Cuts</div>
+          <div id="resPlayerCuts" class="font-display font-bold text-lg text-white">2</div>
+        </div>
+        <div>
+          <div class="text-[10px] uppercase text-sky-300/70">Efficiency</div>
+          <div id="resEfficiency" class="font-display font-bold text-lg text-amber-300">100%</div>
+        </div>
+      </div>
+
+      <!-- Score Breakdown -->
+      <div id="scoreBreakdownList" class="text-left text-xs sm:text-sm space-y-1.5 bg-slate-900/40 rounded-2xl p-3.5 mb-5 border border-sky-400/10">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Modal Buttons -->
+      <div class="flex gap-3">
+        <button id="btnReplayLevel" class="glass-pill btn-glow flex-1 py-3 px-4 rounded-2xl font-display font-semibold text-sm text-sky-100">
+          Replay
+        </button>
+        <button id="btnNextLevel" class="btn-glow flex-[1.5] py-3 px-5 rounded-2xl font-display font-bold text-base text-slate-950 bg-gradient-to-r from-emerald-300 via-teal-300 to-cyan-300 shadow-[0_0_20px_rgba(52,211,153,0.4)]">
+          Next Web →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TIME UP / FAILURE MODAL (Time Attack) -->
+  <div id="timeUpModal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="glass-panel w-full max-w-sm rounded-3xl p-6 text-center">
+      <div class="text-4xl mb-2">🕸️</div>
+      <h2 class="font-display font-bold text-2xl text-rose-300">The Spider Hid Away!</h2>
+      <p class="text-sm text-sky-200/80 mt-1 mb-5">Time ran out before the web canopy was cleared.</p>
+      <div class="flex gap-3">
+        <button id="btnTimeUpMenu" class="glass-pill btn-glow flex-1 py-2.5 rounded-2xl text-sm font-semibold text-sky-200">Menu</button>
+        <button id="btnTimeUpRetry" class="btn-glow flex-1 py-2.5 rounded-2xl font-display font-bold text-sm text-slate-950 bg-gradient-to-r from-amber-300 to-orange-300">Try Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * WEBI — FIND THE SPIDER
+     * Complete 2.5D Physics-Driven Web Puzzle Engine
+     * Architecture:
+     *  1. SoundEngine (Procedural Web Audio API forest ambience, harp plucks, snips)
+     *  2. WebPhysicsEngine (Verlet + Spring-Damper + Canopy Occlusion Graph)
+     *  3. LevelRegistry (12 Handcrafted Progressive Puzzles + Daily Procedural Gen)
+     *  4. Renderer25D (Moonlight volumetric beams, fireflies, parallax, dew drops, cute spider)
+     *  5. GameController (State, Undo stack, Hints, Scoring, Persistence)
+     * ============================================================================
+     */
+
+    // ============================================================================
+    // 1. PROCEDURAL WEB AUDIO ENGINE
+    // ============================================================================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.ambienceStarted = false;
+        this.masterGain = null;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          this.ctx = new AudioCtx();
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = this.muted ? 0 : 0.45;
+          this.masterGain.connect(this.ctx.destination);
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+        if (!this.ambienceStarted && this.ctx) {
+          this.startForestAmbience();
+          this.ambienceStarted = true;
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.45, this.ctx.currentTime, 0.05);
+        }
+        return this.muted;
+      }
+
+      startForestAmbience() {
+        // Gentle nocturnal wind drone using filtered pink/brown noise
+        try {
+          const bufferSize = this.ctx.sampleRate * 4;
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          let lastOut = 0.0;
+          for (let i = 0; i < bufferSize; i++) {
+            const white = Math.random() * 2 - 1;
+            data[i] = (lastOut + (0.02 * white)) / 1.02;
+            lastOut = data[i];
+            data[i] *= 0.12;
+          }
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+          noise.loop = true;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = 260;
+
+          const gain = this.ctx.createGain();
+          gain.gain.value = 0.18;
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.masterGain);
+          noise.start();
+        } catch (e) {
+          // Audio blocked until user gesture
+        }
+      }
+
+      playHoverPluck(lengthRatio = 0.5) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        // Pentatonic scale frequencies
+        const notes = [329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
+        const idx = Math.min(notes.length - 1, Math.floor((1 - Math.min(1, lengthRatio)) * notes.length));
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(notes[idx], now);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.06, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.36);
+      }
+
+      playSnip(strandType = 'standard') {
+        this.init();
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        // 1. Crisp metallic scissor click
+        const clickOsc = this.ctx.createOscillator();
+        const clickGain = this.ctx.createGain();
+        clickOsc.type = 'triangle';
+        clickOsc.frequency.setValueAtTime(1400, now);
+        clickOsc.frequency.exponentialRampToValueAtTime(320, now + 0.065);
+        clickGain.gain.setValueAtTime(0.24, now);
+        clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        clickOsc.connect(clickGain);
+        clickGain.connect(this.masterGain);
+        clickOsc.start(now);
+        clickOsc.stop(now + 0.075);
+
+        // 2. Type-specific silk resonance
+        const resOsc = this.ctx.createOscillator();
+        const resGain = this.ctx.createGain();
+
+        if (strandType === 'elastic') {
+          resOsc.type = 'sine';
+          resOsc.frequency.setValueAtTime(220, now);
+          resOsc.frequency.exponentialRampToValueAtTime(620, now + 0.14);
+          resOsc.frequency.exponentialRampToValueAtTime(340, now + 0.38);
+          resGain.gain.setValueAtTime(0.22, now);
+          resGain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+        } else if (strandType === 'golden') {
+          resOsc.type = 'sine';
+          resOsc.frequency.setValueAtTime(880, now);
+          resOsc.frequency.setValueAtTime(1318.5, now + 0.07);
+          resGain.gain.setValueAtTime(0.2, now);
+          resGain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+        } else if (strandType === 'venom') {
+          resOsc.type = 'sawtooth';
+          resOsc.frequency.setValueAtTime(175, now);
+          resOsc.frequency.linearRampToValueAtTime(110, now + 0.32);
+          resGain.gain.setValueAtTime(0.18, now);
+          resGain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        } else if (strandType === 'magic') {
+          resOsc.type = 'sine';
+          resOsc.frequency.setValueAtTime(523.25, now);
+          resOsc.frequency.exponentialRampToValueAtTime(1046.5, now + 0.25);
+          resGain.gain.setValueAtTime(0.2, now);
+          resGain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        } else {
+          resOsc.type = 'sine';
+          resOsc.frequency.setValueAtTime(480, now);
+          resOsc.frequency.exponentialRampToValueAtTime(240, now + 0.22);
+          resGain.gain.setValueAtTime(0.15, now);
+          resGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        }
+
+        resOsc.connect(resGain);
+        resGain.connect(this.masterGain);
+        resOsc.start(now);
+        resOsc.stop(now + 0.56);
+      }
+
+      playUndo() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(300, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.14);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.17);
+      }
+
+      playVictoryFanfare() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const chord = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+        chord.forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          const start = now + i * 0.085;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.linearRampToValueAtTime(0.18, start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0008, start + 0.65);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(start);
+          osc.stop(start + 0.68);
+        });
+      }
+    }
+
+    // ============================================================================
+    // 2. HANDCRAFTED LEVELS & DAILY PROCEDURAL GENERATOR
+    // ============================================================================
+    /**
+     * Coordinate space: Normalized logical space [-320..320] x [-240..240]
+     * Each level defines:
+     * - nodes: [{ id, x, y, pinned, z }]
+     * - edges: [{ id, a, b, type: 'standard'|'golden'|'elastic'|'venom'|'magic', cuttable: true, restFactor?: 0.85, unlocks?: edgeId, locked?: boolean }]
+     * - canopies: [{ id, nodes: [n1, n2, n3], spiderIndex: 0 }] -> Silk membrane triangles stretched between nodes!
+     *   When supporting anchor edges are snipped, physics pulls/sags the canopy nodes away from the spider's occlusion radius!
+     * - spiders: [{ id, x, y, revealRadius: 56 }]
+     * - optimalCuts: number
+     * - hintEdgeIds: string[]
+     */
+    const HANDCRAFTED_LEVELS = [
+      // LEVEL 1: Simple Web — Learn to Cut (1 Optimal Cut)
+      {
+        id: 1,
+        title: "Moonlit Awakening",
+        category: "Simple Web",
+        objective: "Snip the single tension strand holding the silk veil over Webi!",
+        optimalCuts: 1,
+        hintEdgeIds: ["e_key"],
+        spiders: [{ id: "s1", x: 0, y: 10, revealRadius: 55 }],
+        nodes: [
+          { id: "n_top", x: 0, y: -175, pinned: true, z: 10 },
+          { id: "n_bl", x: -175, y: 135, pinned: true, z: 5 },
+          { id: "n_br", x: 175, y: 135, pinned: true, z: 5 },
+          { id: "n_mid", x: 0, y: -15, pinned: false, z: 18 },
+          { id: "n_left", x: -75, y: 45, pinned: false, z: 14 },
+          { id: "n_right", x: 75, y: 45, pinned: false, z: 14 }
+        ],
+        edges: [
+          { id: "e_key", a: "n_top", b: "n_mid", type: "standard", cuttable: true, restFactor: 0.78 },
+          { id: "e2", a: "n_mid", b: "n_left", type: "standard", cuttable: true },
+          { id: "e3", a: "n_mid", b: "n_right", type: "standard", cuttable: true },
+          { id: "e4", a: "n_left", b: "n_right", type: "standard", cuttable: true },
+          { id: "e5", a: "n_bl", b: "n_left", type: "standard", cuttable: false, restFactor: 0.72 },
+          { id: "e6", a: "n_br", b: "n_right", type: "standard", cuttable: false, restFactor: 0.72 }
+        ],
+        canopies: [
+          { id: "c1", nodes: ["n_mid", "n_left", "n_right"], spiderIndex: 0 }
+        ]
+      },
+
+      // LEVEL 2: Two Anchors, One Key (1 Optimal Cut)
+      {
+        id: 2,
+        title: "Suspension Bridge",
+        category: "Simple Web",
+        objective: "Observe which single bridge strand keeps the silk shield suspended.",
+        optimalCuts: 1,
+        hintEdgeIds: ["e_bridge"],
+        spiders: [{ id: "s1", x: 0, y: -25, revealRadius: 54 }],
+        nodes: [
+          { id: "a1", x: -200, y: -130, pinned: true, z: 8 },
+          { id: "a2", x: 200, y: -130, pinned: true, z: 8 },
+          { id: "a3", x: -160, y: 165, pinned: true, z: 4 },
+          { id: "a4", x: 160, y: 165, pinned: true, z: 4 },
+          { id: "p1", x: -65, y: -55, pinned: false, z: 18 },
+          { id: "p2", x: 65, y: -55, pinned: false, z: 18 },
+          { id: "p3", x: 0, y: 20, pinned: false, z: 20 }
+        ],
+        edges: [
+          { id: "e_bridge", a: "p1", b: "p2", type: "standard", cuttable: true, restFactor: 0.75 },
+          { id: "e1", a: "a1", b: "p1", type: "standard", cuttable: true, restFactor: 0.75 },
+          { id: "e2", a: "a2", b: "p2", type: "standard", cuttable: true, restFactor: 0.75 },
+          { id: "e3", a: "p1", b: "p3", type: "standard", cuttable: true },
+          { id: "e4", a: "p2", b: "p3", type: "standard", cuttable: true },
+          { id: "e5", a: "a3", b: "p1", type: "standard", cuttable: false, restFactor: 0.7 },
+          { id: "e6", a: "a4", b: "p2", type: "standard", cuttable: false, restFactor: 0.7 },
+          { id: "e7", a: "a3", b: "p3", type: "standard", cuttable: false, restFactor: 0.75 },
+          { id: "e8", a: "a4", b: "p3", type: "standard", cuttable: false, restFactor: 0.75 }
+        ],
+        canopies: [
+          { id: "c1", nodes: ["p1", "p2", "p3"], spiderIndex: 0 }
+        ]
+      },
+
+      // LEVEL 3: Golden Dew Opportunity (2 Optimal Cuts)
+      {
+        id: 3,
+        title: "Gilded Silk",
+        category: "Simple Web",
+        objective: "Release the twin upper anchors—bonus points for the Golden strand!",
+        optimalCuts: 2,
+        hintEdgeIds: ["e_gold", "e_top2"],
+        spiders: [{ id: "s1", x: 0, y: 15, revealRadius: 54 }],
+        nodes: [
+          { id: "t1", x: -130, y: -175, pinned: true, z: 10 },
+          { id: "t2", x: 130, y: -175, pinned: true, z: 10 },
+          { id: "b1", x: -180, y: 165, pinned: true, z: 5 },
+          { id: "b2", x: 180, y: 165, pinned: true, z: 5 },
+          { id: "m1", x: -55, y: -25, pinned: false, z: 18 },
+          { id: "m2", x: 55, y: -25, pinned: false, z: 18 },
+          { id: "m3", x: 0, y: 55, pinned: false, z: 18 }
+        ],
+        edges: [
+          { id: "e_gold", a: "t1", b: "m1", type: "golden", cuttable: true, restFactor: 0.8 },
+          { id: "e_top2", a: "t2", b: "m2", type: "standard", cuttable: true, restFactor: 0.8 },
+          { id: "e_mid", a: "m1", b: "m2", type: "standard", cuttable: true },
+          { id: "e_l", a: "m1", b: "m3", type: "standard", cuttable: true },
+          { id: "e_r", a: "m2", b: "m3", type: "standard", cuttable: true },
+          { id: "e_b1", a: "b1", b: "m3", type: "standard", cuttable: false, restFactor: 0.7 },
+          { id: "e_b2", a: "b2", b: "m3", type: "standard", cuttable: false, restFactor: 0.7 }
+        ],
+        canopies: [
+          { id: "c1", nodes: ["m1", "m2", "m3"], spiderIndex: 0 }
+        ]
+      },
+
+      // LEVEL 4: Elastic Recoil (1 Optimal Cut)
+      {
+        id: 4,
+        title: "Elastic Snapback",
+        category: "Elastic Physics",
+        objective: "Cut the counter-anchor so the cyan Elastic strand yanks the veil aside!",
+        optimalCuts: 1,
+        hintEdgeIds: ["e_anchor_right"],
+        spiders: [{ id: "s1", x: 20, y: 0, revealRadius: 55 }],
+        nodes: [
+          { id: "west", x: -235, y: -20, pinned: true, z: 12 },
+          { id: "east_top", x: 215, y: -120, pinned: true, z: 10 },
+          { id: "east_bot", x: 215, y: 120, pinned: true, z: 10 },
+          { id: "c_tip", x: -40, y: 0, pinned: false, z: 20 },
+          { id: "c_top", x: 55, y: -55, pinned: false, z: 20 },
+          { id: "c_bot", x: 55, y: 55, pinned: false, z: 20 }
+        ],
+        edges: [
+          { id: "e_elastic", a: "west", b: "c_tip", type: "elastic", cuttable: true, restFactor: 0.42 },
+          { id: "e_anchor_right", a: "c_top", b: "c_bot", type: "standard", cuttable: true },
+          { id: "e_tr", a: "east_top", b: "c_top", type: "standard", cuttable: true, restFactor: 0.75 },
+          { id: "e_br", a: "east_bot", b: "c_bot", type: "standard", cuttable: true, restFactor: 0.75 },
+          { id: "e_s1", a: "c_tip", b: "c_top", type: "standard", cuttable: true },
+          { id: "e_s2", a: "c_tip", b: "c_bot", type: "standard", cuttable: true }
+        ],
+        canopies: [
+          { id: "c1", nodes: ["c_tip", "c_top", "c_bot"], spiderIndex: 0 }
+        ]
+      },
+
+      // LEVEL 5: Multiple Intersections (2 Optimal Cuts)
+      {
+        id: 5,
+        title: "Starlight Weaver",
+        category: "Multiple Intersections",
+        objective: "Two structural spokes hold the central star veil in place.",
+        optimalCuts: 2,
+        hintEdgeIds: ["e_nw", "e_ne"],
+        spiders: [{ id: "s1", x: 0, y: 5, revealRadius: 56 }],
+        nodes: [
+          { id: "nw", x: -195, y: -155, pinned: true, z: 8 },
+          { id: "ne", x: 195, y: -155, pinned: true, z: 8 },
+          { id: "sw", x: -195, y: 165, pinned: true, z: 8 },
+          { id: "se", x: 195, y: 165, pinned: true, z: 8 },
+          { id: "n1", x: -55, y: -45, pinned: false, z: 18 },
+          { id: "n2", x: 55, y: -45, pinned: false, z: 18 },
+          { id: "n3", x: 55, y: 50, pinned: false, z: 18 },
+          { id: "n4", x: -55, y: 50, pinned: false, z: 18 }
+        ],
+        edges: [
+          { id: "e_nw", a: "nw", b: "n1", type: "standard", cuttable: true, restFactor: 0.8 },
+          { id: "e_ne", a: "ne", b: "n2", type: "golden", cuttable: true, restFactor: 0.8 },
+          { id: "e_sw", a: "sw", b: "n4", type: "standard", cuttable: false, restFactor: 0.68 },
+          { id: "e_se", a: "se", b: "n3", type: "standard", cuttable: false, restFactor: 0.68 },
+          { id: "e_box1", a: "n1", b: "n2", type: "standard", cuttable: true },
+          { id: "e_box2", a: "n2", b: "n3", type: "standard", cuttable: true },
+          { id: "e_box3", a: "n3", b: "n4", type: "standard", cuttable: true },
+          { id: "e_box4", a: "n4", b: "n1", type: "standard", cuttable: true },
+          { id: "e_diag", a: "n1", b: "n3", type: "standard", cuttable: true }
+        ],
+        canopies: [
+          { id: "c1", nodes: ["n1", "n2", "n3"], spiderIndex: 0 },
+          { id: "c2", nodes: ["n1", "n3", "n4"], spiderIndex: 0 }
+        ]
+      },
+
+      // LEVEL 6: Venom Hazard Introduction (1 Optimal Cut)
+      {
+        id: 6,
+        title: "Nightshade Silk",
+        category: "Venom Hazard",
+        objective: "Don't snip the purple Venom strand! Cut the safe silk anchor holding it up.",
+        optimalCuts: 1,
+        hintEdgeIds: ["e_safe_top"],
+        spiders: [{ id: "s1", x: 0, y: 12, revealRadius: 55 }],
+        nodes: [
+          { id: "top", x: 0, y: -185, pinned: true, z: 10 },
+          { id: "bl", x: -175, y: 155, pinned: true, z: 6 },
+          { id: "br", x: 175, y: 155, pinned: true, z: 6 },
+          { id: "joint", x: 0, y: -95, pinned: false, z: 16 },
+          { id: "v1", x: -68, y: -10, pinned: false, z: 20 },
+          { id: "v2", x: 68, y: -10, pinned: false, z: 20 },
+          { id: "v3", x: 0, y: 65, pinned: false, z: 20 }
+        ],
+        edges: [
+          { id: "e_safe_top", a: "top", b: "joint", type: "standard", cuttable: true, restFactor: 0.82 },
+          { id: "e_v_left", a: "joint", b: "v1", type: "venom", cuttable: true },
+          { id: "e_v_right", a: "joint", b: "v2", type: "venom", cuttable: true },
+          { id: "e_v_cross", a: "v1", b: "v2", type: "venom", cuttable: true },
+          { id: "e_s1", a: "v1", b: "v3", type: "standard", cuttable: true },
+          { id: "e_s2", a: "v2", b: "v3", type: "standard", cuttable: true },
+          { id: "e_pull_l", a: "bl", b: "v1", type: "standard", cuttable: false, restFactor: 0.7 },
+          { id: "e_pull_r", a: "br", b: "v2", type: "standard", cuttable: false, restFactor: 0.7 },
+          { id: "e_pull_b", a: "bl", b: "v3", type: "standard", cuttable: false, restFactor: 0.72 }
+        ],
+        canopies: [
+          { id: "c1", nodes: ["v1", "v2", "v3"], spiderIndex: 0 }
+        ]
+      },
+
+      // LEVEL 7: Magic Rune Strand (2 Optimal Cuts)
+      {
+        id: 7,
+        title: "Emerald Seal",
+        category: "Magic Strands",
+        objective: "Snip the glowing Magic strand to dissolve the sealed rune barrier!",
+        optimalCuts: 2,
+        hintEdgeIds: ["e_magic_key", "e_side_cut"],
+        spiders: [{ id: "s1", x: 15, y: 10, revealRadius: 55 }],
+        nodes: [
+          { id: "a_tl", x: -205, y: -145, pinned: true, z: 8 },
+          { id: "a_tr", x: 205, y: -145, pinned: true, z: 8 },
+          { id: "a_bl", x: -185, y: 165, pinned: true, z: 6 },
+          { id: "a_br", x: 185, y: 165, pinned: true, z: 6 },
+          { id: "m_node", x: -115, y: -40, pinned: false, z: 16 },
+          { id: "c1", x: -35, y: -35, pinned: false, z: 20 },
+          { id: "c2", x: 75, y: -35, pinned: false, z: 20 },
+          { id: "c3", x: 20, y: 60, pinned: false, z: 20 }
+        ],
+        edges: [
+          { id: "e_magic_key", a: "a_tl", b: "m_node", type: "magic", cuttable: true, unlocks: "e_sealed_1" },
+          { id: "e_m_link", a: "m_node", b: "a_bl", type: "standard", cuttable: true },
+          { id: "e_sealed_1", a: "a_tl", b: "c1", type: "standard", cuttable: false, locked: true, restFactor: 0.78 },
+          { id: "e_side_cut", a: "a_tr", b: "c2", type: "golden", cuttable: true, restFactor: 0.78 },
+          { id: "e_t1", a: "c1", b: "c2", type: "standard", cuttable: true },
+          { id: "e_t2", a: "c2", b: "c3", type: "standard", cuttable: true },
+          { id: "e_t3", a: "c3", b: "c1", type: "standard", cuttable: true },
+          { id: "e_b1", a: "a_bl", b: "c3", type: "standard", cuttable: false, restFactor: 0.68 },
+          { id: "e_b2", a: "a_br", b: "c3", type: "standard", cuttable: false, restFactor: 0.68 }
+        ],
+        canopies: [
+          { id: "cap1", nodes: ["c1", "c2", "c3"], spiderIndex: 0 }
+        ]
+      },
+
+      // LEVEL 8: Dense Canopy + Elastic Slingshot (2 Optimal Cuts)
+      {
+        id: 8,
+        title: "Pendulum Vault",
+        category: "Dense Web",
+        objective: "Combine elastic tension and structural cuts to clear the heavy canopy.",
+        optimalCuts: 2,
+        hintEdgeIds: ["e_top_hold", "e_right_hold"],
+        spiders: [{ id: "s1", x: -10, y: 15, revealRadius: 56 }],
+        nodes: [
+          { id: "t_l", x: -220, y: -155, pinned: true, z: 10 },
+          { id: "t_c", x: 0, y: -185, pinned: true, z: 10 },
+          { id: "t_r", x: 215, y: -120, pinned: true, z: 10 },
+          { id: "b_l", x: -210, y: 150, pinned: true, z: 6 },
+          { id: "n1", x: -65, y: -45, pinned: false, z: 20 },
+          { id: "n2", x: 55, y: -45, pinned: false, z: 20 },
+          { id: "n3", x: 55, y: 55, pinned: false, z: 20 },
+          { id: "n4", x: -65, y: 55, pinned: false, z: 20 }
+        ],
+        edges: [
+          { id: "e_el1", a: "t_l", b: "n1", type: "elastic", cuttable: true, restFactor: 0.5 },
+          { id: "e_el2", a: "b_l", b: "n4", type: "elastic", cuttable: true, restFactor: 0.5 },
+          { id: "e_top_hold", a: "t_c", b: "n2", type: "standard", cuttable: true, restFactor: 0.8 },
+          { id: "e_right_hold", a: "t_r", b: "n3", type: "standard", cuttable: true, restFactor: 0.8 },
+          { id: "e_c1", a: "n1", b: "n2", type: "standard", cuttable: true },
+          { id: "e_c2", a: "n2", b: "n3", type: "standard", cuttable: true },
+          { id: "e_c3", a: "n3", b: "n4", type: "standard", cuttable: true },
+          { id: "e_c4", a: "n4", b: "n1", type: "standard", cuttable: true },
+          { id: "e_cx", a: "n2", b: "n4", type: "venom", cuttable: true }
+        ],
+        canopies: [
+          { id: "cap1", nodes: ["n1", "n2", "n4"], spiderIndex: 0 },
+          { id: "cap2", nodes: ["n2", "n3", "n4"], spiderIndex: 0 }
+        ]
+      },
+
+      // LEVEL 9: Twin Spiders! (2 Optimal Cuts)
+      {
+        id: 9,
+        title: "Twin Moonlings",
+        category: "Multiple Spiders",
+        objective: "Two baby spiders are hiding! Find the shared keystone strand plus one anchor.",
+        optimalCuts: 2,
+        hintEdgeIds: ["e_shared_top", "e_right_wing"],
+        spiders: [
+          { id: "s1", x: -85, y: 15, revealRadius: 50 },
+          { id: "s2", x: 85, y: 15, revealRadius: 50 }
+        ],
+        nodes: [
+          { id: "top_c", x: 0, y: -180, pinned: true, z: 12 },
+          { id: "top_r", x: 210, y: -135, pinned: true, z: 10 },
+          { id: "bot_l", x: -210, y: 165, pinned: true, z: 6 },
+          { id: "bot_r", x: 210, y: 165, pinned: true, z: 6 },
+          { id: "hub", x: 0, y: -70, pinned: false, z: 18 },
+          { id: "l1", x: -135, y: -15, pinned: false, z: 20 },
+          { id: "l2", x: -45, y: -15, pinned: false, z: 20 },
+          { id: "l3", x: -90, y: 65, pinned: false, z: 20 },
+          { id: "r1", x: 45, y: -15, pinned: false, z: 20 },
+          { id: "r2", x: 135, y: -15, pinned: false, z: 20 },
+          { id: "r3", x: 90, y: 65, pinned: false, z: 20 }
+        ],
+        edges: [
+          { id: "e_shared_top", a: "top_c", b: "hub", type: "golden", cuttable: true, restFactor: 0.8 },
+          { id: "e_hub_l", a: "hub", b: "l2", type: "standard", cuttable: true },
+          { id: "e_hub_r", a: "hub", b: "r1", type: "standard", cuttable: true },
+          { id: "e_right_wing", a: "top_r", b: "r2", type: "standard", cuttable: true, restFactor: 0.8 },
+          { id: "e_lt1", a: "l1", b: "l2", type: "standard", cuttable: true },
+          { id: "e_lt2", a: "l2", b: "l3", type: "standard", cuttable: true },
+          { id: "e_lt3", a: "l3", b: "l1", type: "standard", cuttable: true },
+          { id: "e_rt1", a: "r1", b: "r2", type: "standard", cuttable: true },
+          { id: "e_rt2", a: "r2", b: "r3", type: "standard", cuttable: true },
+          { id: "e_rt3", a: "r3", b: "r1", type: "standard", cuttable: true },
+          { id: "e_bl_pull", a: "bot_l", b: "l1", type: "standard", cuttable: false, restFactor: 0.65 },
+          { id: "e_br_pull", a: "bot_r", b: "r3", type: "standard", cuttable: false, restFactor: 0.65 }
+        ],
+        canopies: [
+          { id: "capL", nodes: ["l1", "l2", "l3"], spiderIndex: 0 },
+          { id: "capR", nodes: ["r1", "r2", "r3"], spiderIndex: 1 }
+        ]
+      },
+
+      // LEVEL 10: Venom Gauntlet & Magic Key (3 Optimal Cuts)
+      {
+        id: 10,
+        title: "Cursed Atrium",
+        category: "Advanced Optimization",
+        objective: "Use the Magic rune strand and avoid the Venom lattice to free Webi in 3 cuts!",
+        optimalCuts: 3,
+        hintEdgeIds: ["e_m_trigger", "e_top_mid", "e_right_str"],
+        spiders: [{ id: "s1", x: 0, y: 18, revealRadius: 56 }],
+        nodes: [
+          { id: "tl", x: -215, y: -155, pinned: true, z: 10 },
+          { id: "tc", x: 0, y: -185, pinned: true, z: 10 },
+          { id: "tr", x: 215, y: -155, pinned: true, z: 10 },
+          { id: "bl", x: -190, y: 165, pinned: true, z: 6 },
+          { id: "br", x: 190, y: 165, pinned: true, z: 6 },
+          { id: "rune", x: -145, y: -55, pinned: false, z: 16 },
+          { id: "p1", x: -60, y: -40, pinned: false, z: 20 },
+          { id: "p2", x: 0, y: -60, pinned: false, z: 20 },
+          { id: "p3", x: 65, y: -40, pinned: false, z: 20 },
+          { id: "p4", x: 0, y: 65, pinned: false, z: 20 }
+        ],
+        edges: [
+          { id: "e_m_trigger", a: "tl", b: "rune", type: "magic", cuttable: true, unlocks: "e_lock_left" },
+          { id: "e_rune_b", a: "rune", b: "bl", type: "standard", cuttable: true },
+          { id: "e_lock_left", a: "tl", b: "p1", type: "standard", cuttable: false, locked: true, restFactor: 0.8 },
+          { id: "e_top_mid", a: "tc", b: "p2", type: "golden", cuttable: true, restFactor: 0.8 },
+          { id: "e_right_str", a: "tr", b: "p3", type: "standard", cuttable: true, restFactor: 0.8 },
+          { id: "e_v1", a: "p1", b: "p2", type: "venom", cuttable: true },
+          { id: "e_v2", a: "p2", b: "p3", type: "venom", cuttable: true },
+          { id: "e_s1", a: "p1", b: "p4", type: "standard", cuttable: true },
+          { id: "e_s2", a: "p3", b: "p4", type: "standard", cuttable: true },
+          { id: "e_s3", a: "p2", b: "p4", type: "standard", cuttable: true },
+          { id: "e_b1", a: "bl", b: "p4", type: "standard", cuttable: false, restFactor: 0.68 },
+          { id: "e_b2", a: "br", b: "p4", type: "standard", cuttable: false, restFactor: 0.68 }
+        ],
+        canopies: [
+          { id: "c1", nodes: ["p1", "p2", "p4"], spiderIndex: 0 },
+          { id: "c2", nodes: ["p2", "p3", "p4"], spiderIndex: 0 }
+        ]
+      },
+
+      // LEVEL 11: Triple Canopy Fortress (3 Optimal Cuts)
+      {
+        id: 11,
+        title: "Cathedral of Silk",
+        category: "Complex Structures",
+        objective: "Three outer anchor rings suspend a layered silk dome. Find the 3 weakest links.",
+        optimalCuts: 3,
+        hintEdgeIds: ["e_crown", "e_left_wing", "e_right_wing2"],
+        spiders: [{ id: "s1", x: 0, y: 15, revealRadius: 56 }],
+        nodes: [
+          { id: "a_n", x: 0, y: -195, pinned: true, z: 12 },
+          { id: "a_nw", x: -225, y: -115, pinned: true, z: 10 },
+          { id: "a_ne", x: 225, y: -115, pinned: true, z: 10 },
+          { id: "a_sw", x: -190, y: 175, pinned: true, z: 6 },
+          { id: "a_se", x: 190, y: 175, pinned: true, z: 6 },
+          { id: "top_j", x: 0, y: -110, pinned: false, z: 18 },
+          { id: "w_l", x: -125, y: -45, pinned: false, z: 18 },
+          { id: "w_r", x: 125, y: -45, pinned: false, z: 18 },
+          { id: "c_top", x: 0, y: -35, pinned: false, z: 22 },
+          { id: "c_bl", x: -65, y: 55, pinned: false, z: 22 },
+          { id: "c_br", x: 65, y: 55, pinned: false, z: 22 }
+        ],
+        edges: [
+          { id: "e_crown", a: "a_n", b: "top_j", type: "golden", cuttable: true, restFactor: 0.8 },
+          { id: "e_left_wing", a: "a_nw", b: "w_l", type: "standard", cuttable: true, restFactor: 0.8 },
+          { id: "e_right_wing2", a: "a_ne", b: "w_r", type: "standard", cuttable: true, restFactor: 0.8 },
+          { id: "e_tj1", a: "top_j", b: "c_top", type: "standard", cuttable: true },
+          { id: "e_wl1", a: "w_l", b: "c_bl", type: "standard", cuttable: true },
+          { id: "e_wr1", a: "w_r", b: "c_br", type: "standard", cuttable: true },
+          { id: "e_dome1", a: "c_top", b: "c_bl", type: "venom", cuttable: true },
+          { id: "e_dome2", a: "c_top", b: "c_br", type: "venom", cuttable: true },
+          { id: "e_dome3", a: "c_bl", b: "c_br", type: "standard", cuttable: true },
+          { id: "e_gr1", a: "a_sw", b: "c_bl", type: "standard", cuttable: false, restFactor: 0.65 },
+          { id: "e_gr2", a: "a_se", b: "c_br", type: "standard", cuttable: false, restFactor: 0.65 }
+        ],
+        canopies: [
+          { id: "c1", nodes: ["c_top", "c_bl", "c_br"], spiderIndex: 0 }
+        ]
+      },
+
+      // LEVEL 12: Grand Finale — Twin Spiders + Elastic + Magic (3 Optimal Cuts)
+      {
+        id: 12,
+        title: "Heart of the Moonweb",
+        category: "Grand Master",
+        objective: "Unite Magic, Elastic, and structural precision to rescue both forest spiders!",
+        optimalCuts: 3,
+        hintEdgeIds: ["e_m_core", "e_t_left", "e_t_right"],
+        spiders: [
+          { id: "s1", x: -85, y: 20, revealRadius: 50 },
+          { id: "s2", x: 85, y: 20, revealRadius: 50 }
+        ],
+        nodes: [
+          { id: "a_tl", x: -225, y: -155, pinned: true, z: 10 },
+          { id: "a_tc", x: 0, y: -195, pinned: true, z: 12 },
+          { id: "a_tr", x: 225, y: -155, pinned: true, z: 10 },
+          { id: "a_bl", x: -225, y: 165, pinned: true, z: 6 },
+          { id: "a_br", x: 225, y: 165, pinned: true, z: 6 },
+          { id: "m_hub", x: 0, y: -115, pinned: false, z: 18 },
+          { id: "l1", x: -135, y: -25, pinned: false, z: 20 },
+          { id: "l2", x: -45, y: -25, pinned: false, z: 20 },
+          { id: "l3", x: -90, y: 65, pinned: false, z: 20 },
+          { id: "r1", x: 45, y: -25, pinned: false, z: 20 },
+          { id: "r2", x: 135, y: -25, pinned: false, z: 20 },
+          { id: "r3", x: 90, y: 65, pinned: false, z: 20 }
+        ],
+        edges: [
+          { id: "e_m_core", a: "a_tc", b: "m_hub", type: "magic", cuttable: true, unlocks: "e_center_lock" },
+          { id: "e_center_lock", a: "l2", b: "r1", type: "standard", cuttable: false, locked: true },
+          { id: "e_t_left", a: "a_tl", b: "l1", type: "golden", cuttable: true, restFactor: 0.8 },
+          { id: "e_t_right", a: "a_tr", b: "r2", type: "golden", cuttable: true, restFactor: 0.8 },
+          { id: "e_el_l", a: "a_bl", b: "l3", type: "elastic", cuttable: true, restFactor: 0.52 },
+          { id: "e_el_r", a: "a_br", b: "r3", type: "elastic", cuttable: true, restFactor: 0.52 },
+          { id: "e_l12", a: "l1", b: "l2", type: "venom", cuttable: true },
+          { id: "e_l23", a: "l2", b: "l3", type: "standard", cuttable: true },
+          { id: "e_l31", a: "l3", b: "l1", type: "standard", cuttable: true },
+          { id: "e_r12", a: "r1", b: "r2", type: "venom", cuttable: true },
+          { id: "e_r23", a: "r2", b: "r3", type: "standard", cuttable: true },
+          { id: "e_r31", a: "r3", b: "r1", type: "standard", cuttable: true }
+        ],
+        canopies: [
+          { id: "capL", nodes: ["l1", "l2", "l3"], spiderIndex: 0 },
+          { id: "capR", nodes: ["r1", "r2", "r3"], spiderIndex: 1 }
+        ]
+      }
+    ];
+
+    // Deterministic Daily Web Generator (Seeded by YYYY-MM-DD)
+    function generateDailyLevel() {
+      const today = new Date();
+      const seedStr = `${today.getFullYear()}-${today.getMonth() + 1}-${today.getDate()}`;
+      let seed = 0;
+      for (let i = 0; i < seedStr.length; i++) {
+        seed = ((seed << 5) - seed) + seedStr.charCodeAt(i);
+        seed |= 0;
+      }
+      const rand = () => {
+        seed = (seed * 1664525 + 1013904223) % 4294967296;
+        return Math.abs(seed) / 4294967296;
+      };
+
+      const offsetX = Math.round((rand() - 0.5) * 60);
+      const useElastic = rand() > 0.45;
+      const useVenom = rand() > 0.4;
+
+      return {
+        id: 999,
+        title: `Daily Web (${seedStr})`,
+        category: "Daily Challenge",
+        objective: "Today's Moonlit Seed: Find the spider in 2 optimal cuts for +100 Bonus!",
+        optimalCuts: 2,
+        hintEdgeIds: ["d_key1", "d_key2"],
+        spiders: [{ id: "s_daily", x: offsetX, y: 12, revealRadius: 55 }],
+        nodes: [
+          { id: "dt1", x: -165 + offsetX * 0.4, y: -175, pinned: true, z: 10 },
+          { id: "dt2", x: 165 + offsetX * 0.4, y: -175, pinned: true, z: 10 },
+          { id: "db1", x: -195, y: 165, pinned: true, z: 6 },
+          { id: "db2", x: 195, y: 165, pinned: true, z: 6 },
+          { id: "dm1", x: -60 + offsetX, y: -35, pinned: false, z: 20 },
+          { id: "dm2", x: 60 + offsetX, y: -35, pinned: false, z: 20 },
+          { id: "dm3", x: offsetX, y: 60, pinned: false, z: 20 }
+        ],
+        edges: [
+          { id: "d_key1", a: "dt1", b: "dm1", type: "golden", cuttable: true, restFactor: 0.8 },
+          { id: "d_key2", a: "dt2", b: "dm2", type: "standard", cuttable: true, restFactor: 0.8 },
+          { id: "d_top", a: "dm1", b: "dm2", type: useVenom ? "venom" : "standard", cuttable: true },
+          { id: "d_s1", a: "dm1", b: "dm3", type: "standard", cuttable: true },
+          { id: "d_s2", a: "dm2", b: "dm3", type: "standard", cuttable: true },
+          { id: "d_b1", a: "db1", b: "dm3", type: useElastic ? "elastic" : "standard", cuttable: false, restFactor: 0.65 },
+          { id: "d_b2", a: "db2", b: "dm3", type: useElastic ? "elastic" : "standard", cuttable: false, restFactor: 0.65 }
+        ],
+        canopies: [
+          { id: "dc1", nodes: ["dm1", "dm2", "dm3"], spiderIndex: 0 }
+        ]
+      };
+    }
+
+    // Simplified Webi Kids Generator (Builds gentle, clear, penalty-free webs)
+    function createKidsVariant(baseLevel) {
+      const clone = JSON.parse(JSON.stringify(baseLevel));
+      clone.category = "Webi Kids";
+      clone.objective = "Gentle Mode: Snip the glowing strands to say hello to Webi!";
+      clone.edges.forEach(e => {
+        if (e.type === 'venom') e.type = 'golden';
+        if (e.locked) {
+          e.locked = false;
+          e.cuttable = true;
+        }
+      });
+      return clone;
+    }
+
+    // ============================================================================
+    // 3. SPRING-MASS PHYSICS & VISIBILITY GRAPH ENGINE
+    // ============================================================================
+    class WebPhysicsEngine {
+      constructor() {
+        this.nodes = [];
+        this.nodeMap = new Map();
+        this.edges = [];
+        this.canopies = [];
+        this.spiders = [];
+        this.particles = [];
+        this.ripples = [];
+        this.gravity = 0.24;
+        this.damping = 0.92;
+      }
+
+      loadLevel(levelData) {
+        this.nodes = levelData.nodes.map(n => ({
+          ...n,
+          vx: 0,
+          vy: 0,
+          origX: n.x,
+          origY: n.y,
+          dewDrops: []
+        }));
+        this.nodeMap = new Map(this.nodes.map(n => [n.id, n]));
+
+        this.edges = levelData.edges.map(e => {
+          const na = this.nodeMap.get(e.a);
+          const nb = this.nodeMap.get(e.b);
+          const dist = Math.hypot(nb.x - na.x, nb.y - na.y);
+          const factor = e.restFactor || 0.96;
+          return {
+            ...e,
+            restLength: dist * factor,
+            cut: false,
+            cutAnim: 0,
+            vibration: 0,
+            hovered: false,
+            hinted: false,
+            dewOffsets: [0.28 + Math.random() * 0.15, 0.65 + Math.random() * 0.15]
+          };
+        });
+
+        this.canopies = (levelData.canopies || []).map(c => ({
+          ...c,
+          opacity: 0.72,
+          revealed: false
+        }));
+
+        this.spiders = levelData.spiders.map(s => ({
+          ...s,
+          revealed: false,
+          revealProgress: 0,
+          blinkTimer: 2 + Math.random() * 3,
+          isBlinking: false,
+          legPhase: Math.random() * Math.PI * 2,
+          peekOffset: 0
+        }));
+
+        this.particles = [];
+        this.ripples = [];
+
+        // Pre-settle physics slightly for natural initial tension
+        for (let i = 0; i < 25; i++) {
+          this.stepPhysics(0.016, true);
+        }
+      }
+
+      cloneSnapshot() {
+        return {
+          nodes: this.nodes.map(n => ({ id: n.id, x: n.x, y: n.y, vx: n.vx, vy: n.vy })),
+          edges: this.edges.map(e => ({ id: e.id, cut: e.cut, locked: e.locked, cutAnim: e.cutAnim })),
+          canopies: this.canopies.map(c => ({ id: c.id, opacity: c.opacity, revealed: c.revealed })),
+          spiders: this.spiders.map(s => ({ id: s.id, revealed: s.revealed, revealProgress: s.revealProgress }))
+        };
+      }
+
+      restoreSnapshot(snap) {
+        snap.nodes.forEach(sn => {
+          const n = this.nodeMap.get(sn.id);
+          if (n) {
+            n.x = sn.x; n.y = sn.y; n.vx = sn.vx; n.vy = sn.vy;
+          }
+        });
+        snap.edges.forEach(se => {
+          const e = this.edges.find(ed => ed.id === se.id);
+          if (e) {
+            e.cut = se.cut; e.locked = se.locked; e.cutAnim = se.cutAnim; e.vibration = 0.6;
+          }
+        });
+        snap.canopies.forEach(sc => {
+          const c = this.canopies.find(cp => cp.id === sc.id);
+          if (c) {
+            c.opacity = sc.opacity; c.revealed = sc.revealed;
+          }
+        });
+        snap.spiders.forEach(ss => {
+          const s = this.spiders.find(sp => sp.id === ss.id);
+          if (s) {
+            s.revealed = ss.revealed; s.revealProgress = ss.revealProgress;
+          }
+        });
+      }
+
+      cutEdge(edgeId) {
+        const edge = this.edges.find(e => e.id === edgeId);
+        if (!edge || edge.cut || !edge.cuttable || edge.locked) return null;
+
+        edge.cut = true;
+        edge.cutAnim = 1.0;
+
+        const na = this.nodeMap.get(edge.a);
+        const nb = this.nodeMap.get(edge.b);
+        const midX = (na.x + nb.x) * 0.5;
+        const midY = (na.y + nb.y) * 0.5;
+
+        // Apply elastic impulse to endpoints
+        const dx = nb.x - na.x;
+        const dy = nb.y - na.y;
+        const len = Math.max(1, Math.hypot(dx, dy));
+        const nx = dx / len;
+        const ny = dy / len;
+        const kick = edge.type === 'elastic' ? 14 : 6.5;
+
+        if (!na.pinned) { na.vx -= nx * kick; na.vy -= ny * kick - 2; }
+        if (!nb.pinned) { nb.vx += nx * kick; nb.vy += ny * kick - 2; }
+
+        // Vibrate neighboring edges
+        this.edges.forEach(other => {
+          if (!other.cut && (other.a === edge.a || other.a === edge.b || other.b === edge.a || other.b === edge.b)) {
+            other.vibration = 1.0;
+          }
+        });
+
+        // Magic edge unlocks linked sealed strands!
+        let unlockedEdge = null;
+        if (edge.type === 'magic' && edge.unlocks) {
+          unlockedEdge = this.edges.find(e => e.id === edge.unlocks);
+          if (unlockedEdge) {
+            unlockedEdge.locked = false;
+            unlockedEdge.cut = true;
+            unlockedEdge.cutAnim = 1.0;
+            const ua = this.nodeMap.get(unlockedEdge.a);
+            const ub = this.nodeMap.get(unlockedEdge.b);
+            this.spawnBurst((ua.x + ub.x) * 0.5, (ua.y + ub.y) * 0.5, '#34d399', 22);
+          }
+        }
+
+        // Spawn silk & dew particles
+        const colorMap = {
+          standard: '#bae6fd',
+          golden: '#fbbf24',
+          elastic: '#22d3ee',
+          venom: '#e879f9',
+          magic: '#34d399'
+        };
+        this.spawnBurst(midX, midY, colorMap[edge.type] || '#bae6fd', 18);
+        this.ripples.push({ x: midX, y: midY, radius: 6, maxRadius: 75, alpha: 0.85, color: colorMap[edge.type] || '#7dd3fc' });
+
+        return { edge, unlockedEdge, midX, midY };
+      }
+
+      spawnBurst(x, y, color, count = 16) {
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+          const speed = 1.5 + Math.random() * 4.2;
+          this.particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 1.2,
+            size: 1.8 + Math.random() * 2.6,
+            alpha: 1,
+            decay: 0.02 + Math.random() * 0.02,
+            color
+          });
+        }
+      }
+
+      stepPhysics(dt, silent = false) {
+        const substeps = 4;
+        const subDt = dt / substeps;
+
+        for (let step = 0; step < substeps; step++) {
+          // Spring forces along active edges
+          for (const edge of this.edges) {
+            if (edge.cut) continue;
+            const na = this.nodeMap.get(edge.a);
+            const nb = this.nodeMap.get(edge.b);
+            const dx = nb.x - na.x;
+            const dy = nb.y - na.y;
+            const dist = Math.max(0.001, Math.hypot(dx, dy));
+            const stretch = dist - edge.restLength;
+            const stiffness = edge.type === 'elastic' ? 0.34 : 0.19;
+            const force = stretch * stiffness;
+            const fx = (dx / dist) * force;
+            const fy = (dy / dist) * force;
+
+            if (!na.pinned) {
+              na.vx += fx * subDt * 60;
+              na.vy += fy * subDt * 60;
+            }
+            if (!nb.pinned) {
+              nb.vx -= fx * subDt * 60;
+              nb.vy -= fy * subDt * 60;
+            }
+          }
+
+          // Integrate nodes
+          for (const node of this.nodes) {
+            if (node.pinned) continue;
+            node.vy += this.gravity * subDt * 60;
+            node.vx *= Math.pow(this.damping, subDt * 60);
+            node.vy *= Math.pow(this.damping, subDt * 60);
+            node.x += node.vx * subDt * 60;
+            node.y += node.vy * subDt * 60;
+
+            // Keep nodes inside reasonable frame bounds
+            node.y = Math.min(255, Math.max(-255, node.y));
+            node.x = Math.min(340, Math.max(-340, node.x));
+          }
+        }
+
+        // Decay edge vibrations & cut animations
+        for (const edge of this.edges) {
+          if (edge.vibration > 0) edge.vibration = Math.max(0, edge.vibration - dt * 2.4);
+          if (edge.cutAnim > 0) edge.cutAnim = Math.max(0, edge.cutAnim - dt * 3.5);
+        }
+
+        // Update particles & ripples
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.08;
+          p.alpha -= p.decay;
+          if (p.alpha <= 0) this.particles.splice(i, 1);
+        }
+
+        for (let i = this.ripples.length - 1; i >= 0; i--) {
+          const r = this.ripples[i];
+          r.radius += (r.maxRadius - r.radius) * 0.14;
+          r.alpha -= 0.035;
+          if (r.alpha <= 0) this.ripples.splice(i, 1);
+        }
+
+        // Update Spider animations & check structural occlusion visibility
+        if (!silent) {
+          this.evaluateSpiderVisibility(dt);
+        }
+      }
+
+      /**
+       * Structural Visibility & Occlusion Logic:
+       * Checks whether the silk canopies (triangles formed by 3 active edges/nodes)
+       * or direct silk strands still cover the spider's target region.
+       * When supporting anchor edges are snipped, physics pulls/sags the canopy
+       * away from the spider's occlusion disk!
+       */
+      evaluateSpiderVisibility(dt) {
+        this.spiders.forEach((spider, sIdx) => {
+          // Blinking & gentle leg breathing animation
+          spider.legPhase += dt * (spider.revealed ? 7.5 : 2.2);
+          spider.blinkTimer -= dt;
+          if (spider.blinkTimer <= 0) {
+            spider.isBlinking = !spider.isBlinking;
+            spider.blinkTimer = spider.isBlinking ? 0.14 : (2.2 + Math.random() * 3.2);
+          }
+
+          let isOccluded = false;
+
+          // 1. Check canopies assigned to this spider
+          for (const canopy of this.canopies) {
+            if (canopy.spiderIndex !== sIdx) continue;
+            const [n1, n2, n3] = canopy.nodes.map(id => this.nodeMap.get(id));
+            if (!n1 || !n2 || !n3) continue;
+
+            // Check if at least 2 of the 3 perimeter strands of the canopy still exist
+            const activeSides = this.countActiveTriangleSides(n1.id, n2.id, n3.id);
+            if (activeSides < 2) {
+              canopy.opacity = Math.max(0, canopy.opacity - dt * 2.5);
+              continue;
+            }
+
+            // Compute centroid & vertex proximity to spider
+            const cx = (n1.x + n2.x + n3.x) / 3;
+            const cy = (n1.y + n2.y + n3.y) / 3;
+            const distCentroid = Math.hypot(cx - spider.x, cy - spider.y);
+            const pointInside = this.pointInTriangle(spider.x, spider.y, n1, n2, n3);
+
+            if (pointInside || distCentroid < spider.revealRadius * 0.72) {
+              isOccluded = true;
+              canopy.opacity = Math.min(0.75, canopy.opacity + dt * 1.5);
+            } else {
+              canopy.opacity = Math.max(0.18, canopy.opacity - dt * 1.8);
+            }
+          }
+
+          // 2. Check if any active strand passes directly over the spider's center
+          for (const edge of this.edges) {
+            if (edge.cut) continue;
+            const na = this.nodeMap.get(edge.a);
+            const nb = this.nodeMap.get(edge.b);
+            const d = this.distToSegment(spider.x, spider.y, na.x, na.y, nb.x, nb.y);
+            if (d < 16) {
+              isOccluded = true;
+              break;
+            }
+          }
+
+          if (!isOccluded) {
+            spider.revealed = true;
+            spider.revealProgress = Math.min(1, spider.revealProgress + dt * 2.6);
+          } else {
+            spider.revealed = false;
+            spider.revealProgress = Math.max(0, spider.revealProgress - dt * 3.0);
+          }
+        });
+      }
+
+      countActiveTriangleSides(id1, id2, id3) {
+        const pairs = [[id1, id2], [id2, id3], [id3, id1]];
+        let count = 0;
+        for (const [u, v] of pairs) {
+          const found = this.edges.some(e => !e.cut && ((e.a === u && e.b === v) || (e.a === v && e.b === u)));
+          if (found) count++;
+        }
+        return count;
+      }
+
+      pointInTriangle(px, py, a, b, c) {
+        const v0x = c.x - a.x, v0y = c.y - a.y;
+        const v1x = b.x - a.x, v1y = b.y - a.y;
+        const v2x = px - a.x, v2y = py - a.y;
+
+        const dot00 = v0x * v0x + v0y * v0y;
+        const dot01 = v0x * v1x + v0y * v1y;
+        const dot02 = v0x * v2x + v0y * v2y;
+        const dot11 = v1x * v1x + v1y * v1y;
+        const dot12 = v1x * v2x + v1y * v2y;
+
+        const denom = dot00 * dot11 - dot01 * dot01;
+        if (Math.abs(denom) < 1e-6) return false;
+        const invDenom = 1 / denom;
+        const u = (dot11 * dot02 - dot01 * dot12) * invDenom;
+        const v = (dot00 * dot12 - dot01 * dot02) * invDenom;
+        return (u >= -0.05) && (v >= -0.05) && (u + v <= 1.05);
+      }
+
+      distToSegment(px, py, x1, y1, x2, y2) {
+        const l2 = (x2 - x1) ** 2 + (y2 - y1) ** 2;
+        if (l2 === 0) return Math.hypot(px - x1, py - y1);
+        let t = ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / l2;
+        t = Math.max(0, Math.min(1, t));
+        return Math.hypot(px - (x1 + t * (x2 - x1)), py - (y1 + t * (y2 - y1)));
+      }
+
+      areAllSpidersRevealed() {
+        return this.spiders.length > 0 && this.spiders.every(s => s.revealed && s.revealProgress >= 0.85);
+      }
+    }
+
+    // ============================================================================
+    // 4. 2.5D ATMOSPHERIC FOREST & SILK RENDERER
+    // ============================================================================
+    class Renderer25D {
+      constructor(canvas, physics) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.physics = physics;
+
+        // Camera & 2.5D Parallax State
+        this.zoom = 1.0;
+        this.panX = 0;
+        this.panY = 0;
+        this.tiltX = 0;
+        this.tiltY = 0;
+        this.targetTiltX = 0;
+        this.targetTiltY = 0;
+
+        // Pointer State
+        this.pointerScreen = { x: -999, y: -999 };
+        this.pointerWorld = { x: -999, y: -999 };
+        this.hoveredEdge = null;
+        this.time = 0;
+
+        // Ambient Forest Fireflies / Spores
+        this.fireflies = Array.from({ length: 42 }, () => ({
+          x: (Math.random() - 0.5) * 900,
+          y: (Math.random() - 0.5) * 650,
+          r: 1.2 + Math.random() * 2.4,
+          speedX: (Math.random() - 0.5) * 14,
+          speedY: -6 - Math.random() * 14,
+          phase: Math.random() * Math.PI * 2,
+          hue: Math.random() > 0.35 ? 185 : 48 // Cyan spores & warm golden fireflies
+        }));
+      }
+
+      resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = this.canvas.getBoundingClientRect();
+        this.canvas.width = rect.width * dpr;
+        this.canvas.height = rect.height * dpr;
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        this.width = rect.width;
+        this.height = rect.height;
+      }
+
+      getBaseScale() {
+        // Fit logical 700x520 world nicely on any screen (mobile portrait or widescreen desktop)
+        const sx = this.width / 660;
+        const sy = this.height / 520;
+        return Math.min(sx, sy) * this.zoom;
+      }
+
+      screenToWorld(sx, sy) {
+        const scale = this.getBaseScale();
+        const cx = this.width * 0.5 + this.panX;
+        const cy = this.height * 0.5 + this.panY;
+        return {
+          x: (sx - cx) / scale,
+          y: (sy - cy) / scale
+        };
+      }
+
+      project25D(x, y, z = 0) {
+        // Subtle 2.5D depth parallax shift based on node Z height and pointer tilt
+        return {
+          x: x + this.tiltX * z * 0.85,
+          y: y + this.tiltY * z * 0.85
+        };
+      }
+
+      update(dt) {
+        this.time += dt;
+        this.tiltX += (this.targetTiltX - this.tiltX) * 0.08;
+        this.tiltY += (this.targetTiltY - this.tiltY) * 0.08;
+
+        // Move fireflies
+        for (const f of this.fireflies) {
+          f.x += f.speedX * dt + Math.sin(this.time + f.phase) * 0.15;
+          f.y += f.speedY * dt;
+          if (f.y < -340) f.y = 340;
+          if (f.x < -460) f.x = 460;
+          if (f.x > 460) f.x = -460;
+        }
+
+        // Update hovered strand detection
+        this.detectHoveredEdge();
+      }
+
+      detectHoveredEdge() {
+        let closest = null;
+        let minDist = 20; // Generous touch/mouse hit radius in logical units
+
+        for (const edge of this.physics.edges) {
+          edge.hovered = false;
+          if (edge.cut || !edge.cuttable || edge.locked) continue;
+          const na = this.physics.nodeMap.get(edge.a);
+          const nb = this.physics.nodeMap.get(edge.b);
+          const pa = this.project25D(na.x, na.y, na.z || 10);
+          const pb = this.project25D(nb.x, nb.y, nb.z || 10);
+          const d = this.physics.distToSegment(this.pointerWorld.x, this.pointerWorld.y, pa.x, pa.y, pb.x, pb.y);
+          if (d < minDist) {
+            minDist = d;
+            closest = edge;
+          }
+        }
+
+        if (closest) {
+          closest.hovered = true;
+          this.canvas.style.cursor = 'crosshair';
+        } else {
+          this.canvas.style.cursor = 'grab';
+        }
+        this.hoveredEdge = closest;
+      }
+
+      render() {
+        const ctx = this.ctx;
+        const w = this.width;
+        const h = this.height;
+
+        // 1. Deep Midnight Blue & Dark Teal Forest Gradient Backdrop
+        const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.18, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.85);
+        bgGrad.addColorStop(0, '#103747');
+        bgGrad.addColorStop(0.45, '#09202e');
+        bgGrad.addColorStop(1, '#040c14');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // 2. Volumetric Moonlight Glow & Diagonal God-Rays
+        ctx.save();
+        const moonX = w * 0.5 + this.tiltX * 18;
+        const moonY = h * 0.12 + this.tiltY * 12;
+        const moonAura = ctx.createRadialGradient(moonX, moonY, 5, moonX, moonY, w * 0.48);
+        moonAura.addColorStop(0, 'rgba(186, 230, 253, 0.22)');
+        moonAura.addColorStop(0.4, 'rgba(56, 189, 248, 0.07)');
+        moonAura.addColorStop(1, 'rgba(6, 16, 25, 0)');
+        ctx.fillStyle = moonAura;
+        ctx.fillRect(0, 0, w, h);
+
+        // Soft diagonal moonbeams
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.03)';
+        ctx.beginPath();
+        ctx.moveTo(moonX - 90, 0);
+        ctx.lineTo(moonX + 110, 0);
+        ctx.lineTo(moonX + 360, h);
+        ctx.lineTo(moonX - 240, h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // 3. Distant Forest Tree Silhouettes (Parallax Background)
+        this.drawForestSilhouettes(ctx, w, h);
+
+        // Enter World Camera Transform
+        const scale = this.getBaseScale();
+        ctx.save();
+        ctx.translate(w * 0.5 + this.panX, h * 0.5 + this.panY);
+        ctx.scale(scale, scale);
+
+        // 4. Ambient Drifting Fireflies
+        this.drawFireflies(ctx);
+
+        // 5. Outer Natural Branch Frame connecting Pinned Anchors
+        this.drawBranchAnchors(ctx);
+
+        // 6. Hidden/Revealed Spiders (Rendered underneath silk canopies so webs physically occlude them!)
+        this.drawSpiders(ctx);
+
+        // 7. Translucent Silk Canopies (Structural Veil Triangles)
+        this.drawSilkCanopies(ctx);
+
+        // 8. Interactive Web Strands & Dew Drops
+        this.drawWebStrands(ctx);
+
+        // 9. Anchor Pins & Intersection Dew Nodes
+        this.drawWebNodes(ctx);
+
+        // 10. Snip Particles & Ripple Shockwaves
+        this.drawEffects(ctx);
+
+        // 11. Precision Glowing Shears Indicator on Hovered Strand
+        if (this.hoveredEdge) {
+          this.drawShearsCursor(ctx, this.pointerWorld.x, this.pointerWorld.y);
+        }
+
+        ctx.restore();
+      }
+
+      drawForestSilhouettes(ctx, w, h) {
+        ctx.save();
+        const shift = this.tiltX * 14;
+        ctx.fillStyle = 'rgba(3, 10, 17, 0.65)';
+        // Left & Right framing silhouettes
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        ctx.lineTo(0, h * 0.15);
+        ctx.quadraticCurveTo(w * 0.08 + shift, h * 0.45, w * 0.04 + shift, h);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(w, h);
+        ctx.lineTo(w, h * 0.12);
+        ctx.quadraticCurveTo(w * 0.92 + shift, h * 0.48, w * 0.96 + shift, h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      drawFireflies(ctx) {
+        for (const f of this.fireflies) {
+          const pulse = 0.45 + 0.55 * Math.sin(this.time * 2.5 + f.phase);
+          ctx.fillStyle = `hsla(${f.hue}, 95%, 74%, ${pulse * 0.65})`;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      drawBranchAnchors(ctx) {
+        const pinned = this.physics.nodes.filter(n => n.pinned);
+        if (pinned.length < 2) return;
+
+        // Draw subtle rustic forest branch twigs holding each pinned anchor
+        for (const p of pinned) {
+          const pos = this.project25D(p.x, p.y, p.z || 8);
+          const dirX = Math.sign(pos.x || 1);
+          const dirY = pos.y < 0 ? -1 : 1;
+
+          ctx.strokeStyle = '#091824';
+          ctx.lineWidth = 7;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(pos.x, pos.y);
+          ctx.lineTo(pos.x + dirX * 95, pos.y + dirY * 65);
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(pos.x, pos.y);
+          ctx.lineTo(pos.x + dirX * 95, pos.y + dirY * 65);
+          ctx.stroke();
+        }
+      }
+
+      drawSpiders(ctx) {
+        for (const spider of this.physics.spiders) {
+          const pos = this.project25D(spider.x, spider.y, 4);
+          const bob = Math.sin(spider.legPhase) * 2.2;
+          const scalePop = 0.88 + spider.revealProgress * 0.22;
+
+          ctx.save();
+          ctx.translate(pos.x, pos.y + bob);
+          ctx.scale(scalePop, scalePop);
+
+          // Soft bioluminescent aura around spider (stronger when revealed)
+          const auraR = 36 + spider.revealProgress * 18;
+          const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, auraR);
+          aura.addColorStop(0, spider.revealed ? 'rgba(52, 211, 153, 0.42)' : 'rgba(56, 189, 248, 0.14)');
+          aura.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = aura;
+          ctx.beginPath();
+          ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 8 Expressive Animated Spider Legs
+          ctx.strokeStyle = spider.revealed ? '#38bdf8' : '#1e4e6e';
+          ctx.lineWidth = 3.2;
+          ctx.lineCap = 'round';
+          const legWave = Math.sin(spider.legPhase * 1.4) * (spider.revealed ? 5 : 1.5);
+
+          for (let side of [-1, 1]) {
+            for (let i = 0; i < 3; i++) {
+              const yOff = (i - 1) * 7;
+              const wave = (i % 2 === 0 ? 1 : -1) * legWave;
+              ctx.beginPath();
+              ctx.moveTo(side * 12, yOff);
+              ctx.quadraticCurveTo(
+                side * 25,
+                yOff - 8 + wave,
+                side * 27,
+                yOff + 10 - wave * 0.6
+              );
+              ctx.stroke();
+            }
+          }
+
+          // Fuzzy Spider Body
+          const bodyGrad = ctx.createRadialGradient(-4, -5, 3, 0, 0, 19);
+          bodyGrad.addColorStop(0, spider.revealed ? '#1e4f78' : '#112e47');
+          bodyGrad.addColorStop(1, '#091929');
+          ctx.fillStyle = bodyGrad;
+          ctx.beginPath();
+          ctx.arc(0, 0, 18, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = spider.revealed ? '#7dd3fc' : 'rgba(125, 211, 252, 0.35)';
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+
+          // Cute Little Silk Tuft on Head
+          ctx.strokeStyle = '#7dd3fc';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(-2, -17);
+          ctx.quadraticCurveTo(-5, -24, 1, -23);
+          ctx.stroke();
+
+          // Big Expressive Glowing Eyes
+          const eyeAlpha = spider.revealed ? 1.0 : 0.45;
+          ctx.fillStyle = `rgba(255, 255, 255, ${eyeAlpha})`;
+          if (spider.isBlinking) {
+            ctx.strokeStyle = `rgba(255, 255, 255, ${eyeAlpha})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-10, -2); ctx.lineTo(-3, -2);
+            ctx.moveTo(3, -2); ctx.lineTo(10, -2);
+            ctx.stroke();
+          } else {
+            ctx.beginPath();
+            ctx.arc(-6.5, -2, 4.6, 0, Math.PI * 2);
+            ctx.arc(6.5, -2, 4.6, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Pupils looking toward cursor slightly
+            const lookX = Math.max(-1.5, Math.min(1.5, (this.pointerWorld.x - pos.x) * 0.01));
+            const lookY = Math.max(-1.5, Math.min(1.5, (this.pointerWorld.y - pos.y) * 0.01));
+            ctx.fillStyle = '#061019';
+            ctx.beginPath();
+            ctx.arc(-6.5 + lookX, -2 + lookY, 2.2, 0, Math.PI * 2);
+            ctx.arc(6.5 + lookX, -2 + lookY, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Sparkle highlights
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(-7.3 + lookX, -3 + lookY, 0.9, 0, Math.PI * 2);
+            ctx.arc(5.7 + lookX, -3 + lookY, 0.9, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Cute Happy Mouth when Revealed
+          if (spider.revealed) {
+            ctx.strokeStyle = '#6ee7b7';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 4, 4.5, 0.15 * Math.PI, 0.85 * Math.PI);
+            ctx.stroke();
+          }
+
+          ctx.restore();
+        }
+      }
+
+      drawSilkCanopies(ctx) {
+        for (const canopy of this.physics.canopies) {
+          if (canopy.opacity <= 0.02) continue;
+          const [n1, n2, n3] = canopy.nodes.map(id => this.physics.nodeMap.get(id));
+          if (!n1 || !n2 || !n3) continue;
+
+          const activeSides = this.physics.countActiveTriangleSides(n1.id, n2.id, n3.id);
+          if (activeSides < 2) continue;
+
+          const p1 = this.project25D(n1.x, n1.y, n1.z || 18);
+          const p2 = this.project25D(n2.x, n2.y, n2.z || 18);
+          const p3 = this.project25D(n3.x, n3.y, n3.z || 18);
+
+          // Shimmering silk veil membrane that obscures the spider beneath it
+          const grad = ctx.createLinearGradient(p1.x, p1.y, p3.x, p3.y);
+          grad.addColorStop(0, `rgba(148, 210, 238, ${canopy.opacity * 0.72})`);
+          grad.addColorStop(0.5, `rgba(186, 230, 253, ${canopy.opacity * 0.88})`);
+          grad.addColorStop(1, `rgba(103, 182, 214, ${canopy.opacity * 0.72})`);
+
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.lineTo(p3.x, p3.y);
+          ctx.closePath();
+          ctx.fill();
+
+          // Internal woven silk cross-hatch pattern inside canopy
+          ctx.strokeStyle = `rgba(224, 242, 254, ${canopy.opacity * 0.45})`;
+          ctx.lineWidth = 1;
+          const cx = (p1.x + p2.x + p3.x) / 3;
+          const cy = (p1.y + p2.y + p3.y) / 3;
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y); ctx.lineTo(cx, cy);
+          ctx.moveTo(p2.x, p2.y); ctx.lineTo(cx, cy);
+          ctx.moveTo(p3.x, p3.y); ctx.lineTo(cx, cy);
+          ctx.stroke();
+        }
+      }
+
+      drawWebStrands(ctx) {
+        for (const edge of this.physics.edges) {
+          const na = this.physics.nodeMap.get(edge.a);
+          const nb = this.physics.nodeMap.get(edge.b);
+          const pa = this.project25D(na.x, na.y, na.z || 12);
+          const pb = this.project25D(nb.x, nb.y, nb.z || 12);
+
+          // Snipped retreating halves animation
+          if (edge.cut) {
+            if (edge.cutAnim > 0) {
+              const t = (1 - edge.cutAnim) * 0.42;
+              ctx.strokeStyle = `rgba(186, 230, 253, ${edge.cutAnim * 0.8})`;
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.moveTo(pa.x, pa.y);
+              ctx.lineTo(pa.x + (pb.x - pa.x) * (0.45 - t), pa.y + (pb.y - pa.y) * (0.45 - t) + (1 - edge.cutAnim) * 18);
+              ctx.moveTo(pb.x, pb.y);
+              ctx.lineTo(pb.x + (pa.x - pb.x) * (0.45 - t), pb.y + (pa.y - pb.y) * (0.45 - t) + (1 - edge.cutAnim) * 18);
+              ctx.stroke();
+            }
+            continue;
+          }
+
+          // Calculate natural sag & vibration wave
+          const dx = pb.x - pa.x;
+          const dy = pb.y - pa.y;
+          const dist = Math.max(1, Math.hypot(dx, dy));
+          const slack = Math.max(0, edge.restLength - dist);
+          const sag = Math.min(24, slack * 0.45 + 3.5);
+          const vibOffset = edge.vibration > 0 ? Math.sin(this.time * 48) * edge.vibration * 7 : 0;
+
+          const nx = -dy / dist;
+          const ny = dx / dist;
+          const ctrlX = (pa.x + pb.x) * 0.5 + nx * vibOffset;
+          const ctrlY = (pa.y + pb.y) * 0.5 + sag + ny * vibOffset;
+
+          // Color & Style per Strand Type
+          let strokeColor = 'rgba(186, 230, 253, 0.78)';
+          let glowColor = null;
+          let lineWidth = 2.2;
+
+          if (!edge.cuttable && !edge.locked) {
+            strokeColor = 'rgba(125, 211, 252, 0.35)';
+            lineWidth = 1.6;
+          } else if (edge.locked) {
+            strokeColor = 'rgba(52, 211, 153, 0.65)';
+            lineWidth = 3.0;
+          } else if (edge.type === 'golden') {
+            strokeColor = '#fbbf24';
+            glowColor = 'rgba(251, 191, 36, 0.55)';
+            lineWidth = 2.8;
+          } else if (edge.type === 'elastic') {
+            strokeColor = '#22d3ee';
+            glowColor = 'rgba(34, 211, 238, 0.5)';
+            lineWidth = 3.0;
+          } else if (edge.type === 'venom') {
+            strokeColor = '#e879f9';
+            glowColor = 'rgba(217, 70, 239, 0.5)';
+            lineWidth = 2.7;
+          } else if (edge.type === 'magic') {
+            strokeColor = '#34d399';
+            glowColor = 'rgba(52, 211, 153, 0.6)';
+            lineWidth = 2.9;
+          }
+
+          if (edge.hovered) {
+            strokeColor = '#ffffff';
+            glowColor = 'rgba(125, 211, 252, 0.9)';
+            lineWidth = 4.0;
+          }
+
+          ctx.save();
+          if (glowColor) {
+            ctx.shadowColor = glowColor;
+            ctx.shadowBlur = edge.hovered ? 16 : 10;
+          }
+
+          if (edge.locked) {
+            ctx.setLineDash([6, 5]);
+          } else if (edge.type === 'elastic') {
+            ctx.setLineDash([9, 3]);
+          }
+
+          ctx.strokeStyle = strokeColor;
+          ctx.lineWidth = lineWidth;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(pa.x, pa.y);
+          ctx.quadraticCurveTo(ctrlX, ctrlY, pb.x, pb.y);
+          ctx.stroke();
+
+          // Hint Highlight Pulse Ring
+          if (edge.hinted) {
+            const pulse = 0.5 + 0.5 * Math.sin(this.time * 6);
+            ctx.setLineDash([]);
+            ctx.strokeStyle = `rgba(251, 191, 36, ${0.55 + pulse * 0.45})`;
+            ctx.lineWidth = 6 + pulse * 4;
+            ctx.beginPath();
+            ctx.moveTo(pa.x, pa.y);
+            ctx.quadraticCurveTo(ctrlX, ctrlY, pb.x, pb.y);
+            ctx.stroke();
+          }
+
+          // Glistening Dew Drops on Strand
+          ctx.setLineDash([]);
+          ctx.shadowBlur = 0;
+          for (const t of edge.dewOffsets) {
+            const invT = 1 - t;
+            const dxPos = invT * invT * pa.x + 2 * invT * t * ctrlX + t * t * pb.x;
+            const dyPos = invT * invT * pa.y + 2 * invT * t * ctrlY + t * t * pb.y + 1.5;
+
+            ctx.fillStyle = 'rgba(224, 242, 254, 0.85)';
+            ctx.beginPath();
+            ctx.arc(dxPos, dyPos, edge.hovered ? 2.8 : 2.1, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Rune Glyph on Magic or Locked Strands
+          if (edge.type === 'magic' || edge.locked) {
+            const mx = 0.25 * pa.x + 0.5 * ctrlX + 0.25 * pb.x;
+            const my = 0.25 * pa.y + 0.5 * ctrlY + 0.25 * pb.y;
+            ctx.fillStyle = edge.locked ? '#064e3b' : '#10b981';
+            ctx.strokeStyle = '#6ee7b7';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(mx, my, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+
+          ctx.restore();
+        }
+      }
+
+      drawWebNodes(ctx) {
+        for (const node of this.physics.nodes) {
+          const pos = this.project25D(node.x, node.y, node.z || 12);
+          ctx.save();
+          if (node.pinned) {
+            // Glowing Anchor Knot
+            ctx.fillStyle = '#0c273b';
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y, 5.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          } else {
+            // Dew Intersection Bead
+            ctx.fillStyle = 'rgba(224, 242, 254, 0.9)';
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y, 3.0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      drawEffects(ctx) {
+        // Shockwave Ripples
+        for (const r of this.physics.ripples) {
+          ctx.save();
+          ctx.strokeStyle = r.color;
+          ctx.globalAlpha = Math.max(0, r.alpha);
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Silk & Dew Sparkle Particles
+        for (const p of this.physics.particles) {
+          ctx.save();
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      drawShearsCursor(ctx, x, y) {
+        ctx.save();
+        ctx.translate(x, y);
+        const snipAngle = 0.28 + Math.sin(this.time * 12) * 0.12;
+
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 12;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+
+        // Blade 1
+        ctx.save();
+        ctx.rotate(snipAngle);
+        ctx.beginPath();
+        ctx.moveTo(-10, 0);
+        ctx.lineTo(12, 0);
+        ctx.stroke();
+        ctx.restore();
+
+        // Blade 2
+        ctx.save();
+        ctx.rotate(-snipAngle);
+        ctx.beginPath();
+        ctx.moveTo(-10, 0);
+        ctx.lineTo(12, 0);
+        ctx.stroke();
+        ctx.restore();
+
+        // Pivot
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // ============================================================================
+    // 5. MAIN GAME CONTROLLER, SCORING & UI SYNC
+    // ============================================================================
+    class WebiGame {
+      constructor() {
+        this.canvas = document.getElementById('gameCanvas');
+        this.sound = new SoundEngine();
+        this.physics = new WebPhysicsEngine();
+        this.renderer = new Renderer25D(this.canvas, this.physics);
+
+        // Game State
+        this.mode = 'classic'; // 'classic' | 'daily' | 'timeattack' | 'kids'
+        this.currentLevelIdx = 0;
+        this.activeLevelData = null;
+        this.cutsUsed = 0;
+        this.goldenCutCount = 0;
+        this.venomPenalties = 0;
+        this.hintsUsed = 0;
+        this.undoStack = [];
+        this.levelCompleted = false;
+        this.isPlaying = false;
+
+        // Time Attack State
+        this.timeLeft = 45;
+        this.timerInterval = null;
+
+        // Persistent Save Data
+        this.saveData = this.loadSaveData();
+
+        // Achievements Definition
+        this.achievementsDef = [
+          { id: 'first_spider', icon: '🕷️', title: 'First Discovery', desc: 'Reveal your first hidden spider.' },
+          { id: 'perfectionist', icon: '⭐', title: 'Silk Surgeon', desc: 'Earn 3 stars on any level with 0 extra cuts.' },
+          { id: 'golden_touch', icon: '✨', title: 'Golden Touch', desc: 'Snip a glistening Golden strand.' },
+          { id: 'venom_dodger', icon: '🛡️', title: 'Antidote Master', desc: 'Clear a Venom level without cutting any Venom strand.' },
+          { id: 'daily_hero', icon: '🌙', title: 'Moonlit Explorer', desc: 'Complete today’s Daily Web challenge.' },
+          { id: 'web_master', icon: '👑', title: 'Master Weaver', desc: 'Earn at least 18 total stars across Classic levels.' }
+        ];
+
+        this.bindEvents();
+        this.renderer.resize();
+        this.updateMenuStats();
+
+        // Load background preview web behind Main Menu
+        this.physics.loadLevel(HANDCRAFTED_LEVELS[0]);
+
+        // Start animation loop on window load
+        this.lastTime = performance.now();
+        requestAnimationFrame((t) => this.loop(t));
+      }
+
+      loadSaveData() {
+        try {
+          const raw = localStorage.getItem('webi_save_v1');
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return {
+          starsByLevel: {},
+          totalScore: 0,
+          unlockedAchievements: []
+        };
+      }
+
+      persistSaveData() {
+        try {
+          localStorage.setItem('webi_save_v1', JSON.stringify(this.saveData));
+        } catch (e) {}
+        this.updateMenuStats();
+      }
+
+      unlockAchievement(id) {
+        if (!this.saveData.unlockedAchievements.includes(id)) {
+          this.saveData.unlockedAchievements.push(id);
+          const ach = this.achievementsDef.find(a => a.id === id);
+          if (ach) {
+            this.showToast(`Achievement Unlocked: ${ach.title}!`, ach.icon);
+          }
+          this.persistSaveData();
+        }
+      }
+
+      showToast(message, icon = '✨') {
+        const banner = document.getElementById('toastBanner');
+        document.getElementById('toastText').textContent = message;
+        document.getElementById('toastIcon').textContent = icon;
+        banner.classList.remove('opacity-0', '-translate-y-3');
+        banner.classList.add('opacity-100', 'translate-y-0');
+
+        clearTimeout(this.toastTimeout);
+        this.toastTimeout = setTimeout(() => {
+          banner.classList.remove('opacity-100', 'translate-y-0');
+          banner.classList.add('opacity-0', '-translate-y-3');
+        }, 2600);
+      }
+
+      startMode(mode, levelIndex = 0) {
+        this.sound.init();
+        this.mode = mode;
+        this.isPlaying = true;
+
+        document.getElementById('mainMenuOverlay').classList.add('hidden');
+        document.getElementById('levelSelectModal').classList.add('hidden');
+        document.getElementById('gameplayHUD').classList.remove('hidden');
+
+        clearInterval(this.timerInterval);
+        const timerBox = document.getElementById('hudTimerContainer');
+
+        if (mode === 'timeattack') {
+          this.timeLeft = 60;
+          timerBox.classList.remove('hidden');
+          timerBox.classList.add('flex');
+          this.updateTimerDisplay();
+          this.timerInterval = setInterval(() => {
+            if (!this.isPlaying || this.levelCompleted) return;
+            this.timeLeft--;
+            this.updateTimerDisplay();
+            if (this.timeLeft <= 0) {
+              clearInterval(this.timerInterval);
+              document.getElementById('timeUpModal').classList.remove('hidden');
+            }
+          }, 1000);
+        } else {
+          timerBox.classList.add('hidden');
+          timerBox.classList.remove('flex');
+        }
+
+        if (mode === 'daily') {
+          this.loadLevelObject(generateDailyLevel());
+        } else {
+          this.loadClassicLevel(levelIndex);
+        }
+      }
+
+      updateTimerDisplay() {
+        const el = document.getElementById('hudTimer');
+        el.textContent = `${this.timeLeft}s`;
+        if (this.timeLeft <= 10) {
+          el.classList.add('text-rose-400', 'animate-pulse');
+        } else {
+          el.classList.remove('text-rose-400', 'animate-pulse');
+        }
+      }
+
+      loadClassicLevel(idx) {
+        this.currentLevelIdx = idx % HANDCRAFTED_LEVELS.length;
+        const raw = HANDCRAFTED_LEVELS[this.currentLevelIdx];
+        const data = this.mode === 'kids' ? createKidsVariant(raw) : raw;
+        this.loadLevelObject(data);
+      }
+
+      loadLevelObject(levelData) {
+        this.activeLevelData = levelData;
+        this.cutsUsed = 0;
+        this.goldenCutCount = 0;
+        this.venomPenalties = 0;
+        this.hintsUsed = 0;
+        this.undoStack = [];
+        this.levelCompleted = false;
+
+        document.getElementById('levelCompleteModal').classList.add('hidden');
+        document.getElementById('timeUpModal').classList.add('hidden');
+
+        this.resetCamera();
+        this.physics.loadLevel(levelData);
+
+        // Update HUD Labels
+        const modeLabels = {
+          classic: 'CLASSIC',
+          daily: 'DAILY WEB',
+          timeattack: 'TIME ATTACK',
+          kids: 'WEBI KIDS'
+        };
+        document.getElementById('hudModeBadge').textContent = modeLabels[this.mode] || 'CLASSIC';
+        document.getElementById('hudLevelNum').textContent =
+          this.mode === 'daily' ? 'DAILY' : `LEVEL ${String(levelData.id).padStart(2, '0')}`;
+        document.getElementById('hudLevelTitle').textContent = levelData.title;
+        document.getElementById('hudObjectiveText').textContent = levelData.objective;
+        document.getElementById('hudOptimalCuts').textContent = levelData.optimalCuts;
+        document.getElementById('hudTotalScore').textContent = this.saveData.totalScore;
+
+        this.updateHUDMetrics();
+      }
+
+      updateHUDMetrics() {
+        document.getElementById('hudCutsUsed').textContent = this.cutsUsed;
+        document.getElementById('btnUndo').disabled = this.undoStack.length === 0 || this.levelCompleted;
+
+        // Calculate potential stars dynamically
+        const opt = this.activeLevelData.optimalCuts;
+        let stars = 3;
+        if (this.mode !== 'kids') {
+          if (this.cutsUsed > opt + 1) stars = 1;
+          else if (this.cutsUsed === opt + 1) stars = 2;
+        }
+
+        const starEls = document.querySelectorAll('#hudStars .star-icon');
+        starEls.forEach((el, idx) => {
+          if (idx < stars) {
+            el.textContent = '★';
+            el.className = 'star-icon text-amber-400 drop-shadow-[0_0_6px_rgba(251,191,36,0.6)]';
+          } else {
+            el.textContent = '☆';
+            el.className = 'star-icon text-sky-400/35';
+          }
+        });
+      }
+
+      handleStrandClick(edge) {
+        if (!this.isPlaying || this.levelCompleted || !edge || edge.cut || !edge.cuttable || edge.locked) return;
+
+        // Save undo state before cut
+        this.undoStack.push({
+          snapshot: this.physics.cloneSnapshot(),
+          cutsUsed: this.cutsUsed,
+          goldenCutCount: this.goldenCutCount,
+          venomPenalties: this.venomPenalties
+        });
+
+        const res = this.physics.cutEdge(edge.id);
+        if (!res) return;
+
+        // Clear any active hint highlights on this edge
+        edge.hinted = false;
+
+        this.cutsUsed++;
+        this.sound.playSnip(edge.type);
+
+        if (edge.type === 'golden') {
+          this.goldenCutCount++;
+          this.unlockAchievement('golden_touch');
+          this.showToast('Golden Silk Snipped! +50 Bonus Points', '✨');
+        } else if (edge.type === 'venom' && this.mode !== 'kids') {
+          this.venomPenalties++;
+          this.cutsUsed++; // +1 Cut penalty for snipping Venom strand!
+          this.showToast('Venom Strand! +1 Cut Penalty — Try cutting supporting anchors!', '☠️');
+        } else if (edge.type === 'magic') {
+          this.showToast('Magic Rune Activated! Sealed barrier dissolved!', '🌿');
+        } else if (edge.type === 'elastic') {
+          this.showToast('Elastic Recoil!', '⚡');
+        }
+
+        this.updateHUDMetrics();
+      }
+
+      undoLastCut() {
+        if (this.undoStack.length === 0 || this.levelCompleted) return;
+        const prev = this.undoStack.pop();
+        this.physics.restoreSnapshot(prev.snapshot);
+        this.cutsUsed = prev.cutsUsed;
+        this.goldenCutCount = prev.goldenCutCount;
+        this.venomPenalties = prev.venomPenalties;
+        this.sound.playUndo();
+        this.updateHUDMetrics();
+      }
+
+      triggerHint() {
+        if (this.levelCompleted || !this.activeLevelData) return;
+        this.hintsUsed++;
+        const hints = this.activeLevelData.hintEdgeIds || [];
+        let target = null;
+        for (const id of hints) {
+          const e = this.physics.edges.find(ed => ed.id === id && !ed.cut && ed.cuttable && !ed.locked);
+          if (e) { target = e; break; }
+        }
+        if (!target) {
+          target = this.physics.edges.find(ed => !ed.cut && ed.cuttable && !ed.locked && ed.type !== 'venom');
+        }
+
+        if (target) {
+          this.physics.edges.forEach(e => e.hinted = false);
+          target.hinted = true;
+          this.sound.playHoverPluck(0.8);
+          this.showToast('Try snipping the pulsing golden strand!', '💡');
+        }
+      }
+
+      onLevelComplete() {
+        if (this.levelCompleted) return;
+        this.levelCompleted = true;
+        this.sound.playVictoryFanfare();
+
+        const opt = this.activeLevelData.optimalCuts;
+        const actualCuts = Math.max(1, this.cutsUsed);
+        const efficiency = Math.min(100, Math.round((opt / actualCuts) * 100));
+
+        // Star calculation per PRD
+        let earnedStars = 3;
+        if (this.mode !== 'kids') {
+          if (this.cutsUsed > opt + 1) earnedStars = 1;
+          else if (this.cutsUsed === opt + 1) earnedStars = 2;
+        }
+
+        // PRD Scoring Breakdown
+        const baseReveal = 100;
+        const cutsSaved = Math.max(0, (opt + 2) - this.cutsUsed);
+        const cutsSavedPts = cutsSaved * 25;
+        const perfectPts = earnedStars === 3 ? 50 : 0;
+        const noHintPts = this.hintsUsed === 0 ? 20 : 0;
+        const goldenPts = this.goldenCutCount * 50;
+        const dailyPts = this.mode === 'daily' ? 100 : 0;
+        const roundTotal = baseReveal + cutsSavedPts + perfectPts + noHintPts + goldenPts + dailyPts;
+
+        // Save progress
+        this.saveData.totalScore += roundTotal;
+        if (this.mode === 'classic' || this.mode === 'kids') {
+          const prevStars = this.saveData.starsByLevel[this.activeLevelData.id] || 0;
+          if (earnedStars > prevStars) {
+            this.saveData.starsByLevel[this.activeLevelData.id] = earnedStars;
+          }
+        }
+        this.persistSaveData();
+
+        // Check Achievements
+        this.unlockAchievement('first_spider');
+        if (earnedStars === 3) this.unlockAchievement('perfectionist');
+        if (this.mode === 'daily') this.unlockAchievement('daily_hero');
+        const hasVenom = this.activeLevelData.edges.some(e => e.type === 'venom');
+        if (hasVenom && this.venomPenalties === 0) this.unlockAchievement('venom_dodger');
+        const totalStars = Object.values(this.saveData.starsByLevel).reduce((a, b) => a + b, 0);
+        if (totalStars >= 18) this.unlockAchievement('web_master');
+
+        // In Time Attack, grant bonus time and auto-advance quickly!
+        if (this.mode === 'timeattack') {
+          this.timeLeft += 12;
+          this.showToast(`+12s Time Bonus! Score +${roundTotal}`, '⏱️');
+          setTimeout(() => {
+            if (this.isPlaying && this.mode === 'timeattack') {
+              this.loadClassicLevel(this.currentLevelIdx + 1);
+            }
+          }, 1350);
+          return;
+        }
+
+        // Populate Level Complete Modal
+        document.getElementById('hudTotalScore').textContent = this.saveData.totalScore;
+        document.getElementById('completeTitle').textContent =
+          earnedStars === 3 ? 'Purr-fect Snip!' : earnedStars === 2 ? 'Great Job!' : 'Spider Found!';
+        document.getElementById('resOptimal').textContent = opt;
+        document.getElementById('resPlayerCuts').textContent = this.cutsUsed;
+        document.getElementById('resEfficiency').textContent = `${efficiency}%`;
+
+        const starsContainer = document.getElementById('completeStarsRow');
+        starsContainer.innerHTML = [1, 2, 3].map(s =>
+          s <= earnedStars
+            ? `<span class="text-amber-400 drop-shadow-[0_0_14px_rgba(251,191,36,0.85)]">★</span>`
+            : `<span class="text-sky-400/25">☆</span>`
+        ).join('');
+
+        const breakdown = [
+          { label: 'Spider Revealed', val: `+${baseReveal}` },
+          { label: 'Efficiency Bonus', val: `+${cutsSavedPts}` },
+          ...(perfectPts ? [{ label: 'Perfect Optimal Level', val: `+${perfectPts}`, highlight: true }] : []),
+          ...(noHintPts ? [{ label: 'No Hints Used', val: `+${noHintPts}` }] : []),
+          ...(goldenPts ? [{ label: 'Golden Silk Bonus', val: `+${goldenPts}`, highlight: true }] : []),
+          ...(dailyPts ? [{ label: 'Daily Challenge Bonus', val: `+${dailyPts}`, highlight: true }] : []),
+          { label: 'Total Round Score', val: `+${roundTotal} pts`, total: true }
+        ];
+
+        document.getElementById('scoreBreakdownList').innerHTML = breakdown.map(item => `
+          <div class="flex justify-between items-center ${item.total ? 'pt-2 mt-1 border-t border-sky-400/20 font-bold text-base text-emerald-300' : item.highlight ? 'text-amber-300 font-semibold' : 'text-sky-100/85'}">
+            <span>${item.label}</span>
+            <span>${item.val}</span>
+          </div>
+        `).join('');
+
+        setTimeout(() => {
+          document.getElementById('levelCompleteModal').classList.remove('hidden');
+        }, 700);
+      }
+
+      resetCamera() {
+        this.renderer.zoom = 1.0;
+        this.renderer.panX = 0;
+        this.renderer.panY = 0;
+        document.getElementById('btnCamReset').textContent = '100%';
+      }
+
+      adjustZoom(delta) {
+        this.renderer.zoom = Math.max(0.65, Math.min(1.85, this.renderer.zoom + delta));
+        document.getElementById('btnCamReset').textContent = `${Math.round(this.renderer.zoom * 100)}%`;
+      }
+
+      updateMenuStats() {
+        const totalStars = Object.values(this.saveData.starsByLevel).reduce((a, b) => a + b, 0);
+        const maxStars = HANDCRAFTED_LEVELS.length * 3;
+        document.getElementById('menuTotalStars').textContent = `${totalStars} / ${maxStars} ★`;
+        document.getElementById('menuTotalScore').textContent = this.saveData.totalScore;
+        document.getElementById('menuAchievementsCount').textContent =
+          `${this.saveData.unlockedAchievements.length} / ${this.achievementsDef.length}`;
+      }
+
+      openLevelSelect() {
+        const grid = document.getElementById('levelGridContainer');
+        grid.innerHTML = HANDCRAFTED_LEVELS.map((lvl, idx) => {
+          const stars = this.saveData.starsByLevel[lvl.id] || 0;
+          const starStr = [1, 2, 3].map(s =>
+            s <= stars ? '<span class="text-amber-400">★</span>' : '<span class="text-sky-400/25">☆</span>'
+          ).join('');
+
+          return `
+            <button data-lvl-idx="${idx}" class="level-card glass-pill btn-glow p-3.5 rounded-2xl text-left flex flex-col justify-between hover:border-sky-300/60">
+              <div class="flex items-center justify-between w-full">
+                <span class="font-display font-bold text-sm text-sky-300">LVL ${String(lvl.id).padStart(2, '0')}</span>
+                <span class="text-xs">${starStr}</span>
+              </div>
+              <div class="font-display font-semibold text-sm text-white mt-1.5 truncate">${lvl.title}</div>
+              <div class="text-[10px] text-sky-200/65 mt-0.5">${lvl.category} • Opt: ${lvl.optimalCuts}</div>
+            </button>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('.level-card').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.getAttribute('data-lvl-idx'), 10);
+            this.startMode(this.mode === 'kids' ? 'kids' : 'classic', idx);
+          });
+        });
+
+        document.getElementById('levelSelectModal').classList.remove('hidden');
+      }
+
+      openAchievements() {
+        const list = document.getElementById('achievementsList');
+        list.innerHTML = this.achievementsDef.map(ach => {
+          const unlocked = this.saveData.unlockedAchievements.includes(ach.id);
+          return `
+            <div class="glass-pill p-3.5 rounded-2xl flex items-center gap-3.5 ${unlocked ? 'border-amber-400/40 bg-amber-500/10' : 'opacity-60'}">
+              <div class="w-11 h-11 rounded-xl flex items-center justify-center text-2xl ${unlocked ? 'bg-amber-400/20' : 'bg-slate-900/70'}">
+                ${ach.icon}
+              </div>
+              <div class="flex-1">
+                <div class="font-display font-bold text-sm ${unlocked ? 'text-amber-200' : 'text-sky-200'}">${ach.title}</div>
+                <div class="text-xs text-sky-200/75">${ach.desc}</div>
+              </div>
+              <div class="text-xs font-bold uppercase px-2.5 py-1 rounded-full ${unlocked ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}">
+                ${unlocked ? 'Unlocked' : 'Locked'}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('achievementsModal').classList.remove('hidden');
+      }
+
+      returnToMainMenu() {
+        this.isPlaying = false;
+        clearInterval(this.timerInterval);
+        document.getElementById('gameplayHUD').classList.add('hidden');
+        document.getElementById('levelCompleteModal').classList.add('hidden');
+        document.getElementById('timeUpModal').classList.add('hidden');
+        document.getElementById('mainMenuOverlay').classList.remove('hidden');
+        this.updateMenuStats();
+      }
+
+      bindEvents() {
+        window.addEventListener('resize', () => this.renderer.resize());
+
+        // Pointer / Touch Interaction on Canvas (Snipping + Camera Pan + 2.5D Parallax)
+        let isDragging = false;
+        let dragStart = { x: 0, y: 0 };
+        let panStart = { x: 0, y: 0 };
+        let movedDistance = 0;
+
+        const updatePointer = (clientX, clientY) => {
+          const rect = this.canvas.getBoundingClientRect();
+          const sx = clientX - rect.left;
+          const sy = clientY - rect.top;
+          this.renderer.pointerScreen = { x: sx, y: sy };
+          this.renderer.pointerWorld = this.renderer.screenToWorld(sx, sy);
+
+          // Subtle 2.5D tilt toward pointer
+          this.renderer.targetTiltX = ((sx / rect.width) - 0.5) * 1.4;
+          this.renderer.targetTiltY = ((sy / rect.height) - 0.5) * 1.4;
+        };
+
+        this.canvas.addEventListener('pointerdown', (e) => {
+          this.sound.init();
+          updatePointer(e.clientX, e.clientY);
+          this.renderer.detectHoveredEdge();
+
+          isDragging = true;
+          movedDistance = 0;
+          dragStart = { x: e.clientX, y: e.clientY };
+          panStart = { x: this.renderer.panX, y: this.renderer.panY };
+        });
+
+        window.addEventListener('pointermove', (e) => {
+          const prevHover = this.renderer.hoveredEdge;
+          updatePointer(e.clientX, e.clientY);
+
+          if (this.isPlaying && this.renderer.hoveredEdge && this.renderer.hoveredEdge !== prevHover) {
+            this.sound.playHoverPluck(0.5);
+          }
+
+          if (isDragging) {
+            const dx = e.clientX - dragStart.x;
+            const dy = e.clientY - dragStart.y;
+            movedDistance = Math.hypot(dx, dy);
+
+            // Pan camera if dragging empty space
+            if (movedDistance > 10 && !this.renderer.hoveredEdge) {
+              this.renderer.panX = Math.max(-180, Math.min(180, panStart.x + dx));
+              this.renderer.panY = Math.max(-140, Math.min(140, panStart.y + dy));
+            }
+          }
+        });
+
+        window.addEventListener('pointerup', (e) => {
+          if (!isDragging) return;
+          isDragging = false;
+          updatePointer(e.clientX, e.clientY);
+          this.renderer.detectHoveredEdge();
+
+          // If tap/click was clean (not a long pan drag), snip hovered strand!
+          if (movedDistance < 14 && this.renderer.hoveredEdge) {
+            this.handleStrandClick(this.renderer.hoveredEdge);
+          }
+        });
+
+        // Mouse Wheel Zoom
+        this.canvas.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          this.adjustZoom(e.deltaY < 0 ? 0.1 : -0.1);
+        }, { passive: false });
+
+        // Main Menu Buttons
+        document.getElementById('btnPlayClassic').addEventListener('click', () => {
+          // Resume from first uncompleted level if available
+          let nextIdx = 0;
+          for (let i = 0; i < HANDCRAFTED_LEVELS.length; i++) {
+            if (!this.saveData.starsByLevel[HANDCRAFTED_LEVELS[i].id]) {
+              nextIdx = i;
+              break;
+            }
+          }
+          this.startMode('classic', nextIdx);
+        });
+
+        document.getElementById('btnModeDaily').addEventListener('click', () => this.startMode('daily'));
+        document.getElementById('btnModeTimeAttack').addEventListener('click', () => this.startMode('timeattack', 0));
+        document.getElementById('btnModeKids').addEventListener('click', () => this.startMode('kids', 0));
+        document.getElementById('btnOpenLevels').addEventListener('click', () => this.openLevelSelect());
+        document.getElementById('btnOpenAchievements').addEventListener('click', () => this.openAchievements());
+
+        // Modal Close Buttons
+        document.getElementById('btnCloseLevels').addEventListener('click', () => {
+          document.getElementById('levelSelectModal').classList.add('hidden');
+        });
+        document.getElementById('btnCloseAchievements').addEventListener('click', () => {
+          document.getElementById('achievementsModal').classList.add('hidden');
+        });
+
+        // HUD Controls
+        document.getElementById('btnBackMenu').addEventListener('click', () => this.returnToMainMenu());
+        document.getElementById('btnUndo').addEventListener('click', () => this.undoLastCut());
+        document.getElementById('btnResetLevel').addEventListener('click', () => {
+          if (this.mode === 'daily') this.loadLevelObject(generateDailyLevel());
+          else this.loadClassicLevel(this.currentLevelIdx);
+        });
+        document.getElementById('btnHint').addEventListener('click', () => this.triggerHint());
+        document.getElementById('btnLevelSelectInGame').addEventListener('click', () => this.openLevelSelect());
+
+        document.getElementById('btnZoomIn').addEventListener('click', () => this.adjustZoom(0.15));
+        document.getElementById('btnZoomOut').addEventListener('click', () => this.adjustZoom(-0.15));
+        document.getElementById('btnCamReset').addEventListener('click', () => this.resetCamera());
+
+        document.getElementById('btnAudioToggle').addEventListener('click', () => {
+          this.sound.init();
+          const muted = this.sound.toggleMute();
+          document.getElementById('iconSoundOn').classList.toggle('hidden', muted);
+          document.getElementById('iconSoundOff').classList.toggle('hidden', !muted);
+        });
+
+        // Level Complete Modal Actions
+        document.getElementById('btnReplayLevel').addEventListener('click', () => {
+          if (this.mode === 'daily') this.loadLevelObject(generateDailyLevel());
+          else this.loadClassicLevel(this.currentLevelIdx);
+        });
+
+        document.getElementById('btnNextLevel').addEventListener('click', () => {
+          if (this.mode === 'daily') {
+            this.startMode('classic', 0);
+          } else {
+            this.loadClassicLevel(this.currentLevelIdx + 1);
+          }
+        });
+
+        // Time Up Modal Actions
+        document.getElementById('btnTimeUpMenu').addEventListener('click', () => this.returnToMainMenu());
+        document.getElementById('btnTimeUpRetry').addEventListener('click', () => this.startMode('timeattack', 0));
+      }
+
+      loop(now) {
+        const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+        this.lastTime = now;
+
+        this.physics.stepPhysics(dt);
+        this.renderer.update(dt);
+        this.renderer.render();
+
+        if (this.isPlaying && !this.levelCompleted && this.physics.areAllSpidersRevealed()) {
+          this.onLevelComplete();
+        }
+
+        requestAnimationFrame((t) => this.loop(t));
+      }
+    }
+
+    // Boot WEBI on Window Load
+    window.onload = () => {
+      window.webiApp = new WebiGame();
+    };
+  </script>
+</body>
+</html>

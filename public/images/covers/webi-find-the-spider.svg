@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#141d16"/>
+      <stop offset="100%" stop-color="#243426"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="72%" cy="34%" r="55%">
+      <stop offset="0%" stop-color="#eab308" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#eab308" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <rect width="800" height="500" fill="url(#grid)"/>
+  <rect width="800" height="500" fill="url(#glow)"/>
+  <polygon points="560,75 675,140 675,255 560,320 445,255 445,140" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="2.5"/><polygon points="560,120 635,162 635,233 560,275 485,233 485,162" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2.5"/><line x1="560" y1="75" x2="560" y2="320" stroke="rgba(255,255,255,0.25)" stroke-width="2"/><line x1="445" y1="140" x2="675" y2="255" stroke="#eab308" stroke-width="4" stroke-dasharray="6 6"/><line x1="675" y1="140" x2="445" y2="255" stroke="rgba(255,255,255,0.25)" stroke-width="2"/><circle cx="560" cy="197" r="18" fill="#141210" stroke="#fde047" stroke-width="3"/><text x="115" y="190" fill="#fde047" font-family="monospace" font-size="28" font-weight="800">MINIMAL CUTS</text><text x="115" y="226" fill="rgba(255,255,255,0.6)" font-family="monospace" font-size="18">13 LEVELS · SILK &amp; VENOM</text>
+  <rect x="32" y="32" width="112" height="32" rx="16" fill="rgba(20,18,16,0.72)" stroke="#eab308" stroke-opacity="0.65"/>
+  <text x="88" y="53" text-anchor="middle" fill="#ffffff" font-family="monospace" font-size="14" font-weight="700" letter-spacing="2">XP-12</text>
+  <rect x="32" y="378" width="736" height="90" rx="18" fill="rgba(16,14,12,0.76)" stroke="rgba(255,255,255,0.12)"/>
+  <text x="56" y="410" fill="#fde047" font-family="monospace" font-size="13" font-weight="600" letter-spacing="2.5">2D CANVAS · GRAPH CUT LOGIC</text>
+  <text x="56" y="449" fill="#ffffff" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="34" font-weight="800" letter-spacing="0.5">WEBI — FIND THE SPIDER</text>
+</svg>

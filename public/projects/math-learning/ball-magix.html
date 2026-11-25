@@ -1,0 +1,1571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>BALL MAGIX – Interactive Mathematics Basketball Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chango&family=Fredoka:wght@400;600;700;800&family=Outfit:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Fredoka', 'Outfit', sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      overflow: hidden;
+      background-color: #0b1021;
+    }
+    .font-chango {
+      font-family: 'Chango', cursive, sans-serif;
+    }
+    .font-arcade {
+      font-family: 'Outfit', sans-serif;
+    }
+    /* CRT subtle scanline/arcade bloom */
+    .arcade-shadow {
+      text-shadow: 0 3px 0 #000, 0 0 14px rgba(255, 140, 0, 0.7);
+    }
+    .neon-border {
+      box-shadow: 0 0 15px rgba(255, 165, 0, 0.5), inset 0 0 15px rgba(255, 165, 0, 0.2);
+    }
+    .glow-gold {
+      filter: drop-shadow(0 0 10px #f59e0b);
+    }
+    /* Custom shake animation */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .shake-anim {
+      animation: shake 0.4s ease-in-out;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.6); opacity: 0; }
+      80% { transform: scale(1.08); opacity: 1; }
+      100% { transform: scale(1); }
+    }
+    .pop-anim {
+      animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+    @keyframes pulseFlame {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 6px #f97316); }
+      50% { transform: scale(1.15); filter: drop-shadow(0 0 14px #ef4444); }
+    }
+    .flame-streak {
+      animation: pulseFlame 1s infinite;
+    }
+  </style>
+</head>
+<body class="w-screen h-screen flex flex-col justify-between items-center relative select-none">
+
+  <!-- BACKGROUND GRADIENT & LIGHT BEAMS OVERLAY -->
+  <div class="absolute inset-0 pointer-events-none z-0 overflow-hidden">
+    <div class="absolute -top-32 left-1/4 w-96 h-[500px] bg-amber-400/10 blur-3xl rounded-full transform -rotate-12 pointer-events-none"></div>
+    <div class="absolute -top-32 right-1/4 w-96 h-[500px] bg-cyan-400/10 blur-3xl rounded-full transform rotate-12 pointer-events-none"></div>
+  </div>
+
+  <!-- TOP HUD -->
+  <header class="w-full max-w-6xl px-3 pt-2 pb-1 z-20 flex items-center justify-between gap-2">
+    <!-- Level & Stage Pill -->
+    <div class="flex items-center gap-2 bg-slate-900/85 backdrop-blur-md border-2 border-amber-500/50 rounded-2xl px-3 py-1.5 shadow-lg shadow-black/40">
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-amber-600 to-yellow-400 flex items-center justify-center text-slate-950 font-black text-lg shadow-md">
+        <span id="hud-level-num">1</span>
+      </div>
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-amber-300 font-bold leading-none">Level</div>
+        <div class="text-xs text-white font-extrabold flex items-center gap-1">
+          <span id="hud-level-name">Addition</span>
+          <span class="text-slate-400 text-[10px]" id="hud-round-indicator">(1/5)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Score Board -->
+    <div class="flex items-center gap-4 bg-slate-900/90 backdrop-blur-md border-2 border-orange-500/60 rounded-2xl px-5 py-1.5 shadow-xl shadow-orange-950/20">
+      <div class="text-center">
+        <div class="text-[10px] uppercase font-bold text-orange-400 tracking-wider">Score</div>
+        <div id="hud-score" class="text-2xl font-black text-white font-arcade tracking-tight arcade-shadow">0</div>
+      </div>
+
+      <!-- Streak Counter -->
+      <div id="streak-container" class="border-l border-slate-700/80 pl-3 flex items-center gap-1.5">
+        <div id="streak-icon" class="text-xl">🔥</div>
+        <div>
+          <div class="text-[10px] uppercase font-bold text-amber-300">Streak</div>
+          <div id="hud-streak" class="text-sm font-extrabold text-amber-400 leading-none">0x</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Timer & Lives & Audio -->
+    <div class="flex items-center gap-2">
+      <!-- Round Timer -->
+      <div class="bg-slate-900/85 backdrop-blur-md border border-slate-700 rounded-2xl px-3 py-1.5 flex items-center gap-2 text-white">
+        <span class="text-base text-amber-400">⏱️</span>
+        <div class="flex flex-col">
+          <span class="text-[9px] uppercase text-slate-400 font-bold">Time</span>
+          <span id="hud-timer" class="text-xs font-black font-mono">00:30</span>
+        </div>
+      </div>
+
+      <!-- Lives Hearts -->
+      <div class="bg-slate-900/85 backdrop-blur-md border border-slate-700 rounded-2xl px-3 py-1.5 flex items-center gap-1" id="lives-container">
+        <!-- Rendered in JS -->
+      </div>
+
+      <!-- Sound Toggle -->
+      <button id="btn-audio-toggle" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-white p-2 rounded-2xl border border-slate-600 transition" title="Toggle Sound">
+        🔊
+      </button>
+
+      <!-- Pause / Level Select Button -->
+      <button id="btn-level-menu" class="bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-black px-2.5 py-1.5 rounded-2xl border-2 border-amber-300 transition shadow-md text-xs">
+        LEVELS
+      </button>
+    </div>
+  </header>
+
+  <!-- GAME COURT CANVAS CONTAINER -->
+  <main class="w-full flex-1 max-w-6xl relative flex items-center justify-center p-1 overflow-hidden z-10">
+    <canvas id="gameCanvas" class="w-full h-full rounded-3xl border-4 border-slate-800/80 shadow-2xl bg-slate-950"></canvas>
+    
+    <!-- Floating floating score notification popups overlay -->
+    <div id="score-floaters-container" class="absolute inset-0 pointer-events-none"></div>
+
+    <!-- On-court "SWISH" or "FIRE" banner overlay -->
+    <div id="banner-notice" class="absolute top-1/4 pointer-events-none transform -translate-y-1/2 opacity-0 transition duration-300 flex flex-col items-center">
+      <div id="banner-text" class="text-4xl md:text-5xl font-black font-chango text-amber-400 drop-shadow-[0_4px_10px_rgba(0,0,0,0.9)] tracking-wider">
+        SWISH!
+      </div>
+      <div id="banner-sub" class="text-sm font-bold text-white bg-black/60 px-4 py-0.5 rounded-full mt-1">
+        +100 First Attempt Bonus
+      </div>
+    </div>
+  </main>
+
+  <!-- BOTTOM MATHEMATICS INTERACTION PANEL -->
+  <footer class="w-full max-w-4xl px-3 pb-3 pt-1 z-20">
+    <div id="math-card" class="relative bg-gradient-to-b from-slate-900/95 via-slate-900/90 to-slate-950/95 border-2 border-slate-700 rounded-3xl p-3 md:p-4 shadow-2xl backdrop-blur-xl transition-all duration-300">
+      
+      <!-- Top banner on card -->
+      <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center gap-2">
+          <span class="bg-orange-500/20 text-orange-400 border border-orange-500/40 text-[11px] font-black uppercase px-2.5 py-0.5 rounded-full" id="panel-category">
+            Basic Addition
+          </span>
+          <span class="text-xs text-slate-400 font-semibold hidden sm:inline">Mental Math Shootout</span>
+        </div>
+        <div id="panel-feedback" class="text-xs font-bold text-amber-400 flex items-center gap-1 transition-opacity opacity-0">
+          <span id="feedback-icon">✓</span> <span id="feedback-text">Nice shot!</span>
+        </div>
+      </div>
+
+      <!-- Main Input & Question Row -->
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+        <!-- Math Question Expression -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-xl">
+            🏀
+          </div>
+          <div class="flex flex-col">
+            <span class="text-[10px] uppercase font-bold text-slate-400">Calculate & Type:</span>
+            <div id="math-expression" class="text-3xl md:text-4xl font-black tracking-tight text-white font-arcade leading-none">
+              8 + 7 = ?
+            </div>
+          </div>
+        </div>
+
+        <!-- Answer Input Box & Shoot Button -->
+        <form id="answer-form" class="w-full sm:w-auto flex items-center gap-2" onsubmit="event.preventDefault(); window.submitAnswer();">
+          <div class="relative flex-1 sm:w-48">
+            <input 
+              type="text" 
+              inputmode="numeric" 
+              pattern="[0-9.-]*"
+              autocomplete="off"
+              id="math-input" 
+              placeholder="Your answer..."
+              class="w-full bg-slate-800/90 border-2 border-slate-600 focus:border-amber-400 focus:ring-4 focus:ring-amber-400/20 text-white font-black text-2xl px-4 py-2.5 rounded-2xl text-center outline-none transition-all placeholder:text-slate-500 placeholder:text-base font-arcade"
+            />
+            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs font-bold pointer-events-none hidden md:inline">ENTER ↵</span>
+          </div>
+
+          <button 
+            type="submit" 
+            id="btn-shoot"
+            class="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 active:scale-95 text-slate-950 font-black text-lg px-6 py-2.5 rounded-2xl border-2 border-amber-300 shadow-lg shadow-orange-600/30 transition-all flex items-center gap-1.5"
+          >
+            <span>SHOOT</span>
+            <span class="text-sm">🎯</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Quick Virtual Numeric Keyboard (for Touch/Mobile convenience) -->
+      <div class="mt-2.5 pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-center gap-1.5 md:hidden">
+        <button type="button" class="numpad-btn bg-slate-800 active:bg-amber-500 active:text-slate-950 text-white font-bold text-sm px-3 py-1.5 rounded-xl border border-slate-700" data-val="1">1</button>
+        <button type="button" class="numpad-btn bg-slate-800 active:bg-amber-500 active:text-slate-950 text-white font-bold text-sm px-3 py-1.5 rounded-xl border border-slate-700" data-val="2">2</button>
+        <button type="button" class="numpad-btn bg-slate-800 active:bg-amber-500 active:text-slate-950 text-white font-bold text-sm px-3 py-1.5 rounded-xl border border-slate-700" data-val="3">3</button>
+        <button type="button" class="numpad-btn bg-slate-800 active:bg-amber-500 active:text-slate-950 text-white font-bold text-sm px-3 py-1.5 rounded-xl border border-slate-700" data-val="4">4</button>
+        <button type="button" class="numpad-btn bg-slate-800 active:bg-amber-500 active:text-slate-950 text-white font-bold text-sm px-3 py-1.5 rounded-xl border border-slate-700" data-val="5">5</button>
+        <button type="button" class="numpad-btn bg-slate-800 active:bg-amber-500 active:text-slate-950 text-white font-bold text-sm px-3 py-1.5 rounded-xl border border-slate-700" data-val="6">6</button>
+        <button type="button" class="numpad-btn bg-slate-800 active:bg-amber-500 active:text-slate-950 text-white font-bold text-sm px-3 py-1.5 rounded-xl border border-slate-700" data-val="7">7</button>
+        <button type="button" class="numpad-btn bg-slate-800 active:bg-amber-500 active:text-slate-950 text-white font-bold text-sm px-3 py-1.5 rounded-xl border border-slate-700" data-val="8">8</button>
+        <button type="button" class="numpad-btn bg-slate-800 active:bg-amber-500 active:text-slate-950 text-white font-bold text-sm px-3 py-1.5 rounded-xl border border-slate-700" data-val="9">9</button>
+        <button type="button" class="numpad-btn bg-slate-800 active:bg-amber-500 active:text-slate-950 text-white font-bold text-sm px-3 py-1.5 rounded-xl border border-slate-700" data-val="0">0</button>
+        <button type="button" class="numpad-btn bg-slate-800 active:bg-amber-500 active:text-slate-950 text-white font-bold text-sm px-3 py-1.5 rounded-xl border border-slate-700" data-val="-">-</button>
+        <button type="button" class="numpad-btn bg-red-900/60 text-red-200 active:bg-red-600 font-bold text-sm px-3 py-1.5 rounded-xl border border-red-700" data-action="backspace">⌫</button>
+        <button type="button" class="numpad-btn bg-slate-800 text-slate-300 active:bg-slate-700 font-bold text-sm px-3 py-1.5 rounded-xl border border-slate-700" data-action="clear">C</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- MODAL: LEVEL SELECT & PROGRESS -->
+  <div id="modal-level-select" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border-2 border-amber-500/70 rounded-3xl max-w-xl w-full p-6 shadow-2xl relative">
+      <button id="btn-close-levels" class="absolute top-4 right-4 text-slate-400 hover:text-white bg-slate-800 p-2 rounded-full w-8 h-8 flex items-center justify-center font-black">
+        ✕
+      </button>
+
+      <div class="text-center mb-6">
+        <h2 class="text-3xl font-black text-amber-400 font-chango tracking-wide">SELECT LEVEL</h2>
+        <p class="text-xs text-slate-400 mt-1">Conquer all 10 grades of mathematical basketball wizardry!</p>
+      </div>
+
+      <!-- Level Grid (1 to 10) -->
+      <div id="levels-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-3 max-h-[60vh] overflow-y-auto p-1">
+        <!-- Rendered by JS -->
+      </div>
+
+      <div class="mt-6 flex justify-between items-center pt-4 border-t border-slate-800 text-xs text-slate-400">
+        <div>Total Stars: <span id="total-stars-count" class="text-amber-400 font-black">0 / 30</span> ⭐</div>
+        <button id="btn-reset-progress" class="text-red-400 hover:underline">Reset Progress</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: LEVEL COMPLETE -->
+  <div id="modal-level-complete" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="bg-gradient-to-b from-slate-900 to-slate-950 border-4 border-amber-400 rounded-3xl max-w-md w-full p-6 text-center shadow-2xl pop-anim">
+      <div class="text-5xl mb-2">🏆</div>
+      <h2 class="text-3xl font-black text-amber-400 font-chango mb-1">LEVEL COMPLETED!</h2>
+      <p id="level-complete-desc" class="text-sm text-slate-300 font-semibold mb-4">You dominated the court!</p>
+
+      <div class="bg-slate-800/80 rounded-2xl p-4 mb-4 border border-slate-700 flex justify-around items-center">
+        <div>
+          <div class="text-[10px] text-slate-400 uppercase font-bold">Round Score</div>
+          <div id="modal-round-score" class="text-2xl font-black text-white font-arcade">1,450</div>
+        </div>
+        <div class="border-l border-slate-700 pl-4">
+          <div class="text-[10px] text-slate-400 uppercase font-bold">Stars Earned</div>
+          <div id="modal-round-stars" class="text-2xl text-amber-400">⭐⭐⭐</div>
+        </div>
+      </div>
+
+      <div class="flex gap-3">
+        <button id="btn-replay-level" class="flex-1 bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-2xl border border-slate-600 transition">
+          Replay
+        </button>
+        <button id="btn-next-level" class="flex-1 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black py-3 rounded-2xl shadow-lg border border-amber-300 transition">
+          Next Level ➔
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: GAME OVER -->
+  <div id="modal-game-over" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="bg-gradient-to-b from-slate-900 to-slate-950 border-4 border-red-500 rounded-3xl max-w-md w-full p-6 text-center shadow-2xl pop-anim">
+      <div class="text-5xl mb-2">💔</div>
+      <h2 class="text-3xl font-black text-red-500 font-chango mb-1">GAME OVER</h2>
+      <p class="text-sm text-slate-300 font-semibold mb-4">Out of lives! Don't give up, practice makes perfect.</p>
+
+      <div class="bg-slate-800/80 rounded-2xl p-4 mb-5 border border-slate-700">
+        <div class="text-xs text-slate-400 uppercase font-bold">Final Score</div>
+        <div id="modal-gameover-score" class="text-3xl font-black text-amber-400 font-arcade">0</div>
+      </div>
+
+      <button id="btn-retry" class="w-full bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-400 hover:to-orange-400 text-white font-black py-3 rounded-2xl shadow-lg border border-red-400 transition">
+        Try Again 🔄
+      </button>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT GAME ENGINE -->
+  <script>
+    /**
+     * BALL MAGIX - Comprehensive Single-File Architecture
+     * Components:
+     * 1. AudioSynthesizer (Web Audio API procedural sound engine)
+     * 2. MathEngine (10 levels, distractors, validator)
+     * 3. VisualCourtRenderer (Canvas 2D arena, hoops, backboard, animated nets)
+     * 4. BallController (Parabolic arc physics, spin, flame trails, particles)
+     * 5. GameStateManager (Lives, streak, scoring, timer, rounds, persistence)
+     */
+
+    // --- 1. WEB AUDIO SYNTHESIZER ---
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+
+      playBounce() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(35, now + 0.12);
+        gain.gain.setValueAtTime(0.4, now);
+        gain.gain.linearRampToValueAtTime(0.01, now + 0.12);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.13);
+      }
+
+      playWhoosh() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        // White noise through bandpass
+        const bufferSize = this.ctx.sampleRate * 0.35;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(300, now);
+        filter.frequency.exponentialRampToValueAtTime(1200, now + 0.18);
+        filter.frequency.exponentialRampToValueAtTime(400, now + 0.35);
+        filter.Q.value = 3.0;
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.01, now);
+        gain.gain.linearRampToValueAtTime(0.3, now + 0.15);
+        gain.gain.linearRampToValueAtTime(0.01, now + 0.35);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+      }
+
+      playSwish() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        // Soft high-frequency net swish
+        const bufferSize = this.ctx.sampleRate * 0.25;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'highpass';
+        filter.frequency.setValueAtTime(2200, now);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.4, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.24);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+
+        // Harmonious ding
+        const osc = this.ctx.createOscillator();
+        const dingGain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(880, now);
+        osc.frequency.setValueAtTime(1320, now + 0.08);
+        dingGain.gain.setValueAtTime(0.18, now);
+        dingGain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+        osc.connect(dingGain);
+        dingGain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.4);
+      }
+
+      playClank() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(180, now);
+        osc.frequency.exponentialRampToValueAtTime(70, now + 0.15);
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      }
+
+      playCheer() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+          gain.gain.setValueAtTime(0.2, now + idx * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.5);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.08);
+          osc.stop(now + idx * 0.08 + 0.55);
+        });
+      }
+
+      playGameOver() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [400, 360, 320, 270].forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.15);
+          gain.gain.setValueAtTime(0.2, now + idx * 0.15);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.15 + 0.2);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.15);
+          osc.stop(now + idx * 0.15 + 0.22);
+        });
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    // --- 2. MATHEMATICAL ENGINE & 10 LEVEL CURRICULUM ---
+    const LEVEL_CONFIGS = [
+      { id: 1, name: "Basic Addition", hoops: 3, time: 30, topic: "Addition up to 30" },
+      { id: 2, name: "Basic Subtraction", hoops: 3, time: 30, topic: "Subtraction within 50" },
+      { id: 3, name: "Multiplication Tables", hoops: 3, time: 30, topic: "Tables 2 to 12" },
+      { id: 4, name: "Clean Division", hoops: 3, time: 35, topic: "Even divisions" },
+      { id: 5, name: "Mixed Operations", hoops: 4, time: 35, topic: "Add, Sub, Mult combined" },
+      { id: 6, name: "Fractions & Parts", hoops: 4, time: 40, topic: "Simple fraction values & halves" },
+      { id: 7, name: "Percentages & Decimals", hoops: 4, time: 40, topic: "10%, 25%, 50% & decimal math" },
+      { id: 8, name: "Squares & Powers", hoops: 4, time: 40, topic: "n² and square roots" },
+      { id: 9, name: "Linear Equations", hoops: 4, time: 45, topic: "Solve for x" },
+      { id: 10, name: "Master Championship", hoops: 4, time: 35, topic: "Rapid expert mental math" }
+    ];
+
+    class MathQuestionGenerator {
+      static generate(levelId) {
+        let expression = "";
+        let answer = 0;
+        let distractors = [];
+
+        switch (levelId) {
+          case 1: { // Addition
+            const a = Math.floor(Math.random() * 20) + 3;
+            const b = Math.floor(Math.random() * 20) + 2;
+            expression = `${a} + ${b} = ?`;
+            answer = a + b;
+            distractors = [answer + 2, answer - 2, answer + 10, answer - 1];
+            break;
+          }
+          case 2: { // Subtraction
+            const a = Math.floor(Math.random() * 35) + 15;
+            const b = Math.floor(Math.random() * (a - 3)) + 2;
+            expression = `${a} - ${b} = ?`;
+            answer = a - b;
+            distractors = [answer + 2, answer - 2, answer + 5, answer + 10];
+            break;
+          }
+          case 3: { // Multiplication
+            const a = Math.floor(Math.random() * 11) + 2;
+            const b = Math.floor(Math.random() * 11) + 2;
+            expression = `${a} × ${b} = ?`;
+            answer = a * b;
+            distractors = [answer + a, answer - b, answer + 10, answer - 4];
+            break;
+          }
+          case 4: { // Division
+            const b = Math.floor(Math.random() * 9) + 2;
+            const mult = Math.floor(Math.random() * 12) + 2;
+            const a = b * mult;
+            expression = `${a} ÷ ${b} = ?`;
+            answer = mult;
+            distractors = [answer + 1, answer - 1, answer + 2, answer + 3];
+            break;
+          }
+          case 5: { // Mixed
+            const type = Math.floor(Math.random() * 3);
+            if (type === 0) {
+              const a = Math.floor(Math.random() * 8) + 2;
+              const b = Math.floor(Math.random() * 6) + 2;
+              const c = Math.floor(Math.random() * 10) + 1;
+              expression = `(${a} × ${b}) + ${c} = ?`;
+              answer = a * b + c;
+            } else if (type === 1) {
+              const a = Math.floor(Math.random() * 30) + 10;
+              const b = Math.floor(Math.random() * 15) + 5;
+              const c = Math.floor(Math.random() * 8) + 2;
+              expression = `${a} - ${b} + ${c} = ?`;
+              answer = a - b + c;
+            } else {
+              const a = Math.floor(Math.random() * 6) + 3;
+              const b = Math.floor(Math.random() * 5) + 2;
+              const c = Math.floor(Math.random() * 10) + 2;
+              expression = `${a} × ${b} - ${c} = ?`;
+              answer = a * b - c;
+            }
+            distractors = [answer + 3, answer - 3, answer + 10, answer - 5];
+            break;
+          }
+          case 6: { // Fractions
+            const whole = (Math.floor(Math.random() * 8) + 2) * 4;
+            const fractionType = Math.floor(Math.random() * 3);
+            if (fractionType === 0) {
+              expression = `1/2 of ${whole} = ?`;
+              answer = whole / 2;
+            } else if (fractionType === 1) {
+              expression = `1/4 of ${whole} = ?`;
+              answer = whole / 4;
+            } else {
+              expression = `3/4 of ${whole} = ?`;
+              answer = (whole / 4) * 3;
+            }
+            distractors = [answer + 2, answer - 2, answer * 2, Math.max(1, answer - 4)];
+            break;
+          }
+          case 7: { // Percentages
+            const base = (Math.floor(Math.random() * 9) + 1) * 20; // 20, 40, 60, ...
+            const p = [10, 25, 50][Math.floor(Math.random() * 3)];
+            expression = `${p}% of ${base} = ?`;
+            answer = (p / 100) * base;
+            distractors = [answer + 5, answer - 5, answer * 2, Math.max(1, answer - 2)];
+            break;
+          }
+          case 8: { // Squares & Roots
+            const isRoot = Math.random() > 0.5;
+            if (isRoot) {
+              const root = Math.floor(Math.random() * 12) + 2;
+              expression = `√${root * root} = ?`;
+              answer = root;
+            } else {
+              const val = Math.floor(Math.random() * 11) + 2;
+              expression = `${val}² = ?`;
+              answer = val * val;
+            }
+            distractors = [answer + 2, answer - 2, answer + 10, answer * 2];
+            break;
+          }
+          case 9: { // Linear equations
+            const x = Math.floor(Math.random() * 12) + 1;
+            const m = Math.floor(Math.random() * 5) + 2;
+            const b = Math.floor(Math.random() * 15) + 3;
+            const total = m * x + b;
+            expression = `${m}x + ${b} = ${total},  x = ?`;
+            answer = x;
+            distractors = [x + 1, x - 1, x + 2, x + 3];
+            break;
+          }
+          case 10: default: { // Championship
+            const a = Math.floor(Math.random() * 15) + 5;
+            const b = Math.floor(Math.random() * 8) + 3;
+            const c = Math.floor(Math.random() * 20) + 10;
+            expression = `${a} × ${b} - ${c} = ?`;
+            answer = a * b - c;
+            distractors = [answer + 4, answer - 4, answer + 10, answer - 10];
+            break;
+          }
+        }
+
+        // Clean distractors: ensure uniqueness, valid numbers, distinct from answer
+        const cleanSet = new Set([answer]);
+        const finalOptions = [answer];
+        
+        for (const dist of distractors) {
+          const rounded = Math.round(dist);
+          if (!cleanSet.has(rounded) && rounded >= 0) {
+            cleanSet.add(rounded);
+            finalOptions.push(rounded);
+          }
+        }
+
+        // Fill up to hoop count if needed
+        const hoopCount = LEVEL_CONFIGS[levelId - 1].hoops;
+        let offset = 1;
+        while (finalOptions.length < hoopCount) {
+          const candidate = answer + (offset % 2 === 0 ? offset : -offset);
+          if (candidate >= 0 && !cleanSet.has(candidate)) {
+            cleanSet.add(candidate);
+            finalOptions.push(candidate);
+          }
+          offset++;
+        }
+
+        // Trim and shuffle options
+        const shuffled = finalOptions.slice(0, hoopCount).sort(() => Math.random() - 0.5);
+
+        return {
+          levelId,
+          expression,
+          answer,
+          options: shuffled
+        };
+      }
+    }
+
+    // --- 3. GAME STATE MANAGEMENT ---
+    const STATE = {
+      level: 1,
+      round: 1,
+      maxRounds: 5,
+      score: 0,
+      streak: 0,
+      lives: 5,
+      maxLives: 5,
+      timeLeft: 30,
+      timerActive: false,
+      isShooting: false,
+      firstAttempt: true,
+      currentQuestion: null,
+      savedProgress: {
+        unlockedLevel: 1,
+        highScores: {},
+        stars: {}
+      }
+    };
+
+    // Load progress from LocalStorage
+    try {
+      const stored = localStorage.getItem('ball_magix_progress');
+      if (stored) {
+        STATE.savedProgress = Object.assign(STATE.savedProgress, JSON.parse(stored));
+      }
+    } catch (e) {
+      console.warn("Storage not available", e);
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem('ball_magix_progress', JSON.stringify(STATE.savedProgress));
+      } catch (e) {}
+    }
+
+    // --- 4. CANVAS VISUALS, HOOPS, BASKETBALL & PHYSICS ---
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Display scale & responsive resizing
+    let width = 0;
+    let height = 0;
+
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      width = rect.width;
+      height = rect.height;
+      canvas.width = width * window.devicePixelRatio;
+      canvas.height = height * window.devicePixelRatio;
+      ctx.resetTransform();
+      ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+      recalcHoopPositions();
+      resetBallPosition();
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // Ball object
+    const ball = {
+      x: 0,
+      y: 0,
+      startX: 0,
+      startY: 0,
+      targetX: 0,
+      targetY: 0,
+      radius: 26,
+      rotation: 0,
+      rotationSpeed: 0,
+      progress: 0, // 0 to 1 along flight
+      flightDuration: 65, // frames
+      currentFrame: 0,
+      inFlight: false,
+      targetHoopIndex: -1,
+      trail: [],
+      scoreTriggered: false
+    };
+
+    // Net animations
+    const hoops = [];
+    const particles = [];
+    const floatTexts = [];
+
+    function recalcHoopPositions() {
+      hoops.length = 0;
+      if (!STATE.currentQuestion) return;
+
+      const count = STATE.currentQuestion.options.length;
+      // Arrange hoops horizontally across the top section of the court
+      const margin = width * 0.12;
+      const usableWidth = width - margin * 2;
+      const spacing = usableWidth / (count - 1 || 1);
+      const hoopY = height * 0.28;
+
+      for (let i = 0; i < count; i++) {
+        const x = count === 1 ? width / 2 : margin + i * spacing;
+        hoops.push({
+          index: i,
+          x: x,
+          y: hoopY,
+          rimWidth: Math.min(84, width * 0.13),
+          rimHeight: 18,
+          value: STATE.currentQuestion.options[i],
+          netStretch: 0,
+          netOffset: 0,
+          vibrate: 0,
+          isTarget: false,
+          isCorrect: STATE.currentQuestion.options[i] === STATE.currentQuestion.answer
+        });
+      }
+    }
+
+    function resetBallPosition() {
+      ball.x = width / 2;
+      ball.y = height * 0.86;
+      ball.startX = ball.x;
+      ball.startY = ball.y;
+      ball.progress = 0;
+      ball.inFlight = false;
+      ball.scoreTriggered = false;
+      ball.trail = [];
+    }
+
+    // Spawn celebration particle sparks
+    function spawnParticles(x, y, count = 25, isFire = false) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 6 + 2;
+        particles.push({
+          x: x,
+          y: y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - (isFire ? 2 : 1),
+          size: Math.random() * 5 + 3,
+          color: isFire 
+            ? (Math.random() > 0.5 ? '#f97316' : '#ef4444') 
+            : (Math.random() > 0.5 ? '#facc15' : '#38bdf8'),
+          life: 1,
+          decay: Math.random() * 0.03 + 0.02
+        });
+      }
+    }
+
+    // Floating score animation
+    function addFloatText(text, x, y, color = '#facc15') {
+      floatTexts.push({
+        text,
+        x,
+        y,
+        vy: -2,
+        alpha: 1,
+        color
+      });
+    }
+
+    // DRAWING: COURT BACKGROUND (Arcade Wooden Parquet Floor & Arena Mesh Backing)
+    function drawCourt() {
+      // 1. Arena Sky / Wall
+      const wallGrad = ctx.createLinearGradient(0, 0, 0, height * 0.45);
+      wallGrad.addColorStop(0, '#090d16');
+      wallGrad.addColorStop(0.6, '#131e36');
+      wallGrad.addColorStop(1, '#1e293b');
+      ctx.fillStyle = wallGrad;
+      ctx.fillRect(0, 0, width, height * 0.45);
+
+      // Arena chainlink fence & support bars (matches visual reference)
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+      ctx.lineWidth = 1;
+      const step = 20;
+      for (let x = -height * 0.45; x < width + height * 0.45; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x + height * 0.45, height * 0.45);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x, height * 0.45);
+        ctx.lineTo(x + height * 0.45, 0);
+        ctx.stroke();
+      }
+
+      // Horizontal arena blue padded barrier
+      const barrierY = height * 0.42;
+      const barrierH = height * 0.08;
+      const barrierGrad = ctx.createLinearGradient(0, barrierY, 0, barrierY + barrierH);
+      barrierGrad.addColorStop(0, '#1e3a8a');
+      barrierGrad.addColorStop(1, '#0f172a');
+      ctx.fillStyle = barrierGrad;
+      ctx.fillRect(0, barrierY, width, barrierH);
+
+      // Barrier branding text
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+      ctx.font = '900 16px Outfit, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('BALL MAGIX ARCADE CHAMPIONSHIP', width / 2, barrierY + barrierH * 0.65);
+
+      // 2. Hardwood Basketball Floor with Perspective
+      const floorY = height * 0.48;
+      const floorGrad = ctx.createLinearGradient(0, floorY, 0, height);
+      floorGrad.addColorStop(0, '#c27b38');
+      floorGrad.addColorStop(0.3, '#d97706');
+      floorGrad.addColorStop(1, '#92400e');
+      ctx.fillStyle = floorGrad;
+      ctx.fillRect(0, floorY, width, height - floorY);
+
+      // Parquet floor wood grain boards
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.1)';
+      ctx.lineWidth = 2;
+      const boardWidth = width / 14;
+      for (let i = 0; i < 15; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * boardWidth, floorY);
+        ctx.lineTo(i * boardWidth + (i - 7) * 15, height);
+        ctx.stroke();
+      }
+
+      // Basketball key markings (Paint zone & Three-point arc)
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = 3;
+
+      // Key paint box
+      const keyW = width * 0.4;
+      ctx.strokeRect((width - keyW) / 2, floorY, keyW, height * 0.28);
+
+      // Free throw circle
+      ctx.beginPath();
+      ctx.ellipse(width / 2, floorY + height * 0.28, width * 0.16, height * 0.07, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Top arc near ball shooting position
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.6)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(width / 2, height * 0.86, width * 0.22, height * 0.08, 0, 0, Math.PI);
+      ctx.stroke();
+    }
+
+    // DRAWING: HOOPS WITH BACKBOARDS & NETS
+    function drawHoops() {
+      hoops.forEach((hoop, i) => {
+        ctx.save();
+        ctx.translate(hoop.x + (hoop.vibrate > 0 ? (Math.random() - 0.5) * 6 : 0), hoop.y);
+
+        // 1. Support Pole
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(-6, 0, 12, height * 0.2);
+
+        // 2. Backboard (Modern acrylic with orange border)
+        const bw = hoop.rimWidth * 1.55;
+        const bh = hoop.rimWidth * 1.05;
+        const bx = -bw / 2;
+        const by = -bh * 0.85;
+
+        // Drop shadow for backboard
+        ctx.shadowColor = 'rgba(0,0,0,0.5)';
+        ctx.shadowBlur = 10;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, bh, 8);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // Inner target box on backboard
+        ctx.strokeStyle = '#ea580c';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(bx + 4, by + 4, bw - 8, bh - 8);
+
+        const innerBoxW = bw * 0.45;
+        const innerBoxH = bh * 0.4;
+        ctx.strokeRect(-innerBoxW / 2, -innerBoxH * 0.8, innerBoxW, innerBoxH);
+
+        // 3. Back of the rim connector
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(-10, -5, 20, 8);
+
+        // 4. White Mesh Net (Animated mesh dynamics)
+        const netTopW = hoop.rimWidth * 0.85;
+        const netBottomW = hoop.rimWidth * 0.45;
+        const netHeight = 44 + hoop.netStretch;
+        const netSwing = hoop.netOffset;
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+
+        // Net vertical cord lines
+        const cords = 6;
+        for (let c = 0; c <= cords; c++) {
+          const topX = -netTopW / 2 + (netTopW / cords) * c;
+          const botX = -netBottomW / 2 + (netBottomW / cords) * c + netSwing;
+          ctx.moveTo(topX, 2);
+          ctx.quadraticCurveTo(topX + netSwing * 0.5, netHeight * 0.5, botX, netHeight);
+        }
+
+        // Net cross diamonds
+        const rings = 4;
+        for (let r = 1; r <= rings; r++) {
+          const ry = (netHeight / rings) * r;
+          const currW = netTopW - (netTopW - netBottomW) * (r / rings);
+          ctx.moveTo(-currW / 2 + netSwing * (r / rings), ry);
+          ctx.lineTo(currW / 2 + netSwing * (r / rings), ry);
+        }
+        ctx.stroke();
+
+        // 5. Front Metallic Orange Rim
+        ctx.strokeStyle = '#f97316';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, hoop.rimWidth / 2, hoop.rimHeight / 2, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 6. Answer Value Badge Attached Below Hoop
+        const badgeY = 60 + hoop.netStretch;
+        const isHot = hoop.isTarget;
+
+        // Badge pill
+        ctx.fillStyle = isHot ? '#f59e0b' : '#0f172a';
+        ctx.strokeStyle = isHot ? '#ffffff' : '#38bdf8';
+        ctx.lineWidth = isHot ? 3 : 2;
+        ctx.beginPath();
+        const badgeW = Math.max(68, hoop.rimWidth * 0.9);
+        const badgeH = 34;
+        ctx.roundRect(-badgeW / 2, badgeY, badgeW, badgeH, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        // Hoop answer number text
+        ctx.fillStyle = isHot ? '#020617' : '#f8fafc';
+        ctx.font = '900 20px Outfit, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(hoop.value, 0, badgeY + badgeH / 2);
+
+        // Hoop identifier tag
+        ctx.fillStyle = 'rgba(255,255,255,0.7)';
+        ctx.font = '700 9px Outfit, sans-serif';
+        ctx.fillText(`HOOP ${i + 1}`, 0, badgeY + badgeH + 11);
+
+        ctx.restore();
+
+        // Net animation spring back to rest
+        if (hoop.netStretch > 0) hoop.netStretch *= 0.88;
+        if (Math.abs(hoop.netOffset) > 0.1) hoop.netOffset *= 0.86;
+        if (hoop.vibrate > 0) hoop.vibrate--;
+      });
+    }
+
+    // DRAWING: BASKETBALL WITH TEXTURE, LIGHTING & GROOVES
+    function drawBasketball(x, y, radius, angle, isShooting) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Floor Drop Shadow if resting or near ground
+      const groundY = height * 0.86;
+      const heightAboveGround = Math.max(0, groundY - y);
+      const shadowScale = Math.max(0.2, 1 - heightAboveGround / 350);
+
+      ctx.save();
+      ctx.translate(0, heightAboveGround);
+      ctx.fillStyle = `rgba(0, 0, 0, ${0.45 * shadowScale})`;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, radius * 1.1 * shadowScale, radius * 0.35 * shadowScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Flame streak trail when on 3x or higher streak
+      if (STATE.streak >= 3 && isShooting) {
+        ctx.shadowColor = '#f97316';
+        ctx.shadowBlur = 25;
+      }
+
+      ctx.rotate(angle);
+
+      // Ball Base Radial Gradient (3D Shading)
+      const grad = ctx.createRadialGradient(-radius * 0.35, -radius * 0.35, radius * 0.15, 0, 0, radius);
+      grad.addColorStop(0, '#fb923c'); // Bright warm orange highlight
+      grad.addColorStop(0.65, '#ea580c'); // Classic rubber orange
+      grad.addColorStop(1, '#9a3412'); // Deep shadow edge
+      ctx.fillStyle = grad;
+
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Basketball Black Grooves / Ribs
+      ctx.strokeStyle = '#26140b';
+      ctx.lineWidth = radius * 0.09;
+      ctx.lineCap = 'round';
+
+      // Horizontal main groove
+      ctx.beginPath();
+      ctx.moveTo(-radius, 0);
+      ctx.lineTo(radius, 0);
+      ctx.stroke();
+
+      // Vertical main groove
+      ctx.beginPath();
+      ctx.moveTo(0, -radius);
+      ctx.lineTo(0, radius);
+      ctx.stroke();
+
+      // Curved side seam ribs
+      ctx.beginPath();
+      ctx.arc(-radius * 0.65, 0, radius * 0.85, -Math.PI * 0.38, Math.PI * 0.38);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(radius * 0.65, 0, radius * 0.85, Math.PI * 0.62, Math.PI * 1.38);
+      ctx.stroke();
+
+      // Specular shine dot
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.beginPath();
+      ctx.arc(-radius * 0.35, -radius * 0.35, radius * 0.18, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    // UPDATE: BALL PARABOLIC SHOT FLIGHT
+    function updateBallPhysics() {
+      if (!ball.inFlight) return;
+
+      ball.currentFrame++;
+      ball.progress = ball.currentFrame / ball.flightDuration;
+
+      // Parabolic flight trajectory
+      // Linear interpolation for X
+      ball.x = ball.startX + (ball.targetX - ball.startX) * ball.progress;
+
+      // Parabola arc: base linear Y + negative quadratic offset for arc peak
+      const linearY = ball.startY + (ball.targetY - ball.startY) * ball.progress;
+      const arcHeight = Math.max(120, height * 0.35);
+      const arcPeak = -Math.sin(ball.progress * Math.PI) * arcHeight;
+      ball.y = linearY + arcPeak;
+
+      // Ball rotation & scale effect for 2.5D depth
+      ball.rotation += ball.rotationSpeed;
+      const scaleProg = 1 - 0.28 * Math.sin(ball.progress * Math.PI);
+      const currentRadius = ball.radius * scaleProg;
+
+      // Trail particles
+      ball.trail.push({ x: ball.x, y: ball.y, radius: currentRadius * 0.6, alpha: 0.7 });
+      if (ball.trail.length > 10) ball.trail.shift();
+
+      // Check arrival at hoop (when entering rim downward)
+      if (ball.progress >= 0.88 && !ball.scoreTriggered) {
+        ball.scoreTriggered = true;
+        const targetHoop = hoops[ball.targetHoopIndex];
+        if (targetHoop) {
+          targetHoop.netStretch = 28;
+          targetHoop.netOffset = (ball.targetX - ball.startX) * 0.05;
+          targetHoop.vibrate = 10;
+        }
+
+        sound.playSwish();
+        spawnParticles(ball.targetX, ball.targetY + 15, 30, STATE.streak >= 3);
+        showBanner("SWISH!", "+100 BASKET");
+      }
+
+      // Shot completed
+      if (ball.progress >= 1.0) {
+        ball.inFlight = false;
+        STATE.isShooting = false;
+        onShotConcluded();
+      }
+    }
+
+    // UPDATE: PARTICLES & FLOATING NUMBERS
+    function updateEffects() {
+      // Ball Trail
+      for (let i = ball.trail.length - 1; i >= 0; i--) {
+        const t = ball.trail[i];
+        t.alpha -= 0.05;
+        if (t.alpha <= 0) {
+          ball.trail.splice(i, 1);
+          continue;
+        }
+        ctx.fillStyle = STATE.streak >= 3 
+          ? `rgba(249, 115, 22, ${t.alpha})` 
+          : `rgba(255, 180, 50, ${t.alpha * 0.4})`;
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, t.radius * (1 - i / 12), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Spark particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.18; // gravity
+        p.life -= p.decay;
+
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = p.life;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      // Floating score texts
+      for (let i = floatTexts.length - 1; i >= 0; i--) {
+        const ft = floatTexts[i];
+        ft.y += ft.vy;
+        ft.alpha -= 0.02;
+
+        if (ft.alpha <= 0) {
+          floatTexts.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.fillStyle = ft.color;
+        ctx.globalAlpha = ft.alpha;
+        ctx.font = '900 24px Chango, Outfit, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.shadowColor = 'rgba(0,0,0,0.8)';
+        ctx.shadowBlur = 8;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      }
+    }
+
+    // MAIN GAME RENDER LOOP
+    function renderLoop() {
+      ctx.clearRect(0, 0, width, height);
+
+      drawCourt();
+      drawHoops();
+      updateBallPhysics();
+      updateEffects();
+
+      // Draw active basketball
+      const currentRadius = ball.inFlight 
+        ? ball.radius * (1 - 0.28 * Math.sin(ball.progress * Math.PI))
+        : ball.radius;
+      drawBasketball(ball.x, ball.y, currentRadius, ball.rotation, ball.inFlight);
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    // --- 5. GAME RULES, ACTIONS, AND HUD UPDATES ---
+
+    function updateHUD() {
+      const cfg = LEVEL_CONFIGS[STATE.level - 1];
+      document.getElementById('hud-level-num').textContent = STATE.level;
+      document.getElementById('hud-level-name').textContent = cfg.name;
+      document.getElementById('hud-round-indicator').textContent = `(${STATE.round}/${STATE.maxRounds})`;
+      document.getElementById('hud-score').textContent = STATE.score.toLocaleString();
+      document.getElementById('hud-streak').textContent = `${STATE.streak}x`;
+
+      const streakContainer = document.getElementById('streak-container');
+      const streakIcon = document.getElementById('streak-icon');
+      if (STATE.streak >= 3) {
+        streakContainer.classList.add('flame-streak');
+        streakIcon.textContent = '🔥';
+      } else {
+        streakContainer.classList.remove('flame-streak');
+        streakIcon.textContent = STATE.streak > 0 ? '⚡' : '🏀';
+      }
+
+      // Lives Hearts
+      const livesContainer = document.getElementById('lives-container');
+      livesContainer.innerHTML = '';
+      for (let i = 0; i < STATE.maxLives; i++) {
+        const heart = document.createElement('span');
+        heart.className = `text-sm transition-all duration-300 ${i < STATE.lives ? 'text-red-500 scale-100' : 'text-slate-600 scale-75 opacity-40'}`;
+        heart.textContent = '❤️';
+        livesContainer.appendChild(heart);
+      }
+
+      // Category banner
+      document.getElementById('panel-category').textContent = cfg.topic;
+    }
+
+    function startTimer() {
+      clearInterval(STATE.timerInterval);
+      const cfg = LEVEL_CONFIGS[STATE.level - 1];
+      STATE.timeLeft = cfg.time;
+      updateTimerDisplay();
+
+      STATE.timerInterval = setInterval(() => {
+        if (STATE.isShooting) return; // Freeze timer during shot animation
+        STATE.timeLeft--;
+        updateTimerDisplay();
+
+        if (STATE.timeLeft <= 0) {
+          clearInterval(STATE.timerInterval);
+          onTimeExpired();
+        }
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      const mins = Math.floor(STATE.timeLeft / 60);
+      const secs = STATE.timeLeft % 60;
+      const el = document.getElementById('hud-timer');
+      el.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+      if (STATE.timeLeft <= 8) {
+        el.classList.add('text-red-500', 'animate-pulse');
+      } else {
+        el.classList.remove('text-red-500', 'animate-pulse');
+      }
+    }
+
+    function onTimeExpired() {
+      sound.playClank();
+      STATE.lives--;
+      STATE.streak = 0;
+      updateHUD();
+      showFeedback(false, "Time's up!");
+      shakeCard();
+
+      if (STATE.lives <= 0) {
+        triggerGameOver();
+      } else {
+        setTimeout(loadNextQuestion, 1200);
+      }
+    }
+
+    function loadNextQuestion() {
+      if (STATE.lives <= 0) return;
+
+      STATE.currentQuestion = MathQuestionGenerator.generate(STATE.level);
+      STATE.firstAttempt = true;
+      STATE.isShooting = false;
+
+      // Update Question Card UI
+      const expEl = document.getElementById('math-expression');
+      expEl.textContent = STATE.currentQuestion.expression;
+
+      const input = document.getElementById('math-input');
+      input.value = '';
+      input.className = "w-full bg-slate-800/90 border-2 border-slate-600 focus:border-amber-400 focus:ring-4 focus:ring-amber-400/20 text-white font-black text-2xl px-4 py-2.5 rounded-2xl text-center outline-none transition-all placeholder:text-slate-500 placeholder:text-base font-arcade";
+      input.disabled = false;
+      input.focus();
+
+      hideFeedback();
+      recalcHoopPositions();
+      resetBallPosition();
+      updateHUD();
+      startTimer();
+    }
+
+    // USER SUBMISSION VALIDATION
+    window.submitAnswer = function() {
+      sound.init(); // User gesture guarantee
+      if (STATE.isShooting || STATE.lives <= 0) return;
+
+      const input = document.getElementById('math-input');
+      const valStr = input.value.trim();
+      if (!valStr) return;
+
+      const userVal = Number(valStr);
+      const correctVal = STATE.currentQuestion.answer;
+
+      if (userVal === correctVal) {
+        // === CORRECT ANSWER ===
+        input.disabled = true;
+        input.classList.remove('border-slate-600', 'focus:border-amber-400');
+        input.classList.add('border-emerald-500', 'bg-emerald-950/40', 'text-emerald-300');
+
+        showFeedback(true, "PERFECT! TARGET ACQUIRED!");
+
+        // Target hoop with this answer
+        let targetIndex = hoops.findIndex(h => h.value === correctVal);
+        if (targetIndex === -1) targetIndex = 0;
+
+        triggerShot(targetIndex);
+      } else {
+        // === INCORRECT ANSWER ===
+        sound.playClank();
+        input.classList.add('border-red-500', 'bg-red-950/40', 'text-red-300');
+        shakeCard();
+
+        STATE.streak = 0;
+        STATE.firstAttempt = false;
+        STATE.lives--;
+        updateHUD();
+
+        showFeedback(false, "Oops! Try again!");
+
+        if (STATE.lives <= 0) {
+          triggerGameOver();
+        } else {
+          setTimeout(() => {
+            input.value = '';
+            input.className = "w-full bg-slate-800/90 border-2 border-slate-600 focus:border-amber-400 focus:ring-4 focus:ring-amber-400/20 text-white font-black text-2xl px-4 py-2.5 rounded-2xl text-center outline-none transition-all placeholder:text-slate-500 placeholder:text-base font-arcade";
+            input.focus();
+          }, 800);
+        }
+      }
+    };
+
+    function triggerShot(targetHoopIndex) {
+      STATE.isShooting = true;
+      ball.inFlight = true;
+      ball.currentFrame = 0;
+      ball.targetHoopIndex = targetHoopIndex;
+
+      const targetHoop = hoops[targetHoopIndex];
+      targetHoop.isTarget = true;
+
+      ball.startX = ball.x;
+      ball.startY = ball.y;
+      ball.targetX = targetHoop.x;
+      ball.targetY = targetHoop.y;
+
+      // Spin in direction of shot
+      const dir = targetHoop.x > ball.x ? 1 : -1;
+      ball.rotationSpeed = dir * 0.16;
+
+      sound.playWhoosh();
+    }
+
+    function onShotConcluded() {
+      // Calculate Points & Bonuses
+      let points = 100;
+      if (STATE.firstAttempt) points += 50;
+      if (STATE.streak >= 2) points += STATE.streak * 50;
+
+      STATE.score += points;
+      STATE.streak++;
+
+      addFloatText(`+${points}`, ball.targetX, ball.targetY - 20, '#facc15');
+      updateHUD();
+
+      // Check level progress
+      if (STATE.round >= STATE.maxRounds) {
+        sound.playCheer();
+        setTimeout(showLevelCompleteModal, 600);
+      } else {
+        STATE.round++;
+        setTimeout(loadNextQuestion, 800);
+      }
+    }
+
+    function showBanner(text, sub) {
+      const banner = document.getElementById('banner-notice');
+      document.getElementById('banner-text').textContent = text;
+      document.getElementById('banner-sub').textContent = sub;
+      banner.style.opacity = '1';
+      banner.classList.add('pop-anim');
+
+      setTimeout(() => {
+        banner.style.opacity = '0';
+        banner.classList.remove('pop-anim');
+      }, 1100);
+    }
+
+    function showFeedback(isSuccess, text) {
+      const fb = document.getElementById('panel-feedback');
+      const icon = document.getElementById('feedback-icon');
+      const msg = document.getElementById('feedback-text');
+      fb.className = `text-xs font-bold flex items-center gap-1 transition-opacity opacity-100 ${isSuccess ? 'text-emerald-400' : 'text-red-400'}`;
+      icon.textContent = isSuccess ? '✓' : '✗';
+      msg.textContent = text;
+    }
+
+    function hideFeedback() {
+      const fb = document.getElementById('panel-feedback');
+      fb.classList.replace('opacity-100', 'opacity-0');
+    }
+
+    function shakeCard() {
+      const card = document.getElementById('math-card');
+      card.classList.add('shake-anim');
+      setTimeout(() => card.classList.remove('shake-anim'), 400);
+    }
+
+    function triggerGameOver() {
+      clearInterval(STATE.timerInterval);
+      sound.playGameOver();
+      document.getElementById('modal-gameover-score').textContent = STATE.score.toLocaleString();
+      document.getElementById('modal-game-over').classList.remove('hidden');
+      document.getElementById('modal-game-over').classList.add('flex');
+    }
+
+    function showLevelCompleteModal() {
+      clearInterval(STATE.timerInterval);
+      const modal = document.getElementById('modal-level-complete');
+      document.getElementById('modal-round-score').textContent = STATE.score.toLocaleString();
+
+      // Calculate Stars (1 to 3) based on remaining lives
+      let stars = 1;
+      if (STATE.lives >= 5) stars = 3;
+      else if (STATE.lives >= 3) stars = 2;
+
+      document.getElementById('modal-round-stars').textContent = '⭐'.repeat(stars);
+
+      // Save progression
+      STATE.savedProgress.stars[STATE.level] = Math.max(STATE.savedProgress.stars[STATE.level] || 0, stars);
+      if (STATE.level >= STATE.savedProgress.unlockedLevel && STATE.level < 10) {
+        STATE.savedProgress.unlockedLevel = STATE.level + 1;
+      }
+      saveProgress();
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    // --- 6. LEVEL SELECTION MODAL & NAVIGATION ---
+    function renderLevelSelector() {
+      const grid = document.getElementById('levels-grid');
+      grid.innerHTML = '';
+
+      let totalStars = 0;
+
+      LEVEL_CONFIGS.forEach((cfg) => {
+        const isUnlocked = cfg.id <= STATE.savedProgress.unlockedLevel;
+        const stars = STATE.savedProgress.stars[cfg.id] || 0;
+        totalStars += stars;
+
+        const btn = document.createElement('button');
+        btn.className = `p-3 rounded-2xl flex flex-col items-center justify-between border-2 transition-all ${
+          isUnlocked 
+            ? 'bg-slate-800 hover:bg-slate-700 active:scale-95 border-amber-400/60 text-white cursor-pointer' 
+            : 'bg-slate-900/60 border-slate-800 text-slate-500 cursor-not-allowed opacity-60'
+        }`;
+
+        btn.innerHTML = `
+          <div class="text-[10px] uppercase font-bold text-slate-400">Lvl ${cfg.id}</div>
+          <div class="text-xl font-black font-arcade my-1">${isUnlocked ? cfg.id : '🔒'}</div>
+          <div class="text-[9px] font-semibold text-center truncate w-full text-amber-300">${cfg.name}</div>
+          <div class="text-xs mt-1 text-amber-400">${isUnlocked ? (stars > 0 ? '⭐'.repeat(stars) : '☆☆☆') : ''}</div>
+        `;
+
+        if (isUnlocked) {
+          btn.onclick = () => {
+            STATE.level = cfg.id;
+            STATE.round = 1;
+            STATE.lives = STATE.maxLives;
+            document.getElementById('modal-level-select').classList.add('hidden');
+            document.getElementById('modal-level-select').classList.remove('flex');
+            loadNextQuestion();
+          };
+        }
+
+        grid.appendChild(btn);
+      });
+
+      document.getElementById('total-stars-count').textContent = `${totalStars} / 30`;
+    }
+
+    // --- 7. EVENT LISTENERS AND BINDINGS ---
+    document.getElementById('btn-audio-toggle').addEventListener('click', () => {
+      sound.init();
+      const isMuted = sound.toggleMute();
+      document.getElementById('btn-audio-toggle').textContent = isMuted ? '🔇' : '🔊';
+    });
+
+    document.getElementById('btn-level-menu').addEventListener('click', () => {
+      renderLevelSelector();
+      document.getElementById('modal-level-select').classList.remove('hidden');
+      document.getElementById('modal-level-select').classList.add('flex');
+    });
+
+    document.getElementById('btn-close-levels').addEventListener('click', () => {
+      document.getElementById('modal-level-select').classList.add('hidden');
+      document.getElementById('modal-level-select').classList.remove('flex');
+    });
+
+    document.getElementById('btn-replay-level').addEventListener('click', () => {
+      document.getElementById('modal-level-complete').classList.add('hidden');
+      document.getElementById('modal-level-complete').classList.remove('flex');
+      STATE.round = 1;
+      STATE.lives = STATE.maxLives;
+      loadNextQuestion();
+    });
+
+    document.getElementById('btn-next-level').addEventListener('click', () => {
+      document.getElementById('modal-level-complete').classList.add('hidden');
+      document.getElementById('modal-level-complete').classList.remove('flex');
+      if (STATE.level < 10) STATE.level++;
+      STATE.round = 1;
+      STATE.lives = STATE.maxLives;
+      loadNextQuestion();
+    });
+
+    document.getElementById('btn-retry').addEventListener('click', () => {
+      document.getElementById('modal-game-over').classList.add('hidden');
+      document.getElementById('modal-game-over').classList.remove('flex');
+      STATE.round = 1;
+      STATE.lives = STATE.maxLives;
+      STATE.score = 0;
+      STATE.streak = 0;
+      loadNextQuestion();
+    });
+
+    document.getElementById('btn-reset-progress').addEventListener('click', () => {
+      STATE.savedProgress = { unlockedLevel: 1, highScores: {}, stars: {} };
+      saveProgress();
+      renderLevelSelector();
+    });
+
+    // Touch Virtual Numpad listener
+    document.querySelectorAll('.numpad-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        sound.init();
+        const input = document.getElementById('math-input');
+        const val = btn.getAttribute('data-val');
+        const action = btn.getAttribute('data-action');
+
+        if (val) {
+          input.value += val;
+        } else if (action === 'backspace') {
+          input.value = input.value.slice(0, -1);
+        } else if (action === 'clear') {
+          input.value = '';
+        }
+        input.focus();
+      });
+    });
+
+    // STARTUP INITIALIZATION
+    window.onload = function() {
+      resizeCanvas();
+      loadNextQuestion();
+      renderLoop();
+    };
+  </script>
+</body>
+</html>
