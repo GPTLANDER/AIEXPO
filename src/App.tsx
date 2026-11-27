@@ -808,7 +808,9 @@ export default function App() {
                             <p className={cn("mt-2 text-sm leading-relaxed text-ink-soft", feature ? "line-clamp-4" : "line-clamp-2")}>
                               {feature ? project.story[0] : project.tagline}
                             </p>
-                            <p className="mt-3 text-xs font-medium text-ink-soft">{project.device}</p>
+                            <p className="mt-3 text-xs font-medium text-ink-soft">
+                              {project.device} · Built by students of Vimala Public School
+                            </p>
                             <p className="mt-1 font-mono text-[11px] text-ink/50">{project.hall}</p>
                           </div>
                         </div>
@@ -1129,7 +1131,28 @@ export default function App() {
         <div className="border-t border-white/10">
           <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-xs text-white/50 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
             <p>Invent. Create. Inspire.</p>
-            <p>Xplora 2K26 — 17 live AI, Math, STEM &amp; 3D WebGL interactive projects.</p>
+            <p>Built by students of Vimala Public School · Xplora 2K26 — 17 live AI, Math, STEM &amp; 3D WebGL projects.</p>
+          </div>
+        </div>
+        <div className="marquee overflow-hidden border-t border-ember/40 bg-[#0d0c0b] text-white">
+          <div className="marquee-track py-3">
+            {[0, 1].map((copy) => (
+              <div key={copy} className="flex items-center">
+                {[
+                  "Built by students of Vimala Public School",
+                  "Xplora 2K26 — Science, AI & Robotics Expo",
+                  "Thodupuzha East · Idukki",
+                  "17 Live Interactive Projects",
+                  "Built by students of Vimala Public School",
+                  "Invent. Create. Inspire.",
+                ].map((item, idx) => (
+                  <span key={`${copy}-${idx}-${item}`} className="flex items-center font-display text-lg tracking-[0.14em] sm:text-xl">
+                    <span className="px-4">{item}</span>
+                    <span className="text-ember">●</span>
+                  </span>
+                ))}
+              </div>
+            ))}
           </div>
         </div>
       </footer>
@@ -1168,6 +1191,9 @@ export default function App() {
                 <h2 id="brief-title" className="mt-2 font-display text-5xl leading-[0.9] sm:text-6xl">
                   {active.name}
                 </h2>
+                <p className="mt-1.5 font-mono text-[11px] tracking-[0.14em] text-ink-soft">
+                  BUILT BY STUDENTS OF VIMALA PUBLIC SCHOOL
+                </p>
                 <p className="mt-3 text-lg text-ink-soft">{active.tagline}</p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {active.tracks.map((track) => (

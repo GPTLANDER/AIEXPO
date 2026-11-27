@@ -2000,5 +2000,60 @@
       window.gameApp = new SlingshotFootballApp();
     });
   </script>
+
+<!-- VPS AI Expo Bottom Marquee -->
+<style id="vps-expo-marquee-style">
+  #vps-expo-marquee {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 26px;
+    z-index: 99999;
+    overflow: hidden;
+    pointer-events: none;
+    background: rgba(20, 18, 16, 0.88);
+    border-top: 1px solid rgba(255, 122, 26, 0.45);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  #vps-expo-marquee .vps-track {
+    display: flex;
+    width: max-content;
+    white-space: nowrap;
+    will-change: transform;
+    animation: vps-marquee-scroll 34s linear infinite;
+  }
+  #vps-expo-marquee .vps-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    padding-right: 28px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #f4efe8;
+  }
+  #vps-expo-marquee .vps-dot {
+    color: #ff7a1a;
+    font-size: 10px;
+  }
+  @keyframes vps-marquee-scroll {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+</style>
+<div id="vps-expo-marquee" aria-label="Built by students of Vimala Public School">
+  <div class="vps-track">
+    <span class="vps-item">Built by students of Vimala Public School <span class="vps-dot">●</span> Xplora 2K26 AI Expo <span class="vps-dot">●</span> Thodupuzha <span class="vps-dot">●</span></span>
+    <span class="vps-item">Built by students of Vimala Public School <span class="vps-dot">●</span> Xplora 2K26 AI Expo <span class="vps-dot">●</span> Thodupuzha <span class="vps-dot">●</span></span>
+    <span class="vps-item">Built by students of Vimala Public School <span class="vps-dot">●</span> Xplora 2K26 AI Expo <span class="vps-dot">●</span> Thodupuzha <span class="vps-dot">●</span></span>
+    <span class="vps-item">Built by students of Vimala Public School <span class="vps-dot">●</span> Xplora 2K26 AI Expo <span class="vps-dot">●</span> Thodupuzha <span class="vps-dot">●</span></span>
+  </div>
+</div>
 </body>
 </html>
