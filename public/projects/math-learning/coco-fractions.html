@@ -213,6 +213,24 @@
       border-radius: 8px;
     }
   </style>
+
+<!-- VPS Mobile Optimization -->
+<style id="vps-mobile-opt-style">
+    html, body { overscroll-behavior: none; touch-action: none; }
+    @media (max-width: 768px) {
+      #screen-hud { padding: 8px 8px 26px 8px !important; }
+      #screen-hud > div:first-child { padding-right: 40px; }
+      #screen-menu > div:first-child { padding-right: 40px; }
+      #coco-dialogue-wrap {
+        top: 4px !important;
+        left: 4px !important;
+        max-width: 175px !important;
+      }
+      #coco-dialogue-wrap .speech-bubble {
+        padding: 6px 10px !important;
+      }
+    }
+</style>
 </head>
 <body>
   <!-- Live 3D WebGL Canvas Container -->
@@ -2940,6 +2958,10 @@
     color: #ff7a1a;
     font-size: 10px;
   }
+  @media (max-width: 640px) {
+    #vps-expo-marquee { height: 20px; }
+    #vps-expo-marquee .vps-item { font-size: 9px; letter-spacing: 0.1em; padding-right: 18px; gap: 8px; }
+  }
   @keyframes vps-marquee-scroll {
     0% { transform: translateX(0); }
     100% { transform: translateX(-50%); }
@@ -2983,10 +3005,11 @@
   }
   @media (max-width: 640px) {
     #vps-corner-logo {
-      width: 36px;
-      height: 36px;
-      top: 8px;
-      right: 8px;
+      width: 34px;
+      height: 34px;
+      top: 6px;
+      right: 6px;
+      opacity: 0.92;
     }
   }
 </style>

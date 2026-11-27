@@ -194,6 +194,15 @@
       z-index: 80;
     }
   </style>
+
+<!-- VPS Mobile Optimization -->
+<style id="vps-mobile-opt-style">
+    html, body { overscroll-behavior: none; }
+    @media (max-width: 768px) {
+      body { padding-bottom: 26px !important; }
+      header { padding-right: 44px !important; }
+    }
+</style>
 </head>
 <body class="p-2 sm:p-4 text-xs select-none">
   <!-- Scanline & Vignette elements -->
@@ -1663,6 +1672,10 @@
     color: #ff7a1a;
     font-size: 10px;
   }
+  @media (max-width: 640px) {
+    #vps-expo-marquee { height: 20px; }
+    #vps-expo-marquee .vps-item { font-size: 9px; letter-spacing: 0.1em; padding-right: 18px; gap: 8px; }
+  }
   @keyframes vps-marquee-scroll {
     0% { transform: translateX(0); }
     100% { transform: translateX(-50%); }
@@ -1706,10 +1719,11 @@
   }
   @media (max-width: 640px) {
     #vps-corner-logo {
-      width: 36px;
-      height: 36px;
-      top: 8px;
-      right: 8px;
+      width: 34px;
+      height: 34px;
+      top: 6px;
+      right: 6px;
+      opacity: 0.92;
     }
   }
 </style>

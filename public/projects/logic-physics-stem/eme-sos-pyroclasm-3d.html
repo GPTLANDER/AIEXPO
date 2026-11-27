@@ -31,9 +31,51 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
       background-color: #06080e;
       font-family: 'Inter', sans-serif;
       color: #f1f5f9;
+    }
+    @media (max-width: 768px) {
+      .hud-layer {
+        padding: 6px 6px 26px 6px !important;
+      }
+      .hud-layer > header {
+        padding-right: 42px;
+        gap: 6px !important;
+      }
+      #mid-scorecards {
+        margin-top: 4px !important;
+        margin-bottom: auto !important;
+        gap: 6px !important;
+      }
+      #card-player, #card-ai {
+        width: auto !important;
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        padding: 6px 8px !important;
+        border-radius: 12px !important;
+      }
+      #score-player, #score-ai {
+        font-size: 1.25rem !important;
+      }
+      #mid-scorecards .mt-2\.5 {
+        margin-top: 4px !important;
+        padding-top: 4px !important;
+      }
+      .hud-layer > footer {
+        gap: 4px !important;
+      }
+      .hud-layer > footer .btn-tac {
+        padding: 5px 8px !important;
+        font-size: 10px !important;
+      }
+      #btn-letter-S, #btn-letter-O {
+        width: 38px !important;
+        height: 36px !important;
+        font-size: 1rem !important;
+      }
     }
     .font-arcade { font-family: 'Orbitron', sans-serif; }
 
@@ -202,7 +244,7 @@
     </header>
 
     <!-- MIDDLE: FLOATING LEFT & RIGHT SCORECARDS + HEAT TRACKS -->
-    <div class="w-full max-w-7xl mx-auto flex items-start justify-between gap-2 my-auto pointer-events-none">
+    <div id="mid-scorecards" class="w-full max-w-7xl mx-auto flex items-start justify-between gap-2 my-auto pointer-events-none">
       <!-- PLAYER 01 CARD -->
       <aside id="card-player" class="hud-interactive glass-panel active-player-card rounded-2xl p-3 w-44 sm:w-56 transition-all duration-300">
         <div class="flex items-center justify-between mb-1.5">
@@ -2732,6 +2774,10 @@
     color: #ff7a1a;
     font-size: 10px;
   }
+  @media (max-width: 640px) {
+    #vps-expo-marquee { height: 20px; }
+    #vps-expo-marquee .vps-item { font-size: 9px; letter-spacing: 0.1em; padding-right: 18px; gap: 8px; }
+  }
   @keyframes vps-marquee-scroll {
     0% { transform: translateX(0); }
     100% { transform: translateX(-50%); }
@@ -2775,10 +2821,11 @@
   }
   @media (max-width: 640px) {
     #vps-corner-logo {
-      width: 36px;
-      height: 36px;
-      top: 8px;
-      right: 8px;
+      width: 34px;
+      height: 34px;
+      top: 6px;
+      right: 6px;
+      opacity: 0.92;
     }
   }
 </style>

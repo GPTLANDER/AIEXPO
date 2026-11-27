@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>GIANT TOY — Lilliputian Siege</title>
   <!-- Tailwind CSS for crisp, playful HUD & menus -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -77,6 +77,77 @@
       backdrop-filter: blur(8px);
       border: 1.5px solid rgba(255, 255, 255, 0.16);
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+    }
+    html, body { touch-action: none; overscroll-behavior: none; }
+    .gt-touch-btn {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1.5px solid rgba(255, 255, 255, 0.26);
+      backdrop-filter: blur(6px);
+      color: #fff;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      user-select: none;
+    }
+    .gt-touch-btn:active, .gt-touch-btn.active {
+      background: rgba(245, 158, 11, 0.8);
+      color: #0f172a;
+      transform: scale(0.94);
+    }
+    @media (max-width: 768px) {
+      #hud {
+        padding: 6px 6px 24px 6px !important;
+      }
+      #hud > div:first-child {
+        flex-wrap: wrap !important;
+        padding-right: 40px;
+        gap: 6px !important;
+      }
+      #hud > div:first-child > div:first-child,
+      #hud > div:first-child > div:last-child {
+        width: auto !important;
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        padding: 6px 8px !important;
+      }
+      #hud > div:first-child > div:nth-child(2) {
+        order: 3;
+        flex: 0 0 100% !important;
+        max-width: 100% !important;
+        padding: 6px 10px !important;
+      }
+      #hud-objective {
+        font-size: 11px !important;
+        line-height: 1.2 !important;
+      }
+      #hud > div:last-child {
+        margin-bottom: 118px !important;
+        gap: 6px !important;
+      }
+      #hud > div:last-child > div {
+        width: auto !important;
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        padding: 6px 8px !important;
+      }
+      #hud > div:last-child > div:last-child > .grid.grid-cols-3 {
+        display: none !important;
+      }
+      #grapple-prompt {
+        top: 56% !important;
+        font-size: 11px !important;
+        padding: 4px 10px !important;
+      }
+      #shake-warning {
+        top: 28% !important;
+        font-size: 12px !important;
+        padding: 6px 10px !important;
+        text-align: center;
+      }
     }
   </style>
 </head>
@@ -170,9 +241,12 @@
       <div class="hud-panel rounded-2xl p-2.5 sm:p-3 w-52 sm:w-64 flex flex-col gap-1.5">
         <div class="flex items-center justify-between">
           <span class="text-[10px] font-extrabold uppercase tracking-widest text-amber-300">OBJECTIVE</span>
-          <button id="btn-mute" class="pointer-events-auto px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-white transition" title="Toggle Audio (M)">
-            🔊 ON
-          </button>
+          <div class="flex items-center gap-1">
+            <button id="btn-mobile-pause" class="md:hidden pointer-events-auto px-2 py-0.5 rounded-lg bg-white/15 text-[11px] font-bold text-white" title="Pause">⏸</button>
+            <button id="btn-mute" class="pointer-events-auto px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-white transition" title="Toggle Audio (M)">
+              🔊 ON
+            </button>
+          </div>
         </div>
         <p id="hud-objective" class="text-xs sm:text-[13px] font-semibold text-white leading-snug">
           1. Damage the Titan's Legs to make it kneel!
@@ -270,6 +344,29 @@
           <div class="bg-white/5 rounded-md py-0.5"><span class="text-sky-300">G</span> Attack</div>
           <div class="bg-white/5 rounded-md py-0.5"><span class="text-sky-300">H</span> Legs</div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MOBILE TOUCH CONTROLS (Mobile/Touch Only) ==================== -->
+  <div id="gt-touch-controls" class="hidden fixed inset-x-0 bottom-7 z-25 pointer-events-none px-2.5 flex items-end justify-between">
+    <div class="grid grid-cols-3 gap-1 w-32 pointer-events-auto">
+      <div></div>
+      <button data-gtkey="KeyW" class="gt-touch-btn h-10 text-sm">▲</button>
+      <div></div>
+      <button data-gtkey="KeyA" class="gt-touch-btn h-10 text-sm">◀</button>
+      <button data-gtkey="KeyS" class="gt-touch-btn h-10 text-sm">▼</button>
+      <button data-gtkey="KeyD" class="gt-touch-btn h-10 text-sm">▶</button>
+    </div>
+    <div class="flex flex-col items-end gap-1.5 pointer-events-auto">
+      <div class="flex gap-1.5">
+        <button id="gt-btn-weap" class="gt-touch-btn px-2.5 h-9 text-[10px]">WEAP</button>
+        <button id="gt-btn-grapple" class="gt-touch-btn px-2.5 h-9 text-[10px] border-amber-400/70 text-amber-200">GRAPPLE</button>
+        <button id="gt-btn-jump" class="gt-touch-btn px-2.5 h-9 text-[10px]">JUMP</button>
+      </div>
+      <div class="flex gap-1.5">
+        <button id="gt-btn-zoom" class="gt-touch-btn w-12 h-12 text-[10px]">ZOOM</button>
+        <button id="gt-btn-fire" class="gt-touch-btn w-16 h-12 text-xs border-rose-400/80 bg-rose-600/70">FIRE</button>
       </div>
     </div>
   </div>
@@ -2847,6 +2944,7 @@
         document.getElementById('menu-pause').classList.add('hidden');
         document.getElementById('menu-end').classList.add('hidden');
         document.getElementById('hud').classList.remove('hidden');
+        syncTouchOverlay();
         requestPointerLockSafe();
         sound.playToyRoar();
       }
@@ -2857,6 +2955,7 @@
         mouse.lmb = false;
         mouse.rmb = false;
         document.getElementById('menu-pause').classList.remove('hidden');
+        syncTouchOverlay();
         if (document.pointerLockElement) document.exitPointerLock();
       }
 
@@ -2864,6 +2963,7 @@
         if (game.mode !== 'PAUSED') return;
         game.mode = 'PLAYING';
         document.getElementById('menu-pause').classList.add('hidden');
+        syncTouchOverlay();
         requestPointerLockSafe();
       }
 
@@ -2878,6 +2978,7 @@
         const cityPct = Math.round((curCityHp / Math.max(1, totalCityMaxHp)) * 100);
 
         document.getElementById('hud').classList.add('hidden');
+        syncTouchOverlay();
         document.getElementById('menu-end').classList.remove('hidden');
         document.getElementById('end-badge').textContent = victory ? 'VICTORY' : 'CITY FALLEN';
         document.getElementById('end-badge').className = victory
@@ -2894,7 +2995,15 @@
         document.getElementById('stat-buildings').textContent = `${standing} / ${totalBuildings}`;
       }
 
+      const isTouchCapable = () => window.matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window && window.innerWidth < 900);
+      function syncTouchOverlay() {
+        const el = document.getElementById('gt-touch-controls');
+        if (!el) return;
+        if (game.mode === 'PLAYING' && isTouchCapable()) el.classList.remove('hidden');
+        else el.classList.add('hidden');
+      }
       function requestPointerLockSafe() {
+        if (isTouchCapable()) return;
         try {
           if (canvas.requestPointerLock) canvas.requestPointerLock();
         } catch (e) {}
@@ -3002,6 +3111,84 @@
         game.pointerLocked = document.pointerLockElement === canvas;
       });
 
+      let gtLookTouchId = null, gtLastTX = 0, gtLastTY = 0;
+      canvas.addEventListener('touchstart', (e) => {
+        if (game.mode !== 'PLAYING') return;
+        sound.init();
+        if (gtLookTouchId === null && e.changedTouches.length > 0) {
+          const t = e.changedTouches[0];
+          gtLookTouchId = t.identifier;
+          gtLastTX = t.clientX;
+          gtLastTY = t.clientY;
+        }
+      }, { passive: true });
+      canvas.addEventListener('touchmove', (e) => {
+        if (game.mode !== 'PLAYING' || gtLookTouchId === null) return;
+        for (const t of e.changedTouches) {
+          if (t.identifier === gtLookTouchId) {
+            const dx = t.clientX - gtLastTX;
+            const dy = t.clientY - gtLastTY;
+            gtLastTX = t.clientX;
+            gtLastTY = t.clientY;
+            const sens = mouse.rmb ? 0.0028 : 0.0048;
+            mouse.yaw -= dx * sens;
+            mouse.pitch = THREE.MathUtils.clamp(mouse.pitch - dy * sens, -0.75, 1.15);
+          }
+        }
+      }, { passive: true });
+      const clearGtLook = (e) => {
+        for (const t of e.changedTouches) {
+          if (t.identifier === gtLookTouchId) gtLookTouchId = null;
+        }
+      };
+      canvas.addEventListener('touchend', clearGtLook, { passive: true });
+      canvas.addEventListener('touchcancel', clearGtLook, { passive: true });
+
+      document.querySelectorAll('[data-gtkey]').forEach((btn) => {
+        const code = btn.getAttribute('data-gtkey');
+        const setKey = (val) => (e) => {
+          e.preventDefault();
+          keys[code] = val;
+          btn.classList.toggle('active', val);
+        };
+        btn.addEventListener('touchstart', setKey(true), { passive: false });
+        btn.addEventListener('touchend', setKey(false), { passive: false });
+        btn.addEventListener('touchcancel', setKey(false), { passive: false });
+      });
+      const gtFire = document.getElementById('gt-btn-fire');
+      if (gtFire) {
+        gtFire.addEventListener('touchstart', (e) => { e.preventDefault(); sound.init(); mouse.lmb = true; gtFire.classList.add('active'); }, { passive: false });
+        gtFire.addEventListener('touchend', (e) => { e.preventDefault(); mouse.lmb = false; gtFire.classList.remove('active'); }, { passive: false });
+        gtFire.addEventListener('touchcancel', () => { mouse.lmb = false; gtFire.classList.remove('active'); });
+      }
+      const gtZoom = document.getElementById('gt-btn-zoom');
+      if (gtZoom) {
+        gtZoom.addEventListener('touchstart', (e) => { e.preventDefault(); mouse.rmb = !mouse.rmb; gtZoom.classList.toggle('active', mouse.rmb); }, { passive: false });
+      }
+      const gtJump = document.getElementById('gt-btn-jump');
+      if (gtJump) {
+        gtJump.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          if (player.state === 'CLIMBING' || player.state === 'GRAPPLING') detachPlayerFromTitan(true);
+          else if (player.onGround) { player.vel.y = 11.5; player.onGround = false; }
+        }, { passive: false });
+      }
+      const gtGrapple = document.getElementById('gt-btn-grapple');
+      if (gtGrapple) {
+        gtGrapple.addEventListener('touchstart', (e) => { e.preventDefault(); tryGrapple(); }, { passive: false });
+      }
+      const gtWeap = document.getElementById('gt-btn-weap');
+      if (gtWeap) {
+        gtWeap.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          player.weapon = player.weapon === 'BOW' ? 'SLINGSHOT' : 'BOW';
+          player.bowCharging = false;
+          player.bowCharge = 0;
+          updateWeaponHUD();
+        }, { passive: false });
+      }
+      document.getElementById('btn-mobile-pause')?.addEventListener('click', pauseGame);
+
       // UI Button Bindings
       document.getElementById('btn-play').addEventListener('click', startGame);
       document.getElementById('btn-resume').addEventListener('click', resumeGame);
@@ -3099,6 +3286,10 @@
     color: #ff7a1a;
     font-size: 10px;
   }
+  @media (max-width: 640px) {
+    #vps-expo-marquee { height: 20px; }
+    #vps-expo-marquee .vps-item { font-size: 9px; letter-spacing: 0.1em; padding-right: 18px; gap: 8px; }
+  }
   @keyframes vps-marquee-scroll {
     0% { transform: translateX(0); }
     100% { transform: translateX(-50%); }
@@ -3142,10 +3333,11 @@
   }
   @media (max-width: 640px) {
     #vps-corner-logo {
-      width: 36px;
-      height: 36px;
-      top: 8px;
-      right: 8px;
+      width: 34px;
+      height: 34px;
+      top: 6px;
+      right: 6px;
+      opacity: 0.92;
     }
   }
 </style>

@@ -68,6 +68,36 @@
       border-radius: 4px;
     }
   </style>
+
+<!-- VPS Mobile Optimization -->
+<style id="vps-mobile-opt-style">
+    html, body { overscroll-behavior: none; touch-action: none; }
+    @media (max-width: 768px) {
+      #gameHUD {
+        flex-wrap: wrap !important;
+        padding: 6px 42px 6px 6px !important;
+        gap: 6px !important;
+      }
+      #gameHUD > div:first-child,
+      #gameHUD > div:last-child {
+        padding: 6px 8px !important;
+        gap: 6px !important;
+      }
+      #gameHUD > div:nth-child(2) {
+        order: 3;
+        width: 100%;
+      }
+      #touchControls {
+        padding: 8px 8px 26px 8px !important;
+      }
+      #touchControls button {
+        width: 40px !important;
+        height: 40px !important;
+        margin: 2px !important;
+        font-size: 14px !important;
+      }
+    }
+</style>
 </head>
 <body class="relative w-screen h-screen flex flex-col justify-center items-center bg-[#020510]">
 
@@ -1811,6 +1841,10 @@
     color: #ff7a1a;
     font-size: 10px;
   }
+  @media (max-width: 640px) {
+    #vps-expo-marquee { height: 20px; }
+    #vps-expo-marquee .vps-item { font-size: 9px; letter-spacing: 0.1em; padding-right: 18px; gap: 8px; }
+  }
   @keyframes vps-marquee-scroll {
     0% { transform: translateX(0); }
     100% { transform: translateX(-50%); }
@@ -1854,10 +1888,11 @@
   }
   @media (max-width: 640px) {
     #vps-corner-logo {
-      width: 36px;
-      height: 36px;
-      top: 8px;
-      right: 8px;
+      width: 34px;
+      height: 34px;
+      top: 6px;
+      right: 6px;
+      opacity: 0.92;
     }
   }
 </style>

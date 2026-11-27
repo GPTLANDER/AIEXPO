@@ -1163,7 +1163,7 @@ export default function App() {
               className="relative w-full max-w-6xl overflow-hidden bg-paper sm:my-4 sm:rounded-3xl lg:grid lg:min-h-[640px] lg:grid-cols-2"
               onClick={(event) => event.stopPropagation()}
             >
-              <div className="relative h-64 bg-ink sm:h-80 lg:h-auto lg:min-h-full">
+              <div className={cn("relative bg-ink lg:h-auto lg:min-h-full", inlinePreview ? "h-[70vh] min-h-[420px]" : "h-64 sm:h-80")}>
                 {inlinePreview ? (
                   <iframe
                     src={active.demoUrl}

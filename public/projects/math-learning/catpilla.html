@@ -64,6 +64,16 @@
       box-shadow: 0 0 0 #324c18, 0 2px 4px rgba(0,0,0,0.3);
     }
   </style>
+
+<!-- VPS Mobile Optimization -->
+<style id="vps-mobile-opt-style">
+    html, body { overscroll-behavior: none; touch-action: none; }
+    @media (max-width: 768px) {
+      #game-hud { padding-right: 44px !important; }
+      #hud-question-card { padding: 4px 10px !important; }
+      #touch-dpad { margin-bottom: 24px !important; transform: scale(0.9); transform-origin: bottom center; }
+    }
+</style>
 </head>
 <body class="w-screen h-screen relative flex items-center justify-center bg-zinc-900">
 
@@ -1682,6 +1692,10 @@
     color: #ff7a1a;
     font-size: 10px;
   }
+  @media (max-width: 640px) {
+    #vps-expo-marquee { height: 20px; }
+    #vps-expo-marquee .vps-item { font-size: 9px; letter-spacing: 0.1em; padding-right: 18px; gap: 8px; }
+  }
   @keyframes vps-marquee-scroll {
     0% { transform: translateX(0); }
     100% { transform: translateX(-50%); }
@@ -1725,10 +1739,11 @@
   }
   @media (max-width: 640px) {
     #vps-corner-logo {
-      width: 36px;
-      height: 36px;
-      top: 8px;
-      right: 8px;
+      width: 34px;
+      height: 34px;
+      top: 6px;
+      right: 6px;
+      opacity: 0.92;
     }
   }
 </style>

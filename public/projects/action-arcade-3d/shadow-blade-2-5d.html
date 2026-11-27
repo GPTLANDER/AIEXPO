@@ -170,6 +170,43 @@
             transform: scale(0.95);
         }
 
+        @media (max-width: 768px) {
+            .touch-pad-btn { width: 46px; height: 46px; font-size: 11px; }
+            #game-shell > header {
+                padding-right: 42px !important;
+                padding-top: 4px !important;
+                gap: 4px !important;
+            }
+            #game-shell > header .dmc-btn {
+                padding: 4px 7px !important;
+                font-size: 10px !important;
+            }
+            #hud-left {
+                top: 46px !important;
+                left: 8px !important;
+                width: min(55vw, 198px) !important;
+            }
+            #hud-left > div:first-child {
+                padding: 6px !important;
+            }
+            #hud-style-meter {
+                top: 44px !important;
+                right: 8px !important;
+                transform: scale(0.66);
+                transform-origin: top right;
+            }
+            #hud-boss-bar {
+                bottom: 146px !important;
+            }
+            #tutorial-toast {
+                bottom: 196px !important;
+            }
+            #touch-controls {
+                bottom: 30px !important;
+                left: 8px !important;
+                right: 8px !important;
+            }
+        }
         ::-webkit-scrollbar { width: 7px; }
         ::-webkit-scrollbar-track { background: #090b16; }
         ::-webkit-scrollbar-thumb { background: #ff2a4b; border-radius: 4px; }
@@ -2818,6 +2855,10 @@
     color: #ff7a1a;
     font-size: 10px;
   }
+  @media (max-width: 640px) {
+    #vps-expo-marquee { height: 20px; }
+    #vps-expo-marquee .vps-item { font-size: 9px; letter-spacing: 0.1em; padding-right: 18px; gap: 8px; }
+  }
   @keyframes vps-marquee-scroll {
     0% { transform: translateX(0); }
     100% { transform: translateX(-50%); }
@@ -2861,10 +2902,11 @@
   }
   @media (max-width: 640px) {
     #vps-corner-logo {
-      width: 36px;
-      height: 36px;
-      top: 8px;
-      right: 8px;
+      width: 34px;
+      height: 34px;
+      top: 6px;
+      right: 6px;
+      opacity: 0.92;
     }
   }
 </style>

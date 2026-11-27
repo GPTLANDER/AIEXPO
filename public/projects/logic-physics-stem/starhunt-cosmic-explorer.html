@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>STARHUNT: Cosmic Explorer</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- React 18 & Babel for single-file JSX -->
@@ -32,9 +32,24 @@
       margin: 0;
       padding: 0;
       overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
       background-color: #020308;
       font-family: 'JetBrains Mono', monospace;
       color: #e2f1ff;
+    }
+    @media (max-width: 768px) {
+      .visor-frame {
+        padding: 8px 8px 26px 8px !important;
+      }
+      .visor-curve-top {
+        padding-right: 40px !important;
+        padding-bottom: 6px !important;
+        gap: 6px !important;
+      }
+      .visor-curve-bottom {
+        padding-top: 6px !important;
+      }
     }
     .font-display {
       font-family: 'Orbitron', sans-serif;
@@ -1737,9 +1752,13 @@
         // G. Input Handlers (Pointer Lock + Drag Fallback + Keyboard)
         // ---------------------------------------------------------------------
         const keys = {};
+        if (!window.__starhuntTouchKeys) window.__starhuntTouchKeys = {};
         let isDraggingLook = false;
         let lastMouseX = 0;
         let lastMouseY = 0;
+        let lookTouchId = null;
+        let lastTouchX = 0;
+        let lastTouchY = 0;
 
         const onKeyDown = (e) => {
           keys[e.code] = true;
@@ -1796,12 +1815,47 @@
           isDraggingLook = false;
         };
 
+        const onTouchStart = (e) => {
+          if (gameStateRef.current !== "playing") return;
+          audioEngine.init();
+          if (lookTouchId === null && e.changedTouches.length > 0) {
+            const t = e.changedTouches[0];
+            lookTouchId = t.identifier;
+            lastTouchX = t.clientX;
+            lastTouchY = t.clientY;
+          }
+        };
+        const onTouchMove = (e) => {
+          if (gameStateRef.current !== "playing" || lookTouchId === null) return;
+          for (const t of e.changedTouches) {
+            if (t.identifier === lookTouchId) {
+              const dx = t.clientX - lastTouchX;
+              const dy = t.clientY - lastTouchY;
+              lastTouchX = t.clientX;
+              lastTouchY = t.clientY;
+              const sensitivity = 0.0042;
+              euler.y -= dx * sensitivity;
+              euler.x -= dy * sensitivity;
+              euler.x = Math.max(-Math.PI / 2 + 0.04, Math.min(Math.PI / 2 - 0.04, euler.x));
+            }
+          }
+        };
+        const onTouchEnd = (e) => {
+          for (const t of e.changedTouches) {
+            if (t.identifier === lookTouchId) lookTouchId = null;
+          }
+        };
+
         window.addEventListener("keydown", onKeyDown);
         window.addEventListener("keyup", onKeyUp);
         document.addEventListener("pointerlockchange", onPointerLockChange);
         window.addEventListener("mousemove", onMouseMove);
         renderer.domElement.addEventListener("mousedown", onMouseDown);
         window.addEventListener("mouseup", onMouseUp);
+        renderer.domElement.addEventListener("touchstart", onTouchStart, { passive: true });
+        renderer.domElement.addEventListener("touchmove", onTouchMove, { passive: true });
+        renderer.domElement.addEventListener("touchend", onTouchEnd, { passive: true });
+        renderer.domElement.addEventListener("touchcancel", onTouchEnd, { passive: true });
 
         // Resize handler
         const onResize = () => {
@@ -1986,15 +2040,16 @@
             const right = new THREE.Vector3(1, 0, 0).applyEuler(euler);
             const up = new THREE.Vector3(0, 1, 0);
 
+            const tk = window.__starhuntTouchKeys || {};
             const accelDir = new THREE.Vector3();
-            if (keys["KeyW"] || keys["ArrowUp"]) accelDir.add(forward);
-            if (keys["KeyS"] || keys["ArrowDown"]) accelDir.sub(forward);
-            if (keys["KeyD"] || keys["ArrowRight"]) accelDir.add(right);
-            if (keys["KeyA"] || keys["ArrowLeft"]) accelDir.sub(right);
-            if (keys["Space"]) accelDir.add(up);
-            if (keys["ControlLeft"] || keys["ControlRight"] || keys["KeyC"]) accelDir.sub(up);
+            if (keys["KeyW"] || keys["ArrowUp"] || tk["KeyW"]) accelDir.add(forward);
+            if (keys["KeyS"] || keys["ArrowDown"] || tk["KeyS"]) accelDir.sub(forward);
+            if (keys["KeyD"] || keys["ArrowRight"] || tk["KeyD"]) accelDir.add(right);
+            if (keys["KeyA"] || keys["ArrowLeft"] || tk["KeyA"]) accelDir.sub(right);
+            if (keys["Space"] || tk["Space"]) accelDir.add(up);
+            if (keys["ControlLeft"] || keys["ControlRight"] || keys["KeyC"] || tk["ControlLeft"]) accelDir.sub(up);
 
-            const boosting = Boolean(keys["ShiftLeft"] || keys["ShiftRight"]);
+            const boosting = Boolean(keys["ShiftLeft"] || keys["ShiftRight"] || tk["ShiftLeft"]);
             const maxSpeed =
               GAME_CONFIG.player.moveSpeed * (boosting ? GAME_CONFIG.player.boostMultiplier : 1);
 
@@ -2151,6 +2206,10 @@
           window.removeEventListener("mousemove", onMouseMove);
           renderer.domElement.removeEventListener("mousedown", onMouseDown);
           window.removeEventListener("mouseup", onMouseUp);
+          renderer.domElement.removeEventListener("touchstart", onTouchStart);
+          renderer.domElement.removeEventListener("touchmove", onTouchMove);
+          renderer.domElement.removeEventListener("touchend", onTouchEnd);
+          renderer.domElement.removeEventListener("touchcancel", onTouchEnd);
           window.removeEventListener("resize", onResize);
           renderer.dispose();
         };
@@ -2269,9 +2328,17 @@
                   {!pointerLocked && (
                     <button
                       onClick={requestCanvasLock}
-                      className="pointer-events-auto mt-3 px-3.5 py-1 rounded-full bg-sky-500/20 border border-sky-300/50 text-[11px] text-sky-100 hover:bg-sky-500/35 transition"
+                      className="hidden md:inline-block pointer-events-auto mt-3 px-3.5 py-1 rounded-full bg-sky-500/20 border border-sky-300/50 text-[11px] text-sky-100 hover:bg-sky-500/35 transition"
                     >
                       CLICK VIEWPORT TO LOCK MOUSE LOOK (OR DRAG TO LOOK)
+                    </button>
+                  )}
+                  {detectedStar && (
+                    <button
+                      onClick={() => collectTriggerRef.current && collectTriggerRef.current()}
+                      className="md:hidden pointer-events-auto mt-2 px-4 py-1.5 rounded-full bg-amber-400 text-slate-950 font-display text-xs font-bold tracking-wider shadow-lg"
+                    >
+                      ★ TAP TO COLLECT
                     </button>
                   )}
                 </div>
@@ -2294,8 +2361,68 @@
                   )}
                 </div>
 
-                <div className="tracking-[0.14em] text-center text-sky-200/80">
+                <div className="hidden md:block tracking-[0.14em] text-center text-sky-200/80">
                   WASD MOVE · SPACE UP · CTRL DOWN · SHIFT BOOST · CLICK COLLECT · ESC PAUSE
+                </div>
+              </div>
+
+              {/* Mobile / Touch Flight Controls (hidden on desktop md+) */}
+              <div className="md:hidden pointer-events-none fixed inset-x-2 bottom-7 flex items-end justify-between z-30">
+                <div className="pointer-events-auto grid grid-cols-3 gap-1 w-32">
+                  <div />
+                  <button
+                    onTouchStart={(e) => { e.preventDefault(); window.__starhuntTouchKeys.KeyW = true; }}
+                    onTouchEnd={() => { window.__starhuntTouchKeys.KeyW = false; }}
+                    onTouchCancel={() => { window.__starhuntTouchKeys.KeyW = false; }}
+                    className="btn-cosmic h-10 rounded-xl text-xs font-bold text-sky-100"
+                  >▲</button>
+                  <div />
+                  <button
+                    onTouchStart={(e) => { e.preventDefault(); window.__starhuntTouchKeys.KeyA = true; }}
+                    onTouchEnd={() => { window.__starhuntTouchKeys.KeyA = false; }}
+                    onTouchCancel={() => { window.__starhuntTouchKeys.KeyA = false; }}
+                    className="btn-cosmic h-10 rounded-xl text-xs font-bold text-sky-100"
+                  >◀</button>
+                  <button
+                    onTouchStart={(e) => { e.preventDefault(); window.__starhuntTouchKeys.KeyS = true; }}
+                    onTouchEnd={() => { window.__starhuntTouchKeys.KeyS = false; }}
+                    onTouchCancel={() => { window.__starhuntTouchKeys.KeyS = false; }}
+                    className="btn-cosmic h-10 rounded-xl text-xs font-bold text-sky-100"
+                  >▼</button>
+                  <button
+                    onTouchStart={(e) => { e.preventDefault(); window.__starhuntTouchKeys.KeyD = true; }}
+                    onTouchEnd={() => { window.__starhuntTouchKeys.KeyD = false; }}
+                    onTouchCancel={() => { window.__starhuntTouchKeys.KeyD = false; }}
+                    className="btn-cosmic h-10 rounded-xl text-xs font-bold text-sky-100"
+                  >▶</button>
+                </div>
+                <div className="pointer-events-auto flex flex-col items-end gap-1.5">
+                  <div className="flex gap-1.5">
+                    <button
+                      onTouchStart={(e) => { e.preventDefault(); window.__starhuntTouchKeys.Space = true; }}
+                      onTouchEnd={() => { window.__starhuntTouchKeys.Space = false; }}
+                      onTouchCancel={() => { window.__starhuntTouchKeys.Space = false; }}
+                      className="btn-cosmic px-3 h-9 rounded-xl text-[10px] font-bold text-sky-100"
+                    >UP</button>
+                    <button
+                      onTouchStart={(e) => { e.preventDefault(); window.__starhuntTouchKeys.ControlLeft = true; }}
+                      onTouchEnd={() => { window.__starhuntTouchKeys.ControlLeft = false; }}
+                      onTouchCancel={() => { window.__starhuntTouchKeys.ControlLeft = false; }}
+                      className="btn-cosmic px-3 h-9 rounded-xl text-[10px] font-bold text-sky-100"
+                    >DN</button>
+                  </div>
+                  <div className="flex gap-1.5">
+                    <button
+                      onTouchStart={(e) => { e.preventDefault(); window.__starhuntTouchKeys.ShiftLeft = true; }}
+                      onTouchEnd={() => { window.__starhuntTouchKeys.ShiftLeft = false; }}
+                      onTouchCancel={() => { window.__starhuntTouchKeys.ShiftLeft = false; }}
+                      className="btn-cosmic px-3 h-10 rounded-xl text-[10px] font-bold text-amber-200 border-amber-400/50"
+                    >BOOST</button>
+                    <button
+                      onClick={() => collectTriggerRef.current && collectTriggerRef.current()}
+                      className={`px-3 h-10 rounded-xl text-[10px] font-bold ${detectedStar ? "btn-primary-gold" : "btn-cosmic text-sky-200"}`}
+                    >★ SCAN</button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -2602,6 +2729,10 @@
     color: #ff7a1a;
     font-size: 10px;
   }
+  @media (max-width: 640px) {
+    #vps-expo-marquee { height: 20px; }
+    #vps-expo-marquee .vps-item { font-size: 9px; letter-spacing: 0.1em; padding-right: 18px; gap: 8px; }
+  }
   @keyframes vps-marquee-scroll {
     0% { transform: translateX(0); }
     100% { transform: translateX(-50%); }
@@ -2645,10 +2776,11 @@
   }
   @media (max-width: 640px) {
     #vps-corner-logo {
-      width: 36px;
-      height: 36px;
-      top: 8px;
-      right: 8px;
+      width: 34px;
+      height: 34px;
+      top: 6px;
+      right: 6px;
+      opacity: 0.92;
     }
   }
 </style>
