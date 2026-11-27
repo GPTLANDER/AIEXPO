@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "./utils/cn";
 import {
   EVENT_START,
@@ -44,26 +44,22 @@ function parts(diff: number) {
 }
 
 function Logo({ tone = "dark" }: { tone?: "dark" | "light" }) {
-  const gid = useId().replace(/:/g, "");
   const light = tone === "light";
   return (
     <span className="flex items-center gap-2.5">
-      <svg viewBox="0 0 48 48" className="h-10 w-10 shrink-0" aria-hidden="true">
-        <defs>
-          <linearGradient id={gid} x1="8" y1="4" x2="42" y2="44" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#ff8a1a" />
-            <stop offset="1" stopColor="#c81010" />
-          </linearGradient>
-        </defs>
-        <path fill={`url(#${gid})`} d="M24 2.5 42 12.5v21L24 45.5 6 33.5v-21L24 2.5Z" />
-        <path fill="#fff" d="M15 13.5h18.2v5.1h-6.4V34h-5.4V18.6H15V13.5Z" />
-      </svg>
+      <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white p-0.5 shadow-sm ring-1 ring-black/10">
+        <img
+          src="./images/vps-logo.png"
+          alt="Vimala Public School, Thodupuzha logo"
+          className="h-full w-full rounded-full object-contain"
+        />
+      </span>
       <span className="leading-none">
         <span className={cn("block font-display text-[1.45rem] tracking-[0.04em] sm:text-[1.65rem]", light ? "text-white" : "text-ink")}>
           TINKER<span className={light ? "text-[#ffb089]" : "text-ember"}>TODZ</span>
         </span>
-        <span className={cn("mt-1 block font-mono text-[9px] tracking-[0.22em]", light ? "text-white/70" : "text-ink/55")}>
-          AI · STEAM · ROBOTICS
+        <span className={cn("mt-1 block font-mono text-[9px] tracking-[0.18em]", light ? "text-white/75" : "text-ink/60")}>
+          VIMALA PUBLIC SCHOOL · AI EXPO
         </span>
       </span>
     </span>

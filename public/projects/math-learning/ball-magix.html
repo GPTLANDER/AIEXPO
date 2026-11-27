@@ -1622,5 +1622,45 @@
     <span class="vps-item">Built by students of Vimala Public School <span class="vps-dot">●</span> Xplora 2K26 AI Expo <span class="vps-dot">●</span> Thodupuzha <span class="vps-dot">●</span></span>
   </div>
 </div>
+
+<!-- VPS Top-Corner Logo -->
+<style id="vps-corner-logo-style">
+  #vps-corner-logo {
+    position: fixed;
+    top: 10px;
+    right: 12px;
+    width: 44px;
+    height: 44px;
+    z-index: 99999;
+    pointer-events: none;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.96);
+    padding: 3px;
+    border: 1.5px solid rgba(255, 122, 26, 0.65);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  #vps-corner-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 9999px;
+    display: block;
+  }
+  @media (max-width: 640px) {
+    #vps-corner-logo {
+      width: 36px;
+      height: 36px;
+      top: 8px;
+      right: 8px;
+    }
+  }
+</style>
+<div id="vps-corner-logo" aria-label="Vimala Public School Logo">
+  <img src="../../images/vps-logo.png" alt="Vimala Public School, Thodupuzha" />
+</div>
 </body>
 </html>
